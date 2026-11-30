@@ -1352,6 +1352,68 @@ input[type=range].seek::-webkit-slider-thumb{width:17px;height:17px;margin-top:-
 .tv .me-acts .wo{display:inline-flex}
 #sheet.lgfull .lg-top{display:flex}
 .lg-top{display:none}
+
+/* ---------- Tu estilo: nombre con color, degradado o RGB ---------- */
+.nm-g{-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.nm-glow{text-shadow:0 0 14px var(--nc),0 0 2px var(--nc)}
+.nm-g.nm-glow{text-shadow:none;filter:drop-shadow(0 0 7px var(--nc))}
+.nm-flow,.nm-rgb{background-size:200% 100%;animation:nmflow 4s linear infinite!important}
+.nm-shine{background-size:250% 100%;animation:nmshine 2.8s ease-in-out infinite!important}
+@keyframes nmflow{to{background-position:-200% 0}}
+@keyframes nmshine{0%{background-position:100% 0}60%,100%{background-position:-60% 0}}
+.cm .ch b .nm-glow{filter:none;text-shadow:0 0 8px var(--nc)}
+/* ---------- Editor de estilo (pantalla completa) ---------- */
+#sheet.stpage .box{padding-left:18px;padding-right:18px}
+#sheet.stpage .lg-top{align-items:center;gap:14px}
+.st-t{font-family:var(--fd);font-size:20px;letter-spacing:-.01em}
+.st-prev{position:sticky;top:-14px;z-index:2;margin:14px -18px 0;padding:18px 18px 16px;display:flex;flex-direction:column;align-items:center;
+  background:radial-gradient(70% 90% at 50% 0%,rgba(109,59,255,.34),transparent 70%),radial-gradient(60% 70% at 100% 100%,rgba(224,57,158,.18),transparent 70%),#0d0818;border-bottom:1px solid rgba(232,220,255,.08)}
+.st-fr{width:150px;height:150px;margin:0}
+.st-name{font-family:var(--fd);font-size:24px;margin-top:8px;letter-spacing:-.01em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-tabs{display:flex;gap:4px;padding:4px;margin:16px 0 6px;border-radius:15px;background:var(--s1);border:1px solid var(--line)}
+.st-tabs button{flex:1;height:40px;border-radius:11px;font-weight:700;font-size:14px;color:#b6abd3}
+.st-tabs button.on{background:var(--grad);color:#fff}
+.st-pan{padding-bottom:96px}
+.st-h{display:block;font-family:var(--fd);font-weight:700;font-size:14px;color:#e3d9fb;margin:16px 2px 10px}
+.st-frs{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.st-f{flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#cfc6ea}
+.st-fi{position:relative;width:86px;height:86px;border-radius:22px;background:var(--s1);border:1.5px solid rgba(232,220,255,.08)}
+.st-fi .me-ring{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+.st-fi i{position:absolute;inset:30%;border-radius:50%;background:linear-gradient(135deg,#3b2a63,#1b132c)}
+.st-f.on .st-fi{border-color:transparent;background:linear-gradient(var(--s2),var(--s2)) padding-box,var(--grad) border-box;box-shadow:0 8px 20px -8px rgba(192,38,211,.8)}
+.st-f.on{color:#fff}
+.st-seg{display:flex;gap:8px;margin-top:16px}
+.st-seg button{flex:1;height:44px;border-radius:14px;background:var(--s1);border:1px solid rgba(232,220,255,.1);font-weight:700;font-size:14px;color:#cfc6ea}
+.st-seg button.on{border-color:transparent;background:linear-gradient(var(--s2),var(--s2)) padding-box,var(--grad) border-box;color:#fff}
+.st-seg button[data-m=rgb]{background-image:linear-gradient(var(--s1),var(--s1)),linear-gradient(90deg,#ff3b3b,#f7ff3b,#3bff6f,#3bd8ff,#ff3bd2);background-origin:border-box;background-clip:padding-box,border-box;border-color:transparent}
+.st-note{color:var(--mu);font-size:13px;margin:14px 2px}
+.st-slots{display:flex;gap:8px;margin-top:14px}
+.st-slots button{flex:1;display:flex;align-items:center;gap:9px;height:44px;padding:0 12px;border-radius:13px;background:var(--s1);border:1px solid rgba(232,220,255,.1);font-weight:700;font-size:13.5px}
+.st-slots button.on{border-color:#d58cf7}
+.st-slots i{width:20px;height:20px;border-radius:7px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.st-dots{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:16px}
+.st-dots button{aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.st-dots button.on{box-shadow:0 0 0 3px #09060f,0 0 0 5px #fff}
+.st-hue{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent}
+.st-hue::-webkit-slider-runnable-track{height:12px;border-radius:9px;background:linear-gradient(90deg,#f05252,#f0b452,#d6f052,#52f07a,#52e0f0,#5272f0,#a852f0,#f052c8,#f05252)}
+.st-hue::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-6px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.st-fx{display:grid;gap:10px;margin-top:16px}
+.st-fx button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;padding:14px 16px;border-radius:16px;background:var(--s1);border:1px solid rgba(232,220,255,.1)}
+.st-fx button b{font-size:14.5px}.st-fx button small{grid-column:1;color:var(--mu);font-size:12px;margin-top:2px}
+.st-fx button .st-fxs{grid-row:1/3;grid-column:2;font-family:var(--fd);font-weight:700;font-size:16px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-fx button.on{border-color:transparent;background:linear-gradient(var(--s2),var(--s2)) padding-box,var(--grad) border-box}
+.st-bar{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;gap:10px;padding:12px 18px calc(var(--bot,0px) + 14px);background:linear-gradient(180deg,rgba(9,6,15,0),#09060f 30%)}
+.st-bar .btn{height:52px;border-radius:16px;font-weight:700}
+.st-bar .gh{flex:0 0 auto;padding:0 18px;background:rgba(255,255,255,.05);border:1px solid rgba(232,220,255,.13)}
+.st-bar .pri{flex:1}
+.tv #sheet.stpage .box{max-width:760px;margin:0 auto}
+.tv .st-bar{left:50%;right:auto;width:760px;transform:translateX(-50%)}
+.tv .st-dots{grid-template-columns:repeat(12,1fr);gap:10px}
+.tv .st-fr{width:120px;height:120px}
+.kbd .st-f:focus-visible{outline:none}.kbd .st-f:focus-visible .st-fi{outline:3px solid #fff;outline-offset:2px}
+.kbd .st-dots button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* el marco elegido en el perfil */
+.me-frame .me-ring{overflow:visible}
 </style>
 </head>
 <body>
@@ -2723,6 +2785,75 @@ async function latBatch(my,reset){
     $('#e-sent').textContent=n?'No hay más animes en latino aquí':''}
 }
 
+
+/* ================= TU ESTILO: marco del avatar, color y efecto del nombre (diseños propios de Nexora) ================= */
+let FRN=0;
+const rep=(n,f)=>{let s='';for(let i=0;i<n;i++)s+=f(i,360/n*i);return s};
+const at=(a,r)=>{const t=(a-90)*Math.PI/180;return[100+r*Math.cos(t),100+r*Math.sin(t)]};
+const star4=(x,y,r,c)=>`<path d="M${x} ${y-r}L${x+r*.28} ${y-r*.28}L${x+r} ${y}L${x+r*.28} ${y+r*.28}L${x} ${y+r}L${x-r*.28} ${y+r*.28}L${x-r} ${y}L${x-r*.28} ${y-r*.28}Z" fill="${c}"/>`;
+const flower=(x,y,r,c,cc)=>rep(5,(i,a)=>`<ellipse cx="${x}" cy="${y-r*.55}" rx="${r*.42}" ry="${r*.6}" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`)+`<circle cx="${x}" cy="${y}" r="${r*.25}" fill="${cc}"/>`;
+const FRAMES=[
+ {id:'none',n:'Sin marco',g:'Clásicos',d:()=>''},
+ {id:'nexora',n:'Nexora',g:'Clásicos',d:u=>`<defs><linearGradient id="g${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d3bff"/><stop offset=".55" stop-color="#b03ae8"/><stop offset="1" stop-color="#e0399e"/></linearGradient></defs><circle cx="100" cy="100" r="83" fill="none" stroke="url(#g${u})" stroke-width="6"/><circle cx="100" cy="100" r="94" fill="none" stroke="url(#g${u})" stroke-width="1.6" stroke-dasharray="1.5 7" stroke-linecap="round" opacity=".75"/><path d="M146 4h12l-19 46h-12z" fill="url(#g${u})"/><path d="M165 14h7l-15 36h-7z" fill="#f0abfc" opacity=".85"/>${star4(30,50,10,'#fff')}${star4(176,157,7,'#f5d0fe')}`},
+ {id:'gold',n:'Corona dorada',g:'Clásicos',d:u=>`<defs><linearGradient id="g${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#d4a017"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs><circle cx="100" cy="100" r="84" fill="none" stroke="url(#g${u})" stroke-width="8"/><circle cx="100" cy="100" r="77" fill="none" stroke="#7c5a10" stroke-width="1.5"/>${rep(24,(i,a)=>{const[x,y]=at(a,84);return`<circle cx="${x}" cy="${y}" r="1.8" fill="#fff7d6"/>`})}<path d="M70 26 L76 4 L88 18 L100 0 L112 18 L124 4 L130 26 Z" fill="url(#g${u})" stroke="#7c5a10" stroke-width="1.5" stroke-linejoin="round"/><circle cx="100" cy="17" r="4" fill="#e0399e"/><circle cx="82" cy="20" r="2.6" fill="#60a5fa"/><circle cx="118" cy="20" r="2.6" fill="#60a5fa"/>${star4(24,150,6,'#fde68a')}${star4(178,60,5,'#fde68a')}`},
+ {id:'neon',n:'Neón',g:'Clásicos',d:u=>`<circle cx="100" cy="100" r="86" fill="none" stroke="#22d3ee" stroke-width="3" opacity=".35"/><circle cx="100" cy="100" r="84" fill="none" stroke="#22d3ee" stroke-width="3.5" stroke-dasharray="140 40" stroke-linecap="round"/><circle cx="100" cy="100" r="91" fill="none" stroke="#ff3fa4" stroke-width="3.5" stroke-dasharray="90 60" stroke-dashoffset="70" stroke-linecap="round"/><circle cx="100" cy="100" r="91" fill="none" stroke="#ff3fa4" stroke-width="8" opacity=".18"/>`},
+ {id:'wings',n:'Alas de luz',g:'Clásicos',d:u=>{const w=s=>rep(6,i=>`<ellipse cx="${100+s*(88+i*4)}" cy="${78+i*13}" rx="${30-i*3}" ry="7" fill="#fff" opacity="${.95-i*.08}" transform="rotate(${s*(-28+i*12)} ${100+s*(88+i*4)} ${78+i*13})" stroke="#e9d5ff" stroke-width="1"/>`);return`${w(-1)}${w(1)}<circle cx="100" cy="100" r="83" fill="none" stroke="#fde68a" stroke-width="5"/><ellipse cx="100" cy="10" rx="30" ry="7" fill="none" stroke="#fde68a" stroke-width="3.5"/>`}},
+ {id:'flame',n:'Llama',g:'Elementos',d:u=>`<defs><linearGradient id="g${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset=".6" stop-color="#f97316"/><stop offset="1" stop-color="#dc2626"/></linearGradient></defs>${rep(18,(i,a)=>`<path d="M100 ${i%2?6:12}C110 22 108 30 100 34C92 30 90 22 100 ${i%2?6:12}Z" fill="url(#g${u})" transform="rotate(${a} 100 100)"/>`)}<circle cx="100" cy="100" r="83" fill="none" stroke="#f97316" stroke-width="5"/>`},
+ {id:'wave',n:'Marea',g:'Elementos',d:u=>`<circle cx="100" cy="100" r="83" fill="none" stroke="#0ea5e9" stroke-width="5"/>${rep(12,(i,a)=>`<path d="M84 18 Q92 4 104 8 Q114 12 110 22 Q104 16 98 20 Q92 24 84 18Z" fill="${i%2?'#67e8f9':'#e0f2fe'}" transform="rotate(${a} 100 100)"/>`)}${rep(12,(i,a)=>{const[x,y]=at(a+15,92);return`<circle cx="${x}" cy="${y}" r="2.4" fill="#bae6fd"/>`})}`},
+ {id:'ice',n:'Hielo',g:'Elementos',d:u=>`${rep(24,(i,a)=>`<path d="M100 ${i%3===0?2:i%3===1?9:13}L104 20L100 24L96 20Z" fill="${i%2?'#e0f2fe':'#7dd3fc'}" transform="rotate(${a} 100 100)"/>`)}<circle cx="100" cy="100" r="83" fill="none" stroke="#bae6fd" stroke-width="4.5"/><circle cx="100" cy="100" r="78" fill="none" stroke="#38bdf8" stroke-width="1.2" opacity=".7"/>`},
+ {id:'leaf',n:'Brisa',g:'Elementos',d:u=>`<circle cx="100" cy="100" r="84" fill="none" stroke="#65a30d" stroke-width="3"/>${rep(16,(i,a)=>`<ellipse cx="100" cy="16" rx="6" ry="13" fill="${i%2?'#86efac':'#22c55e'}" transform="rotate(${a+(i%2?8:-8)} 100 100) rotate(${i%2?35:-35} 100 16)"/>`)}${flower(36,40,9,'#fff','#fde047')}${flower(166,164,8,'#fff','#fde047')}`},
+ {id:'bolt',n:'Electro',g:'Elementos',d:u=>{let p='';for(let i=0;i<=48;i++){const r=i%2?78:92,[x,y]=at(i*7.5,r);p+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}return`<path d="${p}Z" fill="none" stroke="#a78bfa" stroke-width="7" opacity=".3" stroke-linejoin="round"/><path d="${p}Z" fill="none" stroke="#c4b5fd" stroke-width="2.5" stroke-linejoin="round"/><circle cx="100" cy="100" r="80" fill="none" stroke="#7c3aed" stroke-width="3"/>`}},
+ {id:'moon',n:'Estelar',g:'Elementos',d:u=>`<circle cx="100" cy="100" r="84" fill="none" stroke="#1e3a8a" stroke-width="6"/><circle cx="100" cy="100" r="84" fill="none" stroke="#93c5fd" stroke-width="1.5"/><path d="M150 18A46 46 0 1 0 182 70A36 36 0 1 1 150 18Z" fill="#e0e7ff" stroke="#6366f1" stroke-width="1.5"/>${star4(28,40,9,'#fff')}${star4(40,176,7,'#c7d2fe')}${star4(186,128,6,'#fff')}${star4(16,120,4,'#c7d2fe')}`},
+ {id:'scale',n:'Dragón',g:'Elementos',d:u=>`<defs><linearGradient id="g${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#047857"/></linearGradient></defs>${rep(20,(i,a)=>`<path d="M92 12Q100 2 108 12Q104 22 100 24Q96 22 92 12Z" fill="url(#g${u})" stroke="#064e3b" stroke-width="1" transform="rotate(${a} 100 100)"/>`)}<circle cx="100" cy="100" r="83" fill="none" stroke="#fbbf24" stroke-width="4"/><circle cx="100" cy="186" r="7" fill="#ef4444" stroke="#fbbf24" stroke-width="2"/>`},
+ {id:'sakura',n:'Sakura',g:'Temporada',d:u=>`<circle cx="100" cy="100" r="84" fill="none" stroke="#f9a8d4" stroke-width="5"/>${rep(8,(i,a)=>{const[x,y]=at(a,86);return flower(x,y,i%2?9:12,i%2?'#fbcfe8':'#f472b6','#fde68a')})}`},
+ {id:'xmas',n:'Navidad',g:'Temporada',d:u=>`<circle cx="100" cy="100" r="84" fill="none" stroke="#15803d" stroke-width="9"/><circle cx="100" cy="100" r="84" fill="none" stroke="#dc2626" stroke-width="3" stroke-dasharray="6 10"/>${rep(10,(i,a)=>{const[x,y]=at(a,86);return`<circle cx="${x}" cy="${y}" r="4.5" fill="${['#ef4444','#fbbf24','#60a5fa'][i%3]}" stroke="#fff" stroke-width="1"/>`})}<g transform="translate(150 150)"><ellipse cx="-7" cy="0" rx="9" ry="5" fill="#16a34a" transform="rotate(-30)"/><ellipse cx="7" cy="0" rx="9" ry="5" fill="#16a34a" transform="rotate(30)"/><circle cx="0" cy="4" r="4" fill="#dc2626"/></g>`}];
+function frameSVG(id){const f=FRAMES.find(x=>x.id===id)||FRAMES[1];if(f.id==='none')return'';return`<svg class="me-ring" viewBox="0 0 200 200" aria-hidden="true">${f.d('f'+(++FRN))}</svg>`}
+/* estilo guardado: se valida siempre (puede venir de otra persona en los comentarios) */
+const HEX=/^#[0-9a-f]{6}$/i;
+function cleanStyle(s){if(!s||typeof s!=='object')return null;const o={f:FRAMES.some(x=>x.id===s.f)?s.f:'nexora',m:['solid','grad','rgb'].includes(s.m)?s.m:'',c1:HEX.test(s.c1)?s.c1:'#f0abfc',c2:HEX.test(s.c2)?s.c2:'#7c3aed',fx:['none','glow','shine','flow'].includes(s.fx)?s.fx:'none'};return o}
+function myStyle(){const s=(PROF&&PROF.style)||(SESS&&store.get('nx_style_'+SESS.uid,null));return cleanStyle(s)||{f:'nexora',m:'',c1:'#f0abfc',c2:'#7c3aed',fx:'none'}}
+function nameHTML(name,st){const s=cleanStyle(st);if(!s||!s.m)return esc(name);
+  let bg,cls='nm';if(s.m==='solid'){if(s.fx==='shine'){bg=`linear-gradient(100deg,${s.c1} 40%,#fff 50%,${s.c1} 60%)`;cls+=' nm-g nm-shine'}else{return`<span class="nm${s.fx==='glow'?' nm-glow':''}" style="color:${s.c1};--nc:${s.c1}">${esc(name)}</span>`}}
+  else if(s.m==='grad'){bg=s.fx==='shine'?`linear-gradient(100deg,${s.c1} 30%,#fff 50%,${s.c2} 70%)`:`linear-gradient(90deg,${s.c1},${s.c2},${s.c1})`;cls+=' nm-g'+(s.fx==='shine'?' nm-shine':s.fx==='flow'?' nm-flow':'')}
+  else{bg='linear-gradient(90deg,#ff3b3b,#ffb03b,#f7ff3b,#3bff6f,#3bd8ff,#6d3bff,#ff3bd2,#ff3b3b)';cls+=' nm-g nm-rgb'}
+  if(s.fx==='glow')cls+=' nm-glow';
+  return`<span class="${cls}" style="background-image:${bg};--nc:${s.c1}">${esc(name)}</span>`}
+async function saveStyle(s){if(!SESS)return;s=cleanStyle(s);store.set('nx_style_'+SESS.uid,s);if(PROF)PROF.style=s;
+  try{await sb(`profiles?id=eq.${SESS.uid}`,{method:'PATCH',prefer:'return=minimal',body:{style:s}});STYLE_ON=true}catch(e){}}
+let STYLE_ON=false;
+async function detectStyleCol(){try{await sb('profiles?select=style&limit=1');STYLE_ON=true;if(!CM_SEL.includes('role,style'))CM_SEL=CM_SEL.replace('role)','role,style)');
+  if(SESS){const r=await sb(`profiles?select=style&id=eq.${SESS.uid}`);const v=Array.isArray(r.data)&&r.data[0]&&r.data[0].style;if(v&&PROF){PROF.style=cleanStyle(v);store.set('nx_style_'+SESS.uid,PROF.style)}}}catch(e){}}
+const NCOL=['#ffffff','#f0abfc','#c084fc','#818cf8','#60a5fa','#22d3ee','#5eead4','#4ade80','#facc15','#fb923c','#f87171','#f472b6'];
+function askStyle(){if(!SESS)return askLogin('in','Inicia sesión para crear tu estilo');
+  const p=PROF||{name:(SESS.email||'').split('@')[0],color:0};let S={...myStyle()};if(!S.m)S.m='solid';let tabN='frame',slot=1;
+  const hsl2hex=h=>{const f=n=>{const k=(n+h/30)%12,a=.75*Math.min(.62,1-.62);const v=.62-a*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(v*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
+  const prev=()=>{$('#st-prev').innerHTML=`<div class="me-frame st-fr">${frameSVG(S.f)}<div class="me-av">${avHTML(p.name,p.color,p.avatar_url,'lg')}</div></div><b class="st-name">${nameHTML(p.name,S)}</b>`};
+  const panel=()=>{$$('#st-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tabN));const el=$('#st-pan');
+    if(tabN==='frame'){const gs=[...new Set(FRAMES.map(f=>f.g))];el.innerHTML=gs.map(g=>`<h4 class="st-h">${g}</h4><div class="st-frs">${FRAMES.filter(f=>f.g===g).map(f=>`<button class="st-f${S.f===f.id?' on':''}" data-f="${f.id}"><span class="st-fi">${frameSVG(f.id)}<i></i></span><span>${f.n}</span></button>`).join('')}</div>`).join('')}
+    else if(tabN==='name'){el.innerHTML=`<div class="st-seg">${[['solid','Un color'],['grad','Degradado'],['rgb','RGB']].map(([k,n])=>`<button data-m="${k}" class="${S.m===k?'on':''}">${n}</button>`).join('')}</div>
+      ${S.m==='rgb'?`<p class="st-note">Tu nombre cambia por todos los colores del arcoíris.</p>`:`${S.m==='grad'?`<div class="st-slots"><button data-slot="1" class="${slot===1?'on':''}"><i style="background:${S.c1}"></i>Color 1</button><button data-slot="2" class="${slot===2?'on':''}"><i style="background:${S.c2}"></i>Color 2</button></div>`:''}
+      <div class="st-dots">${NCOL.map(c=>`<button data-c="${c}" style="background:${c}" class="${(slot===2&&S.m==='grad'?S.c2:S.c1)===c?'on':''}" aria-label="Color ${c}"></button>`).join('')}</div>
+      <label class="st-h" for="st-hue">Elige cualquier tono</label><input type="range" id="st-hue" class="st-hue" min="0" max="359" value="0">`}`;
+      const h=$('#st-hue');if(h)h.oninput=()=>{const c=hsl2hex(+h.value);if(slot===2&&S.m==='grad')S.c2=c;else S.c1=c;prev();$$('#st-pan .st-slots i')[slot-1]&&($$('#st-pan .st-slots i')[slot-1].style.background=c)}}
+    else{el.innerHTML=`<div class="st-fx">${[['none','Sin efecto','El nombre tal cual'],['glow','Brillo','Un halo de luz alrededor'],['shine','Destello','Un reflejo que pasa por el nombre'],['flow','Fluido','Los colores se mueven (con Degradado)']].map(([k,n,d])=>`<button data-fx="${k}" class="${S.fx===k?'on':''}"><b>${n}</b><small>${d}</small><span class="st-fxs">${nameHTML(p.name,{...S,fx:k})}</span></button>`).join('')}</div>`}};
+  sheet(`<div class="lg-top"><button class="lg-x" id="st-x" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button><b class="st-t">Tu estilo</b></div>
+    <div class="st-prev" id="st-prev"></div>
+    <div class="st-tabs" id="st-tabs"><button data-t="frame">Marco</button><button data-t="name">Nombre</button><button data-t="fx">Efecto</button></div>
+    <div id="st-pan" class="st-pan"></div>
+    <div class="st-bar"><button class="btn gh" id="st-reset">Restablecer</button><button class="btn pri" id="st-save">Guardar estilo</button></div>`);
+  $('#sheet').classList.add('lgfull','stpage');prev();panel();
+  $('#st-x').onclick=()=>$('#sheet').classList.remove('on');
+  $('#st-tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tabN=b.dataset.t;panel()}};
+  $('#st-pan').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+    if(d.f){S.f=d.f;$$('#st-pan .st-f').forEach(x=>x.classList.toggle('on',x===b));prev();return}
+    if(d.m){S.m=d.m;if(S.m!=='grad')slot=1;panel();prev();return}
+    if(d.slot){slot=+d.slot;panel();return}
+    if(d.c){if(slot===2&&S.m==='grad')S.c2=d.c;else S.c1=d.c;panel();prev();return}
+    if(d.fx){S.fx=d.fx;if(d.fx==='flow'&&S.m==='solid')S.m='grad';panel();prev()}};
+  $('#st-reset').onclick=()=>{S={f:'nexora',m:'solid',c1:'#ffffff',c2:'#7c3aed',fx:'none'};slot=1;panel();prev()};
+  $('#st-save').onclick=async()=>{const b=$('#st-save');b.disabled=true;b.textContent='Guardando…';await saveStyle(S);$('#sheet').classList.remove('on');toast('Estilo guardado');try{renderMe();paintAccount()}catch(e){}};
+  if(KBD)setTimeout(()=>{const t=$('#st-tabs button');if(t)t.focus()},200)}
+
 /* ================= PERFIL (celular: centrado como una tarjeta de jugador; PC/TV: cabecera horizontal) ================= */
 const ME_RING='<svg class="me-ring" viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="mrg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d3bff"/><stop offset=".55" stop-color="#b03ae8"/><stop offset="1" stop-color="#e0399e"/></linearGradient></defs>'
  +'<circle cx="100" cy="100" r="83" fill="none" stroke="url(#mrg)" stroke-width="6"/><circle cx="100" cy="100" r="94" fill="none" stroke="url(#mrg)" stroke-width="1.6" stroke-dasharray="1.5 7" stroke-linecap="round" opacity=".75"/>'
@@ -2735,9 +2866,9 @@ function renderMe(){const root=$('#me-root');if(!root)return;const n=meCounts();
   const p=logged?(PROF||{name:(SESS.email||'').split('@')[0],color:0}):null;
   const av=logged?avHTML(p.name,p.color,p.avatar_url,'lg'):`<span class="cm-av lg me">${IC_USER}</span>`;
   const badge=logged?(p.official?`<span class="me-badge"><svg class="i"><use href="#i-check"/></svg>Cuenta oficial</span>`:p.role==='owner'||p.role==='admin'?`<span class="me-badge"><svg class="i"><use href="#i-star"/></svg>${p.role==='owner'?'Creador de Nexora':'Administrador'}</span>`:`<span class="me-badge"><svg class="i"><use href="#i-spark"/></svg>Miembro Nexora</span>`):'';
-  const name=logged?`<span>${esc(p.name)}</span>${p.official?IC_OK:''}`:`<span>${CM_ON?'Animes Nexora Plus':'Tu perfil'}</span>`;
+  const name=logged?`<span>${nameHTML(p.name,myStyle())}</span>${p.official?IC_OK:''}`:`<span>${CM_ON?'Animes Nexora Plus':'Tu perfil'}</span>`;
   const sub=logged?`${n.all} ${n.all===1?'anime':'animes'} en tus listas · Mi lista y Continuar viendo se guardan en tu cuenta`:CM_ON?'Inicia sesión para guardar tus listas, favoritos y progreso en todos tus dispositivos.':`${n.all} ${n.all===1?'anime':'animes'} en tus listas`;
-  const acts=logged?`<button class="btn pri" data-me="edit"><svg class="i"><use href="#i-edit"/></svg>Editar perfil</button><button class="btn gh" data-me="look"><svg class="i"><use href="#i-palette"/></svg>Apariencia</button><button class="btn gh wo" data-me="dl"><svg class="i"><use href="#i-dl"/></svg>Descargas</button><button class="btn gh out wo" data-me="out"><svg class="i"><use href="#i-out"/></svg>Cerrar sesión</button>`
+  const acts=logged?`<button class="btn pri" data-me="edit"><svg class="i"><use href="#i-edit"/></svg>Editar perfil</button><button class="btn gh" data-me="style"><svg class="i"><use href="#i-spark"/></svg>Tu estilo</button><button class="btn gh wo" data-me="look"><svg class="i"><use href="#i-palette"/></svg>Apariencia</button><button class="btn gh wo" data-me="dl"><svg class="i"><use href="#i-dl"/></svg>Descargas</button><button class="btn gh out wo" data-me="out"><svg class="i"><use href="#i-out"/></svg>Cerrar sesión</button>`
     :CM_ON?`<button class="btn pri wide" data-me="in">Iniciar sesión</button><button class="lnk" data-me="up">Crear cuenta</button>`
     :`<button class="btn gh" data-me="look"><svg class="i"><use href="#i-palette"/></svg>Apariencia</button>`;
   const st=[['fav','Favoritos',n.fav,'heart','#fb7185','rgba(251,113,133,.16)'],['hist','Viendo',n.watch,'play','#a78bfa','rgba(167,139,250,.16)'],['done','Al día',n.done,'check','#5eead4','rgba(94,234,212,.13)'],['dl','Descargas',n.dl,'dl','#fbbf24','rgba(251,191,36,.13)']];
@@ -2745,7 +2876,7 @@ function renderMe(){const root=$('#me-root');if(!root)return;const n=meCounts();
   root.innerHTML=`<div class="me">
     <div class="me-head">
       ${logged?`<div class="me-bar"><button class="ibtn" data-me="edit" aria-label="Editar perfil"><svg class="i"><use href="#i-edit"/></svg></button><button class="ibtn out" data-me="out" aria-label="Cerrar sesión"><svg class="i"><use href="#i-out"/></svg></button></div>`:''}
-      <div class="me-frame"><div class="me-glow"></div>${ME_RING}<div class="me-av">${av}</div></div>
+      <div class="me-frame"><div class="me-glow"></div>${logged?frameSVG(myStyle().f):ME_RING}<div class="me-av">${av}</div></div>
       <div class="me-info"><h1>${name}</h1>${badge}<p class="me-sub">${sub}</p><div class="me-acts">${acts}</div></div>
       <div class="me-plus"><small>ANIMES NEXORA</small><b>Plus</b><p>Gratis para siempre, hecho para celular y TV.</p><div class="ch"><span>Sin anuncios</span><span>Descargas</span><span>Latino</span><span>Android TV</span></div></div>
     </div>
@@ -2758,7 +2889,7 @@ function renderMe(){const root=$('#me-root');if(!root)return;const n=meCounts();
   </div>`}
 $('#v-me').addEventListener('click',e=>{const b=e.target.closest('[data-me],[data-ms]');if(!b)return;e.stopPropagation();
   const a=b.dataset.me,s=b.dataset.ms;
-  if(a==='in')askLogin('in');else if(a==='up')askLogin('up');else if(a==='edit')askProfile();else if(a==='out')signOut();
+  if(a==='style')askStyle();else if(a==='in')askLogin('in');else if(a==='up')askLogin('up');else if(a==='edit')askProfile();else if(a==='out')signOut();
   else if(a==='dl')openDownloads();
   else if(a==='look'){go('set');setTimeout(()=>{const g=$('#v-set .g-look');if(g){g.scrollIntoView({block:'start'});if(KBD){const f=g.querySelector('select,button,.set');if(f)f.focus({preventScroll:true})}}},120)}
   else if(s==='dl')openDownloads();
@@ -3490,7 +3621,7 @@ function goEp(d){const n=epAt(d);if(!n)return toast(d>0?'Es el último episodio'
 $('#p-nx').onclick=stop(()=>goEp(1));$('#fnext').onclick=stop(()=>goEp(1));$('#fother').onclick=stop(()=>{const tk=++P.tk;resetMedia();frameNext(tk)});$('#p-prev').onclick=stop(()=>goEp(-1));
 $('#n-go').onclick=()=>{cancelNext();goEp(1)};$('#n-cancel').onclick=()=>cancelNext(true);
 /* hojas */
-function sheet(html){$('#sheet').classList.remove('lgfull');const b=$('#sheet-box');b.innerHTML=html;b.scrollTop=0;
+function sheet(html){$('#sheet').classList.remove('lgfull','stpage');const b=$('#sheet-box');b.innerHTML=html;b.scrollTop=0;
   /* con campos para escribir, el control va campo por campo; si es solo texto, ↑ ↓ desplazan */
   const form=!!b.querySelector('input:not([type=file]),textarea,select');$('#sheet').classList.toggle('form',form);if(form)b.removeAttribute('tabindex');else b.tabIndex=0;$('#sheet').classList.add('on')}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
@@ -4082,11 +4213,11 @@ setTimeout(()=>{syncNotify();checkFavs(true);setTimeout(()=>checkLatest(true),40
 
 /* ================= COMENTARIOS Y CUENTA ================= */
 const SB_URL='__SB_URL__'.startsWith('__')?'':'__SB_URL__'.replace(/\/+$/,''),SB_KEY='__SB_KEY__'.startsWith('__')?'':'__SB_KEY__';
-const CM_ON=!!(SB_URL&&SB_KEY);
+const CM_ON=!!(SB_URL&&SB_KEY);if(CM_ON)setTimeout(()=>{try{detectStyleCol()}catch(e){}},2500);
 const PUB=SB_URL+'/storage/v1/object/public/nexora/';
 const CM={key:'',sort:'top',off:0,total:0,items:[],kids:{},rep:null,busy:false,loaded:false,img:null};
 const CM_COLORS=['linear-gradient(135deg,#7c5cff,#4f8cff)','linear-gradient(135deg,#ff5c7a,#ff9a5c)','linear-gradient(135deg,#22d3ee,#4f8cff)','linear-gradient(135deg,#34d399,#22d3ee)','linear-gradient(135deg,#f59e0b,#ef4444)','linear-gradient(135deg,#a855f7,#ec4899)','linear-gradient(135deg,#64748b,#334155)','linear-gradient(135deg,#eab308,#84cc16)'];
-const CM_SEL='id,anime,ep,parent_id,author,avatar,body,spoiler,likes,created_at,user_id,image_url,profile:profiles(name,avatar_url,color,official,role)';
+let CM_SEL='id,anime,ep,parent_id,author,avatar,body,spoiler,likes,created_at,user_id,image_url,profile:profiles(name,avatar_url,color,official,role)';
 const BAD=/\b(hijueputa|hijo ?de ?puta|malparid[oa]|gonorrea|put[oa]s?|mierda|verga|marica|pendej[oa]s?|idiota|est[uú]pid[oa]|imb[eé]cil|zorra|perra|culer[oa])\b/i;
 const BADG=new RegExp(BAD.source,'gi');
 const IC_OK='<svg class="vbadge" viewBox="0 0 24 24" role="img" aria-label="Cuenta oficial"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z" fill="#22d3ee"/><path d="M8 12.2l2.6 2.6L16 9.4" fill="none" stroke="#0b0a1a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -4132,7 +4263,7 @@ async function nameProblem(n){const r=await sb('rpc/nx_name_ok',{method:'POST',b
 /* ---------- cuenta ---------- */
 async function loadProfile(){if(!SESS)return null;
   try{const r=await sb(`profiles?select=id,name,avatar_url,color,official,role&id=eq.${SESS.uid}`);PROF=(Array.isArray(r.data)&&r.data[0])||null;store.set('nx_prof',PROF)}catch(e){}
-  paintAccount();paintMe();return PROF}
+  paintAccount();paintMe();detectStyleCol();return PROF}
 async function signOut(silent){
   /* al cerrar sesión a mano: se sube lo pendiente y el teléfono queda limpio, así otra cuenta empieza con su propia lista */
   if(!silent){try{clearTimeout(sqT);await syncPush()}catch(e){}}
@@ -4253,7 +4384,7 @@ const IC_LIKE='<svg viewBox="0 0 24 24"><path d="M7 10v11H3V10h4zm0 0l4-8a3 3 0 
 const IC_REP='<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/></svg>';
 function cmItem(c,kid){const liked=(store.get('nx_liked',[])||[]).includes(c.id);const p=c.profile;const name=p?p.name:c.author;
   return `<div class="cm" data-id="${c.id}">${avHTML(name,p?p.color:c.avatar,p&&p.avatar_url,kid?'sm':'')}<div class="cb">
-    <div class="ch"><b>${esc(name)}</b>${p&&p.official?IC_OK:''}${p?roleTag(p.role):''}<small>${ago(Date.parse(c.created_at))}</small><button class="dots" data-act="more" aria-label="Opciones">···</button></div>
+    <div class="ch"><b>${nameHTML(name,(p&&p.style)||(SESS&&c.user_id===SESS.uid&&!STYLE_ON?myStyle():null))}</b>${p&&p.official?IC_OK:''}${p?roleTag(p.role):''}<small>${ago(Date.parse(c.created_at))}</small><button class="dots" data-act="more" aria-label="Opciones">···</button></div>
     ${c.body?`<div class="cmt">${fmtCm(c.body)}</div>`:''}
     ${okImg(c.image_url)?`<button class="cm-img" data-act="img" aria-label="Ver imagen"><img src="${esc(c.image_url)}" alt="Imagen del comentario" loading="lazy"></button>`:''}
     <div class="ca"><button data-act="like" class="${liked?'on':''}">${IC_LIKE}<span>${c.likes?c.likes:'Me gusta'}</span></button><button data-act="reply">${IC_REP}<span>Responder</span></button></div>

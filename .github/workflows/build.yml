@@ -835,7 +835,7 @@ jobs:
 
           # Logo oficial Nexora: se toma la imagen que va dentro de index.html y se generan los iconos
           rm -f $RES/drawable*/ic_launcher_foreground.xml $RES/drawable*/ic_launcher_background.xml
-          grep -o 'data:image/webp;base64,[A-Za-z0-9+/=]*' "$GITHUB_WORKSPACE/index.html" | head -1 | cut -d, -f2 | base64 -d > /tmp/nx_logo.webp
+          grep -o 'id="nx-logo"[^>]*href="data:image/webp;base64,[A-Za-z0-9+/=]*' "$GITHUB_WORKSPACE/index.html" | head -1 | sed 's/.*base64,//' | base64 -d > /tmp/nx_logo.webp
           pip install --quiet pillow
           python3 - "$RES" <<'PY'
           import os, sys

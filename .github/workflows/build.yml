@@ -5,7 +5,7 @@ name: Compilar APK
 on:
   push:
     branches: [main, master]
-    paths: ['index.html', '.github/workflows/build.yml']
+    paths: ['index.html', 'marcos/**', '.github/workflows/build.yml']
   workflow_dispatch:
   schedule:
     - cron: '*/14 * * * *'   # despierta tu servidor cada 14 min (no compila el APK)
@@ -62,6 +62,7 @@ jobs:
         run: |
           mkdir -p _build/www
           cp index.html _build/www/index.html
+          if [ -d marcos ]; then cp -r marcos _build/www/marcos; fi
           # la versión de la app sale de APP_VERSION (se usa para avisar actualizaciones)
           sed -i "s/__APP_VERSION__/${APP_VERSION}/g" _build/www/index.html
           sed -i "s|__SB_URL__|${NX_SB_URL}|g; s|__SB_KEY__|${NX_SB_KEY}|g" _build/www/index.html

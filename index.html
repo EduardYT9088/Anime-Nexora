@@ -3463,12 +3463,19 @@ async function autoFrame(l,tk){
   P.fq=order.filter((x,i)=>alive[i]);P.fl=l;frameNext(tk)}
 /* abre en el reproductor web el siguiente servidor que de verdad tenga el video (se comprueba la página ya dibujada, en oculto) */
 async function frameNext(tk){if(tk!==P.tk)return;const q=P.fq||[];
-  while(q.length){const it=q.shift();loader(true,`Comprobando ${it.server||'servidor'}…`);$('#ploader').classList.remove('err');
-    const ok=await renderAlive(it.url);if(tk!==P.tk)return;if(ok){P.idx=(P.fl||P.servers[P.lang]||[]).indexOf(it);return useFrame(it,tk)}}
+  /* se revisan de a dos a la vez (en TV de a uno) para no quedarse mucho rato en "Comprobando…" */
+  const par=isTV?1:2;
+  while(q.length){const batch=q.splice(0,par);loader(true,`Comprobando ${batch.map(x=>x.server||'servidor').join(' y ')}…`);$('#ploader').classList.remove('err');
+    const oks=await Promise.all(batch.map(x=>renderAlive(x.url)));if(tk!==P.tk)return;
+    const k=oks.findIndex(Boolean);if(k>=0){const it=batch[k];q.unshift(...batch.slice(k+1));P.idx=(P.fl||P.servers[P.lang]||[]).indexOf(it);return useFrame(it,tk)}}
   noDirect(tk)}
+/* la página del servidor avisa "File is no longer available": la app pasa sola al siguiente servidor */
+window.addEventListener('message',e=>{const d=e.data;if(!d||d.nxDead!==1||P.mode!=='frame'||!stack.includes('player'))return;
+  const now=Date.now();if(now-(P.deadT||0)<4000)return;P.deadT=now;try{ALIVE.set(String(F.src)+'|r',false)}catch(x){}
+  toast('Este servidor ya no tiene el video: probando otro…');const tk=++P.tk;resetMedia();frameNext(tk)});
 const RJS="(function(){var n=0;function t(){n++;var b=document.body?document.body.innerText:'';var v=document.querySelector('video,iframe,canvas,object,embed');if(n>=16||(n>=5&&(b.length>15||v))){window.__nxr=JSON.stringify({t:b.slice(0,3000),ti:document.title||'',v:!!v})}else setTimeout(t,500)}t()})()";
 async function renderAlive(u){const key=u+'|r';if(ALIVE.has(key))return ALIVE.get(key);if(!NXS||!NXS.webGet)return true;let ok=true;
-  try{const w=await Promise.race([NXS.webGet({url:u,timeout:14000,quiet:99999999,js:RJS}),sleep(20000).then(()=>null)]);
+  try{const w=await Promise.race([NXS.webGet({url:u,timeout:10000,quiet:99999999,js:RJS}),sleep(13000).then(()=>null)]);
     const r=w&&w.result&&!/^ERR/.test(w.result)?JSON.parse(w.result):null;if(r)ok=!DEADRX.test(r.ti+'\n'+r.t)}catch(e){}
   ALIVE.set(key,ok);return ok}
 function useFrame(it,tk){

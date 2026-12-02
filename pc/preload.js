@@ -1,5 +1,13 @@
 /* Puente entre la app (index.html) y Windows: imita las piezas nativas que la app usa en Android */
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
+
+/* páginas de los servidores dentro del reproductor web: solo la limpieza de publicidad (igual que en Android) */
+if (!process.isMainFrame) {
+  try {
+    const src = require('fs').readFileSync(require('path').join(__dirname, 'app', 'antiads.js'), 'utf8');
+    webFrame.executeJavaScript(src).catch(() => { });
+  } catch (e) { }
+} else {
 
 const L = {};   // oyentes: L['Plugin:evento'] = [fn]
 function on(plugin, ev, fn) {
@@ -53,3 +61,4 @@ contextBridge.exposeInMainWorld('Capacitor', {
 });
 contextBridge.exposeInMainWorld('NX_PC', true);
 contextBridge.exposeInMainWorld('NX_DLDIR', DLDIR);
+}

@@ -344,7 +344,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1320, height: 820, minWidth: 900, minHeight: 600, backgroundColor: '#09060f', show: false, autoHideMenuBar: true,
     title: 'Animes Nexora Plus', icon: path.join(APPDIR, 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, backgroundThrottling: false, spellcheck: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, nodeIntegrationInSubFrames: true, backgroundThrottling: false, spellcheck: false }
   });
   Menu.setApplicationMenu(null);
   win.once('ready-to-show', () => { win.show(); });

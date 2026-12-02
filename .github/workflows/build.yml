@@ -5,7 +5,7 @@ name: Compilar APK
 on:
   push:
     branches: [main, master]
-    paths: ['index.html', 'marcos/**', 'pc/**', '.github/workflows/build.yml']
+    paths: ['index.html', 'antiads.js', 'marcos/**', 'pc/**', '.github/workflows/build.yml']
   workflow_dispatch:
   schedule:
     - cron: '*/14 * * * *'   # despierta tu servidor cada 14 min (no compila el APK)
@@ -113,6 +113,8 @@ jobs:
           done
           sort -u -o assets/adhosts.txt assets/adhosts.txt || true
           echo "Dominios de publicidad: $(wc -l < assets/adhosts.txt)"
+          # limpieza de publicidad dentro de las páginas de los servidores (se inyecta en el reproductor web)
+          cp "$GITHUB_WORKSPACE/antiads.js" assets/antiads.js && echo "Antianuncios OK"
           # Pantalla completa: usa la zona de la cámara perforada y oculta las barras al ver un episodio
           JDIR=java/$(echo "$APP_ID" | tr . /)
           mkdir -p $JDIR
@@ -199,6 +201,13 @@ jobs:
                   try { getActivity().runOnUiThread(() -> { try { getBridge().getWebView().setWebViewClient(new AdClient(getBridge(), self));
                       /* se recuerda cuándo se tocó la pantalla: la publicidad salta justo después de un toque */
                       getBridge().getWebView().setOnTouchListener((tv0, me) -> { if (me.getAction() == android.view.MotionEvent.ACTION_DOWN) lastTap = System.currentTimeMillis(); return false; });
+                      /* limpieza de publicidad dentro de las páginas de los servidores: corre al empezar cada página del reproductor web */
+                      try {
+                          if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                              String aj = readAsset(getContext(), "antiads.js");
+                              if (aj != null && aj.length() > 0) androidx.webkit.WebViewCompat.addDocumentStartJavaScript(getBridge().getWebView(), aj, java.util.Collections.singleton("*"));
+                          }
+                      } catch (Throwable t0) { }
                   } catch (Exception e) { } }); } catch (Exception e) { }
                   try { fromNotification(getActivity().getIntent()); } catch (Exception e) { }
               }
@@ -723,6 +732,13 @@ jobs:
               /* lista grande de dominios de publicidad (se guarda como huellas de 64 bits ordenadas: poca memoria y búsqueda rápida) */
               static volatile long[] adHashes = new long[0];
               static long fnv(String x) { long hh = 0xcbf29ce484222325L; for (int i = 0; i < x.length(); i++) { hh ^= x.charAt(i); hh *= 0x100000001b3L; } return hh; }
+              static String readAsset(Context ctx, String name) {
+                  try (java.io.InputStream in = ctx.getAssets().open(name)) {
+                      java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] b = new byte[8192]; int n;
+                      while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+                      return bo.toString("UTF-8");
+                  } catch (Exception e) { return null; }
+              }
               static void loadAdList(Context ctx) {
                   new Thread(() -> {
                       try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(ctx.getAssets().open("adhosts.txt")))) {
@@ -927,6 +943,9 @@ jobs:
           # WorkManager: revisor nativo de episodios nuevos con la app cerrada
           sed -i 's/^dependencies {/dependencies {\n    implementation "androidx.work:work-runtime:2.9.1"/' build.gradle
           grep -q "work-runtime" build.gradle && echo "WorkManager OK" || { echo "No se pudo agregar WorkManager"; exit 1; }
+          # androidx.webkit: script antianuncios al iniciar cada página dentro del reproductor web
+          sed -i 's/^dependencies {/dependencies {\n    implementation "androidx.webkit:webkit:1.9.0"/' build.gradle
+          grep -q "androidx.webkit:webkit" build.gradle && echo "WebKit OK" || { echo "No se pudo agregar androidx.webkit"; exit 1; }
           sed -i "s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/" build.gradle
           sed -i "s/versionName \"1.0\"/versionName \"${APP_VERSION}\"/" build.gradle
 
@@ -1847,6 +1866,7 @@ jobs:
           mkdir -p pc/app
           cp index.html pc/app/index.html
           if [ -d marcos ]; then cp -r marcos pc/app/marcos; fi
+          cp antiads.js pc/app/antiads.js
           sed -i "s/__APP_VERSION__/${APP_VERSION}/g" pc/app/index.html
           sed -i "s|__SB_URL__|${NX_SB_URL}|g; s|__SB_KEY__|${NX_SB_KEY}|g" pc/app/index.html
           python -m pip install --quiet pillow

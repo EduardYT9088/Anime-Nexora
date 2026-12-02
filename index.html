@@ -1560,6 +1560,7 @@ input[type=range].seek::-webkit-slider-thumb{width:17px;height:17px;margin-top:-
         <div class="set"><span class="sic"><svg class="i"><use href="#i-dl"/></svg></span><div class="l"><b>Calidad de descarga</b><small>Más calidad ocupa más espacio</small></div>
           <select id="s-dlq"><option value="480">480p · ~150 MB</option><option value="720">720p · ~300 MB</option><option value="1080">1080p · ~600 MB</option></select></div>
         <div class="set"><span class="sic"><svg class="i"><use href="#i-check"/></svg></span><div class="l"><b>Confirmar descargas</b><small>Revisar idioma, calidad y espacio antes de descargar</small></div><label class="sw"><input type="checkbox" id="s-dlask"><span></span></label></div>
+        <div class="set"><span class="sic"><svg class="i"><use href="#i-check"/></svg></span><div class="l"><b>Solo reproductor Nexora</b><small>Nunca abre reproductores web (sin publicidad), aunque algunos episodios no se puedan ver</small></div><label class="sw"><input type="checkbox" id="s-noweb"><span></span></label></div>
         <div class="set"><span class="sic"><svg class="i"><use href="#i-mic"/></svg></span><div class="l"><b>Idioma preferido</b><small>Se usa si el episodio lo tiene</small></div>
           <select id="s-lang"><option value="dub">Latino</option><option value="sub">Subtitulado</option></select></div>
         <div class="set"><span class="sic"><svg class="i"><use href="#i-cc"/></svg></span><div class="l"><b>Preguntar idioma</b><small>Latino o Subtitulado la primera vez que ves un anime</small></div><label class="sw"><input type="checkbox" id="s-ask"><span></span></label></div>
@@ -2324,7 +2325,7 @@ async function rOk(u){const id=(u.match(/(?:videoembed|video)\/(\d+)/)||[])[1];i
   const ord=['full','quad','hd','sd','low','lowest','mobile'];const out=[];if(md.hlsManifestUrl)out.push(md.hlsManifestUrl);
   (md.videos||[]).slice().sort((a,b)=>ord.indexOf(a.name)-ord.indexOf(b.name)).forEach(v=>{if(v.url)out.push(v.url)});if(!out.length)throw new Error('sin video');return out}
 /* Mixdrop: el enlace está en el código empaquetado de la página */
-async function rMix(u){const pg=u.replace(/\/f\//,'/e/');const{data:h}=await get(pg,{'User-Agent':FF,'Referer':new URL(pg).origin+'/'});
+async function rMix(u){const pg=u.replace(/\/f\//,'/e/');const{data:h}=await get(pg,{'User-Agent':navigator.userAgent,'Referer':new URL(pg).origin+'/'});
   const pk=h.match(/eval\(function\(p,a,c,k,e,d\)[\s\S]*?\.split\('\|'\)[^)]*\)\)/);const t=(pk&&unpack(pk[0]))||h;
   const m=t.match(/MDCore\.wurl\s*=\s*"([^"]+)"/)||t.match(/MDCore\.vsrc\s*=\s*"([^"]+)"/);if(!m)throw new Error('sin enlace');return m[1].startsWith('//')?'https:'+m[1]:m[1]}
 /* Byse (antes Filemoon): la página pide el video a su API; viene cifrado (AES-256-GCM) con la llave en la misma respuesta */
@@ -2338,13 +2339,27 @@ async function rByse(u){const U=new URL(u);const code=(U.pathname.match(/\/(?:e|
   const ck=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['decrypt']);
   const pt=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u(pb.iv)},ck,b64u(pb.payload))));
   const src=(pt.sources||[]).filter(x=>x&&x.url).sort((a,c)=>(c.height||0)-(a.height||0));if(!src.length)throw new Error('sin video');return src.map(x=>x.url)}
+/* Uqload: el enlace (m3u8) está en el código empaquetado */
+async function rUq(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':'https://uqload.vc/'});const v=sniff(h);if(!v||!/^https?:/.test(v))throw new Error(DEADRX.test(h)?'Video borrado del servidor':'sin enlace');return v}
+/* MP4Upload: el mp4 está en player.src (para verlo hay que mandar su Referer: lo pone la app al reproducir) */
+async function rMp4u(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':'https://www.mp4upload.com/'});const m=h.match(/src:\s*"(https?:[^"]+\.mp4[^"]*)"/i);if(!m)throw new Error(DEADRX.test(h)?'Video borrado del servidor':'sin enlace');return m[1]}
+/* LuluStream: a veces es MP4Upload por dentro; si no, el enlace está en la página */
+async function rLulu(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':new URL(u).origin+'/'});
+  const mu=h.match(/https?:\/\/(?:www\.)?mp4upload\.com\/embed-[a-z0-9]+\.html/i);if(mu)return rMp4u(mu[0]);
+  const pk=h.match(/eval\(function\(p,a,c,k,e,d\)[\s\S]*?\.split\('\|'\)[^)]*\)\)/);const t=(pk&&unpack(pk[0]))||h;
+  const m=t.match(/["'](https?:\/\/[^"']+\.m3u8[^"']*)["']/i)||t.match(/sources?\s*:\s*\[\s*\{[^}]*file\s*:\s*["'](https?:\/\/[^"']+)["']/i);if(!m)throw new Error(DEADRX.test(h)?'Video borrado del servidor':'sin enlace');return m[1]}
+/* Savefiles y parecidos (XFileSharing): la página manda un formulario y la respuesta trae el reproductor */
+async function rXfs(u){const U=new URL(u);const code=(U.pathname.replace('.html','').match(/(?:\/e\/|\/d\/|\/embed-|\/)([a-z0-9]{12})/i)||[])[1];if(!code)throw new Error('sin código');
+  const h=await postForm(U.origin+'/dl',{op:'embed',file_code:code,auto:'1',referer:''},{Referer:u,Origin:U.origin,'User-Agent':FF});
+  if(DEADRX.test(h))throw new Error('Video borrado del servidor');const v=sniff(h);if(!v)throw new Error('sin enlace');return v}
 /* YourUpload: el video está en la página */
 async function rYu(u){const{data:h}=await get(u.replace('/watch/','/embed/'),{'User-Agent':FF,'Referer':'https://www.yourupload.com/'});const m=h.match(/file\s*:\s*['"](https?:[^'"]+\.(?:mp4|m3u8)[^'"]*)['"]/i);if(!m)throw new Error('sin enlace');return m[1]}
 function resolverFor(u){const h=hostOf(u);
   if(/yourupload/i.test(h))return rYu;if(BYSEHOST.test(h))return rByse;
   if(SWHOST.test(h))return rSw;if(/voe/i.test(h))return rVoe;if(/pixeldrain|pdrain/i.test(h))return rPixel;
   if(/streamtape|strtape|stape|tapecontent|streamta\.pe/i.test(h))return rTape;if(/(^|\.)ok\.ru$|okru/i.test(h))return rOk;if(/mixdrop|mxdrop|mixdroop|m1xdrop/i.test(h))return rMix;
-  if(/vidhide|filelions|zilla|dropload|streamvid|vidguard/i.test(h))return rGeneric;return null}
+  if(/vidhide|filelions|zilla|dropload|streamvid|vidguard/i.test(h))return rGeneric;
+  if(/uqload/i.test(h))return rUq;if(/mp4upload/i.test(h))return rMp4u;if(/luluvdo|lulustream|lulu\./i.test(h))return rLulu;if(/savefiles/i.test(h))return rXfs;return null}
 async function resolveDirect(urls){
   const jobs=urls.map(async u=>{const fn=resolverFor(u);if(!fn)throw 0;const lb=hostOf(u).replace(/^(player|play|embed|cdn)\d*\./,'').split('.')[0];let s;
     try{s=await fn(u)}catch(e){diag(lb+': '+((e&&e.message)||'error'));throw e}
@@ -3453,6 +3468,8 @@ async function embedAlive(u,strict){const key=u+(strict?'|s':'');if(ALIVE.has(ke
   catch(e){const m=String(e.message||'');ok=/respondi[oó] (403|429|5\d\d)/.test(m)}
   if(strict&&!ok)ok=false;ALIVE.set(key,ok);if(ALIVE.size>300)ALIVE.delete(ALIVE.keys().next().value);return ok}
 async function autoFrame(l,tk){
+  /* «Solo reproductor Nexora»: no se abren reproductores web */
+  if(cfg.noWeb){(P.diag=P.diag||[]).push('reproductores web desactivados en Ajustes');toast('Ningún servidor se puede ver en el reproductor Nexora. Puedes permitir los reproductores web en Ajustes.',6000);return noDirect(tk)}
   if(!P.xTried&&!P.isLocal){P.xTried=1;loader(true,'Buscando más servidores…');try{const ex=await extraServers(P.ep,P.lang);if(tk!==P.tk)return;const have=new Set(l.map(x=>x.url));P.xweb=ex.filter(x=>!have.has(x.url))}catch(e){}}
   const seen=new Set(),all=[...l,...(P.xweb||[])].filter(x=>x&&x.url&&!seen.has(x.url)&&seen.add(x.url));
   if(all.length>l.length){l.push(...all.slice(l.length))}
@@ -3696,10 +3713,11 @@ function paintSrc(){$('#api-fields').classList.toggle('hide',cfg.source!=='api')
 function paintSettings(){
   $('#s-src').value=cfg.source;paintSrc();
   $('#s-base').value=cfg.apiBase;$('#s-key').value=cfg.apiKey;$('#s-auto').checked=cfg.autoNext;$('#s-cd').value=cfg.countdown;
-  $('#s-lang').value=cfg.lang;if($('#s-q'))$('#s-q').value=cfg.quality||'auto';if($('#s-dlq'))$('#s-dlq').value=String(cfg.dlq||720);if($('#s-dlask'))$('#s-dlask').checked=cfg.dlAsk!==false;$('#s-rot').checked=cfg.rot;$('#s-px').checked=cfg.proxy;$('#s-ask').checked=cfg.askLang;$('#s-es').checked=cfg.esTitles;
+  $('#s-lang').value=cfg.lang;if($('#s-q'))$('#s-q').value=cfg.quality||'auto';if($('#s-dlq'))$('#s-dlq').value=String(cfg.dlq||720);if($('#s-dlask'))$('#s-dlask').checked=cfg.dlAsk!==false;$('#s-rot').checked=cfg.rot;if($('#s-noweb'))$('#s-noweb').checked=!!cfg.noWeb;$('#s-px').checked=cfg.proxy;$('#s-ask').checked=cfg.askLang;$('#s-es').checked=cfg.esTitles;
 }
 $('#s-lic').onclick=()=>{sheet(`<h3>Licencia</h3><pre class="lic">${esc(LICENSE_TXT)}</pre><button class="btn pri lic-ok" id="lic-ok">Entendido</button>`);$('#lic-ok').onclick=()=>$('#sheet').classList.remove('on')};
 $('#s-lite').onchange=e=>{cfg.lite=e.target.checked;saveCfg();applyLite();toast(cfg.lite?'Modo rendimiento activado':'Efectos completos activados')};
+if($('#s-noweb'))$('#s-noweb').onchange=()=>{cfg.noWeb=$('#s-noweb').checked;saveCfg()};
 ['s-auto','s-rot','s-px','s-ask','s-es'].forEach(id=>$('#'+id).onchange=()=>{cfg.autoNext=$('#s-auto').checked;cfg.rot=$('#s-rot').checked;cfg.proxy=$('#s-px').checked;cfg.askLang=$('#s-ask').checked;cfg.esTitles=$('#s-es').checked;saveCfg()});
 $('#s-cd').onchange=e=>{cfg.countdown=+e.target.value;saveCfg()};
 $('#s-xmas').value=cfg.xmas||'auto';$('#s-xmas').onchange=e=>{cfg.xmas=e.target.value;saveCfg();applyXmas();toast(xmasOn()?'🎄 Decoración navideña activada':'Decoración navideña apagada')};

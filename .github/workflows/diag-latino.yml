@@ -7,48 +7,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          python3 - <<'PY'
-          import re, json, html, urllib.request, urllib.parse
-          UA='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36'
-          def get(u,data=None,ref=None):
-              h={'User-Agent':UA,'Accept-Language':'es-ES,es;q=0.9'}
-              if ref:h['Referer']=ref
-              if data is not None:h.update({'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8','X-Requested-With':'XMLHttpRequest'})
-              r=urllib.request.urlopen(urllib.request.Request(u,data=urllib.parse.urlencode(data).encode() if data else None,headers=h),timeout=40)
-              return r.geturl(),r.status,r.read().decode('utf8','ignore')
-          for host in ['https://ww4.animeonline.ninja','https://ww3.animeonline.ninja','https://animeonline.ninja']:
-              try:
-                  u,s,h=get(host+'/');print('HOST',host,'->',u,s,len(h),re.search(r'<title>(.*?)</title>',h,re.S).group(1)[:80])
-              except Exception as e:print('HOST',host,'ERROR',e)
-          u,s,h=get('https://ww4.animeonline.ninja/online/black-clover-091124/')
-          print('ANIME',u,s,len(h))
-          seasons=re.findall(r"<span class='se-t[^']*'>(\d+)</span>",h)
-          eps=re.findall(r"<div class='numerando'>([^<]+)</div>.*?<a href='([^']+)'",h,re.S)
-          print('temporadas',seasons,'episodios',len(eps))
-          from collections import Counter
-          print(Counter(e[0].split('-')[0].strip() for e in eps))
-          print('primeros',eps[:2],'ultimos',eps[-2:])
-          print('EPS100',[e for e in eps if e[0].strip() in ('1 - 99','1 - 100','1 - 101')]);print('ALLNUMS',[e[0].strip() for e in eps][:5],[e[0].strip() for e in eps][95:105])
-          for want in ['1 - 100']:
-              m=[e for e in eps if e[0].strip()==want]
-              if not m:print('NO EXISTE',want);continue
-              eu=m[0][1];u2,s2,p=get(eu);print('\nEPISODIO',want,eu,s2,len(p))
-              opts=re.findall(r"<li id='player-option-\d+' class='dooplay_player_option' data-type='([^']+)' data-post='(\d+)' data-nume='([^']+)'>.*?<span class='title'>([^<]*)</span>",p,re.S)
-              if not opts:opts=re.findall(r'data-type=["\']([^"\']+)["\'] data-post=["\'](\d+)["\'] data-nume=["\']([^"\']+)["\'].*?class=["\']title["\']>([^<]*)<',p,re.S)
-              print(' opciones',opts)
-              base=re.match(r'https?://[^/]+',u2).group(0)
-              for t,post,nume,title in opts[:4]:
-                  try:
-                      _,_,j=get(base+'/wp-admin/admin-ajax.php',{'action':'doo_player_ajax','post':post,'nume':nume,'type':t},ref=eu)
-                      emb=json.loads(j).get('embed_url','');print('  ',title,'->',emb[:120])
-                      if emb.startswith('http'):
-                          _,_,ms=get(emb,ref=base+'/')
-                          lat=re.findall(r'OD_LAT.*?</ul>',ms,re.S);sub=re.findall(r'OD_SUB.*?</ul>',ms,re.S)
-                          nl=len(re.findall(r'go_to_player',lat[0])) if lat else 0;ns=len(re.findall(r'go_to_player',sub[0])) if sub else 0
-                          open('/tmp/emb_'+nume+'_'+post+'.html','w').write(ms);open('/tmp/ep_'+post+'.html','w').write(p);i=ms.find('OD_LAT');print('     HTML_LAT:',ms[max(0,i-300):i+1500].replace('\n',' '));j2=ms.find('OD_SUB');print('     HTML_SUB:',ms[j2-50:j2+700].replace('\n',' '));print('     servidores LAT:',nl,' SUB:',ns,' clases:',sorted(set(re.findall(r'OD_[A-Z]+',ms))))
-                  except Exception as e:print('   error',title,e)
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: diag
-          path: /tmp/*.html
+          for h in ww4 ver2 ww3 www; do
+            for p in "/?s=black+clover" "/online/black-clover-091124/" "/episodio/black-clover-cap-100/"; do
+              u="https://$h.animeonline.ninja$p"
+              curl -s -o /tmp/o.html -w "$h $p -> %{http_code} %{size_download}B %{time_total}s final=%{url_effective} ip=%{remote_ip}\n" -L -A "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36" "$u" || echo "$h $p ERROR"
+              grep -o 'result-item' /tmp/o.html | wc -l
+            done
+          done
+          echo "--- DNS"; for h in ww4 ver2 ww3; do getent hosts $h.animeonline.ninja; done
+          echo "--- cert"; echo | openssl s_client -connect ww4.animeonline.ninja:443 -servername ww4.animeonline.ninja 2>/dev/null | openssl x509 -noout -issuer -dates -ext subjectAltName

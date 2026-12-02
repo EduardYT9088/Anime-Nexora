@@ -151,8 +151,13 @@ const ADK = ['doubleclick', 'googlesyndication', 'googleadservices', 'adservice'
   'pushnami', 'zeroredirect', 'adspyglass', 'popmyads', 'cpmrate', 'gatecpm', 'cpmgate', 'displaynetwork', 'performanceformat', 'ratecpm', 'adblockeroff', 'pushnotif', 'push-notif'];
 const rootOf = h => { if (!h) return ''; const p = h.toLowerCase().split('.'); return p.length >= 2 ? p[p.length - 2] + '.' + p[p.length - 1] : h.toLowerCase(); };
 const isVideoHost = h => { const l = String(h || '').toLowerCase(); return VIDK.some(k => l.includes(k)); };
+/* lista grande de dominios de publicidad (HaGeZi + filtro de AdGuard DNS), igual que en el APK */
+let ADSET = null;
+function adList() { if (ADSET) return ADSET; ADSET = new Set(); try { fs.readFileSync(path.join(APPDIR, 'adhosts.txt'), 'utf8').split('\n').forEach(x => { x = x.trim(); if (x) ADSET.add(x); }); } catch (e) { } return ADSET; }
+const inAdList = l => { const S = adList(); if (!S.size) return false; let x = l; for (;;) { if (S.has(x)) return true; const d = x.indexOf('.'); if (d < 0 || x.indexOf('.', d + 1) < 0) return false; x = x.slice(d + 1); } };
 const isAdHost = h => {
   if (!h) return false; const l = h.toLowerCase();
+  if (inAdList(l)) return true;
   if (ADK.some(k => l.includes(k))) return true;
   if (l.split('.').some(x => ['ads', 'ad', 'adserver', 'pop', 'popup', 'track', 'tracking'].includes(x))) return true;
   return learned.has(rootOf(l));
@@ -364,6 +369,11 @@ function createWindow() {
     } catch (e) { }
     cb({});
   });
+  /* videos que solo se ven con el Referer de su página (MP4Upload) */
+  ses.webRequest.onBeforeSendHeaders({ urls: ['*://*.mp4upload.com/*'] }, (d, cb) => {
+    try { if (/\/d\//.test(new URL(d.url).pathname)) return cb({ requestHeaders: { ...d.requestHeaders, Referer: 'https://www.mp4upload.com/' } }); } catch (e) { }
+    cb({});
+  });
   /* el reproductor (hls) lee las listas de video de otros sitios: se permite como en el APK */
   ses.webRequest.onHeadersReceived({ urls: ['http://*/*', 'https://*/*'] }, (d, cb) => {
     try {
@@ -432,6 +442,6 @@ app.whenReady().then(() => {
   DLDIR = path.join(app.getPath('videos'), 'Animes Nexora Plus');
   try { fs.mkdirSync(DLDIR, { recursive: true }); } catch (e) { DLDIR = path.join(app.getPath('userData'), 'descargas'); fs.mkdirSync(DLDIR, { recursive: true }); }
   DLDIR = path.resolve(DLDIR);
-  dlLoad(); registerApp(); createWindow(); setTimeout(dlRun, 4000);
+  dlLoad(); registerApp(); createWindow(); setTimeout(dlRun, 4000); setTimeout(adList, 1500);
 });
 app.on('window-all-closed', () => app.quit());

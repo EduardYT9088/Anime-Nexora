@@ -111,6 +111,8 @@ jobs:
           for L in https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro.mini-onlydomains.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/popupads-onlydomains.txt; do
             curl -sfL --retry 3 -m 60 "$L" | grep -v '^#' | tr -d '\r' | grep -E '^[a-z0-9.-]+$' >> assets/adhosts.txt || true
           done
+          # filtro de AdGuard DNS (el mismo de dns.adguard-dns.com), convertido a lista de dominios
+          curl -sfL --retry 3 -m 60 https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt | tr -d '\r' | grep -E '^\|\|[a-z0-9.-]+\^$' | sed -E 's/^\|\|//; s/\^$//' >> assets/adhosts.txt || true
           sort -u -o assets/adhosts.txt assets/adhosts.txt || true
           echo "Dominios de publicidad: $(wc -l < assets/adhosts.txt)"
           # limpieza de publicidad dentro de las páginas de los servidores (se inyecta en el reproductor web)
@@ -769,12 +771,44 @@ jobs:
                   for (String lab : l.split("[.]")) if (lab.equals("ads") || lab.equals("ad") || lab.equals("adserver") || lab.equals("pop") || lab.equals("popup") || lab.equals("track") || lab.equals("tracking")) return true;
                   return learned.contains(rootOf(l));
               }
+              static android.webkit.WebResourceResponse fetchWithRef(android.webkit.WebResourceRequest req, String ref) {
+                  try {
+                      java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(req.getUrl().toString()).openConnection();
+                      c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
+                      java.util.Map<String, String> rq = req.getRequestHeaders();
+                      if (rq != null) for (java.util.Map.Entry<String, String> e : rq.entrySet()) {
+                          String k = e.getKey(); if (k == null) continue; String kl = k.toLowerCase();
+                          if (kl.equals("referer") || kl.equals("origin") || kl.equals("host") || kl.equals("accept-encoding")) continue;
+                          c.setRequestProperty(k, e.getValue());
+                      }
+                      c.setRequestProperty("Referer", ref);
+                      int code = c.getResponseCode();
+                      String ct = c.getContentType(); String mime = ct == null ? "video/mp4" : ct.split(";")[0].trim();
+                      if (mime.equals("application/octet-stream") || mime.isEmpty()) mime = "video/mp4";
+                      java.util.Map<String, String> hd = new java.util.HashMap<>();
+                      for (String k : new String[]{ "Content-Range", "Content-Length", "Accept-Ranges", "Last-Modified", "ETag", "Cache-Control" }) { String v = c.getHeaderField(k); if (v != null) hd.put(k, v); }
+                      hd.put("Access-Control-Allow-Origin", "*");
+                      java.io.InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                      if (in == null) in = new java.io.ByteArrayInputStream(new byte[0]);
+                      String reason = c.getResponseMessage(); if (reason == null || reason.isEmpty()) reason = code == 206 ? "Partial Content" : "OK";
+                      if (code < 100 || code > 599 || (code >= 300 && code < 400)) return null;
+                      return new android.webkit.WebResourceResponse(mime, null, code, reason, hd, in);
+                  } catch (Exception e) { return null; }
+              }
               static class AdClient extends com.getcapacitor.BridgeWebViewClient {
                   final NexoraScreen pl;
                   AdClient(com.getcapacitor.Bridge b, NexoraScreen p) { super(b); pl = p; }
                   @Override
                   public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest req) {
                       try {
+                          /* videos que solo se ven con el Referer de su página (MP4Upload): la app los pide con ese Referer */
+                          if (req != null && req.getUrl() != null && !req.isForMainFrame() && "GET".equalsIgnoreCase(req.getMethod())) {
+                              String rh0 = req.getUrl().getHost(), rp0 = String.valueOf(req.getUrl().getPath());
+                              if (rh0 != null && rh0.toLowerCase().endsWith("mp4upload.com") && rp0.contains("/d/")) {
+                                  android.webkit.WebResourceResponse wr = fetchWithRef(req, "https://www.mp4upload.com/");
+                                  if (wr != null) return wr;
+                              }
+                          }
                           if (pl.blockNav && req != null && !req.isForMainFrame() && req.getUrl() != null) {
                               String h = req.getUrl().getHost();
                               String pth = String.valueOf(req.getUrl().getPath()).toLowerCase();
@@ -1867,6 +1901,13 @@ jobs:
           cp index.html pc/app/index.html
           if [ -d marcos ]; then cp -r marcos pc/app/marcos; fi
           cp antiads.js pc/app/antiads.js
+          : > pc/app/adhosts.txt
+          for L in https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro.mini-onlydomains.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/popupads-onlydomains.txt; do
+            curl -sfL --retry 3 -m 60 "$L" | grep -v '^#' | tr -d '\r' | grep -E '^[a-z0-9.-]+$' >> pc/app/adhosts.txt || true
+          done
+          curl -sfL --retry 3 -m 60 https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt | tr -d '\r' | grep -E '^\|\|[a-z0-9.-]+\^$' | sed -E 's/^\|\|//; s/\^$//' >> pc/app/adhosts.txt || true
+          sort -u -o pc/app/adhosts.txt pc/app/adhosts.txt || true
+          echo "Dominios de publicidad (PC): $(wc -l < pc/app/adhosts.txt)"
           sed -i "s/__APP_VERSION__/${APP_VERSION}/g" pc/app/index.html
           sed -i "s|__SB_URL__|${NX_SB_URL}|g; s|__SB_KEY__|${NX_SB_KEY}|g" pc/app/index.html
           python -m pip install --quiet pillow

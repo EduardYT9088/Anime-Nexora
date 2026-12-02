@@ -5,7 +5,7 @@ name: Compilar APK
 on:
   push:
     branches: [main, master]
-    paths: ['index.html', 'marcos/**', '.github/workflows/build.yml']
+    paths: ['index.html', 'marcos/**', 'pc/**', '.github/workflows/build.yml']
   workflow_dispatch:
   schedule:
     - cron: '*/14 * * * *'   # despierta tu servidor cada 14 min (no compila el APK)
@@ -1824,3 +1824,77 @@ jobs:
           body: |
             ${{ (github.ref_name != 'main' && github.ref_name != 'master') && 'Versión de PRUEBA, solo para probar. No es la oficial y la app no la ofrece como actualización.' || (github.event.head_commit.message || 'Nueva versión de Animes Nexora Plus') }}
           files: out/*.apk
+
+  # Versión para PC (Windows): la misma app dentro de Electron, con instalador y versión portable
+  pc:
+    if: github.event_name != 'schedule'
+    needs: apk
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Preparar la app de PC
+        run: |
+          mkdir -p pc/app
+          cp index.html pc/app/index.html
+          if [ -d marcos ]; then cp -r marcos pc/app/marcos; fi
+          sed -i "s/__APP_VERSION__/${APP_VERSION}/g" pc/app/index.html
+          sed -i "s|__SB_URL__|${NX_SB_URL}|g; s|__SB_KEY__|${NX_SB_KEY}|g" pc/app/index.html
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          import re,base64,io
+          from PIL import Image
+          s=open('index.html',encoding='utf-8').read()
+          m=re.search(r'id="nx-logo"[^>]*href="data:image/webp;base64,([A-Za-z0-9+/=]+)',s)
+          im=Image.open(io.BytesIO(base64.b64decode(m.group(1)))).convert('RGBA').resize((512,512),Image.LANCZOS)
+          im.save('pc/build/icon.png'); im.resize((256,256),Image.LANCZOS).save('pc/app/icon.png')
+          print('Ícono listo')
+          PY
+          cd pc && npm pkg set version="${APP_VERSION}"
+
+      - name: Compilar para Windows
+        working-directory: pc
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --publish never
+          ls -la dist
+
+      - name: Prueba rápida (abre la app y revisa el inicio)
+        shell: pwsh
+        working-directory: pc
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'smoke'; New-Item -ItemType Directory -Force -Path $d | Out-Null
+          $env:NX_SMOKE = $d
+          $exe = Get-ChildItem 'dist/win-unpacked' -Filter '*.exe' | Where-Object { $_.Name -notmatch 'Uninstall' } | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); Write-Output 'La prueba tardó demasiado' }
+          if (Test-Path "$d/smoke.json") { Get-Content "$d/smoke.json" } else { Write-Output '::warning::La prueba rápida no dejó resultado' }
+          Copy-Item "$d/*" -Destination 'dist' -ErrorAction SilentlyContinue
+
+      - name: Subir prueba (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimesNexoraPlus-PC-prueba
+          path: |
+            pc/dist/smoke.json
+            pc/dist/pc-inicio.png
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ env.APP_VERSION }}${{ (github.ref_name != 'main' && github.ref_name != 'master') && '-prueba' || '' }}
+        run: |
+          cd pc/dist
+          ls *.exe
+          gh release upload "$TAG" AnimesNexoraPlus-PC-*.exe --clobber --repo "${{ github.repository }}"

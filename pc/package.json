@@ -1,0 +1,37 @@
+{
+  "name": "animes-nexora-plus",
+  "productName": "Animes Nexora Plus",
+  "version": "1.0.5",
+  "description": "Animes Nexora Plus para PC",
+  "author": "Nexora Eduard Gamer",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.nexora.animesplus.pc",
+    "productName": "Animes Nexora Plus",
+    "copyright": "Nexora Eduard Gamer",
+    "files": ["main.js", "preload.js", "app/**/*"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "compression": "maximum",
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Animes Nexora Plus",
+      "installerLanguages": ["es_ES"],
+      "language": "3082",
+      "artifactName": "AnimesNexoraPlus-PC-Instalador-v${version}.${ext}"
+    },
+    "portable": { "artifactName": "AnimesNexoraPlus-PC-Portable-v${version}.${ext}" }
+  }
+}

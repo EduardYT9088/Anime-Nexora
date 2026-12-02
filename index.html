@@ -2332,7 +2332,7 @@ async function rMix(u){const pg=u.replace(/\/f\//,'/e/');const{data:h}=await get
 const BYSEHOST=/byse|filemoon|moonplayer|fmoonembed/i;
 const b64u=x=>{x=String(x).replace(/-/g,'+').replace(/_/g,'/');x+='==='.slice((x.length+3)%4);const r=atob(x),a=new Uint8Array(r.length);for(let i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a};
 async function rByse(u){const U=new URL(u);const code=(U.pathname.match(/\/(?:e|d|v|f|download)\/([A-Za-z0-9]+)/)||[])[1];if(!code)throw new Error('sin código');
-  let r;try{r=await get(`${U.origin}/api/videos/${code}`,{'Accept':'application/json','Referer':U.origin+'/'})}catch(e){if(/respondi[oó] 404/.test(e.message))throw new Error('Video borrado del servidor');throw e}
+  let r;try{r=await get(`${U.origin}/api/videos/${code}`,{'Accept':'application/json','Referer':U.origin+'/','User-Agent':navigator.userAgent})}catch(e){if(/respondi[oó] 404/.test(e.message))throw new Error('Video borrado del servidor');throw e}
   const j=JSON.parse(r.data||'{}');const pb=j.playback;if(!pb||!Array.isArray(pb.key_parts)||!pb.key_parts.length)throw new Error('sin datos de video');
   const v=+pb.version,n=pb.key_parts.length;const parts=(v>=1&&v<=20&&v<=n&&31-v>=1&&31-v<=n)?[pb.key_parts[v-1],pb.key_parts[31-v-1]]:pb.key_parts;
   const ks=parts.map(b64u),key=new Uint8Array(ks.reduce((a,x)=>a+x.length,0));let o=0;for(const x of ks){key.set(x,o);o+=x.length}

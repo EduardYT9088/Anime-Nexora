@@ -16,7 +16,7 @@ async function eps(list){const out=[];for(const u of list){try{const p=await nre
   for(const lang of ['LAT','SUB']){const blk=(ms.data.split('OD_'+lang+' ')[1]||'').split('</div>')[0];for(const m of blk.matchAll(/go_to_player\('([^']+)'\)[\s\S]*?<span>([^<]*)<\/span>/g))out.push({ep:u,lang,server:m[2],url:m[1]})}}catch(e){console.log('ep error',u,e.message)}}return out}
 (async()=>{
   const srv=http.createServer((q,s)=>{const f=path.join(process.cwd(),q.url==='/'?'index.html':q.url.split('?')[0]);fs.readFile(f,(e,d)=>{if(e){s.statusCode=404;return s.end()}s.setHeader('Content-Type','text/html');s.end(d)})}).listen(8123);
-  const list=JSON.parse(fs.readFileSync('diag/list.json','utf8')).filter(x=>x.lang!=='ES');
+  const list=JSON.parse(fs.readFileSync('diag/list.json','utf8')).filter(x=>x.lang!=='ES'&&/filemoon|mixdrop/.test(x.url));
   console.log('servidores encontrados',list.length);
   const b=await chromium.launch();const p=await b.newPage();await p.exposeFunction('nreq',nreqQ);
   await p.addInitScript(()=>{window.Capacitor={isNativePlatform:()=>true,registerPlugin:()=>null,Plugins:{CapacitorHttp:{request:o=>window.nreq(o)}}}});

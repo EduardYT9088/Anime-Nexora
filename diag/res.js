@@ -5,7 +5,7 @@ async function nreq(o){const ctl=new AbortController();const t=setTimeout(()=>ct
   try{const init={method:o.method||'GET',headers:o.headers||{},redirect:'follow',signal:ctl.signal};if(o.data!=null&&init.method!=='GET')init.body=typeof o.data==='string'?o.data:JSON.stringify(o.data);
     const r=await fetch(o.url,init);const tx=await r.text();const h={};r.headers.forEach((v,k)=>h[k]=v);return{status:r.status,data:tx,headers:h,url:r.url}}finally{clearTimeout(t)}}
 async function eps(list){const out=[];for(const u of list){try{const p=await nreq({url:u,headers:{'User-Agent':UA}});
-  const o=[...p.data.matchAll(/data-type=['"]([^'"]+)['"] data-post=['"](\d+)['"] data-nume=['"]([^'"]+)['"]/g)][0];
+  console.log('pagina',p.status,p.data.length,(p.data.match(/<title>([^<]*)/)||[])[1]);const o=[...p.data.matchAll(/data-type=['"]([^'"]+)['"] data-post=['"](\d+)['"] data-nume=['"]([^'"]+)['"]/g)][0];
   const base=new URL(p.url).origin;const j=await nreq({url:base+'/wp-admin/admin-ajax.php',method:'POST',headers:{'User-Agent':UA,'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8','X-Requested-With':'XMLHttpRequest',Referer:u},data:`action=doo_player_ajax&post=${o[2]}&nume=${o[3]}&type=${o[1]}`});
   const emb=JSON.parse(j.data).embed_url;const ms=await nreq({url:emb,headers:{'User-Agent':UA,Referer:base+'/'}});
   for(const lang of ['LAT','SUB']){const blk=(ms.data.split('OD_'+lang+' ')[1]||'').split('</div>')[0];for(const m of blk.matchAll(/go_to_player\('([^']+)'\)[\s\S]*?<span>([^<]*)<\/span>/g))out.push({ep:u,lang,server:m[2],url:m[1]})}}catch(e){console.log('ep error',u,e.message)}}return out}

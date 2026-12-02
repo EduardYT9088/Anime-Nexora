@@ -2339,7 +2339,7 @@ async function rByse(u){const U=new URL(u);const code=(U.pathname.match(/\/(?:e|
   const ck=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['decrypt']);
   const pt=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u(pb.iv)},ck,b64u(pb.payload))));
   const src=(pt.sources||[]).filter(x=>x&&x.url).sort((a,c)=>(c.height||0)-(a.height||0));if(!src.length)throw new Error('sin video');return src.map(x=>x.url)}
-/* Uqload: el enlace (m3u8) está en el código empaquetado */
+/* Uqload: fuera de su página da un aviso falso de 30 s (pide pagar Premium), así que se ve en su propio reproductor web */
 async function rUq(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':'https://uqload.vc/'});const v=sniff(h);if(!v||!/^https?:/.test(v))throw new Error(DEADRX.test(h)?'Video borrado del servidor':'sin enlace');return v}
 /* MP4Upload: el mp4 está en player.src (para verlo hay que mandar su Referer: lo pone la app al reproducir) */
 async function rMp4u(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':'https://www.mp4upload.com/'});const m=h.match(/src:\s*"(https?:[^"]+\.mp4[^"]*)"/i);if(!m)throw new Error(DEADRX.test(h)?'Video borrado del servidor':'sin enlace');return m[1]}
@@ -2359,7 +2359,7 @@ function resolverFor(u){const h=hostOf(u);
   if(SWHOST.test(h))return rSw;if(/voe/i.test(h))return rVoe;if(/pixeldrain|pdrain/i.test(h))return rPixel;
   if(/streamtape|strtape|stape|tapecontent|streamta\.pe/i.test(h))return rTape;if(/(^|\.)ok\.ru$|okru/i.test(h))return rOk;if(/mixdrop|mxdrop|mixdroop|m1xdrop/i.test(h))return rMix;
   if(/vidhide|filelions|zilla|dropload|streamvid|vidguard/i.test(h))return rGeneric;
-  if(/uqload/i.test(h))return rUq;if(/mp4upload/i.test(h))return rMp4u;if(/luluvdo|lulustream|lulu\./i.test(h))return rLulu;if(/savefiles/i.test(h))return rXfs;return null}
+  if(/mp4upload/i.test(h))return rMp4u;if(/luluvdo|lulustream|lulu\./i.test(h))return rLulu;if(/savefiles/i.test(h))return rXfs;return null}
 async function resolveDirect(urls){
   const jobs=urls.map(async u=>{const fn=resolverFor(u);if(!fn)throw 0;const lb=hostOf(u).replace(/^(player|play|embed|cdn)\d*\./,'').split('.')[0];let s;
     try{s=await fn(u)}catch(e){diag(lb+': '+((e&&e.message)||'error'));throw e}
@@ -3441,6 +3441,11 @@ async function attach(url,type,tk){
     if(l.some(x=>SRC.canResolve(x)&&!skip.has(x.url))||!P.xTried){V.onerror=null;playLang(tk,skip);return}
     if(l.length)autoFrame(l,tk);else playerError('No se pudo reproducir el video.')};
   V.onerror=()=>fail('video '+(V.error?'código '+V.error.code:'con error'));
+  /* videos falsos o recortados: algunos servidores dan un aviso corto ("usa Premium", "your own player") en vez del episodio */
+  if(P.lenH)V.removeEventListener('durationchange',P.lenH);
+  P.lenH=()=>{if(tk!==P.tk||P.isLocal)return;const d=V.duration;if(!(d>0)||!isFinite(d)||d>=75)return;
+    V.removeEventListener('durationchange',P.lenH);P.lenH=null;toast('Este servidor no dio el episodio completo: probando otro…');fail('video de '+Math.round(d)+' s, no es el episodio')};
+  V.addEventListener('durationchange',P.lenH);
   if(type==='hls'&&window.Hls&&Hls.isSupported()){
     /* empieza con la calidad que aguanta TU internet (velocidad medida en los videos anteriores), no siempre alta ni siempre baja */
     const bw0=Math.min(6e6,Math.max(4e5,+store.get('nx_bw',0)||9e5));

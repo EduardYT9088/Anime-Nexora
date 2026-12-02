@@ -3495,6 +3495,11 @@ async function frameNext(tk){if(tk!==P.tk)return;const q=P.fq||[];
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.nxDead!==1||P.mode!=='frame'||!stack.includes('player'))return;
   const now=Date.now();if(now-(P.deadT||0)<4000)return;P.deadT=now;try{ALIVE.set(String(F.src)+'|r',false)}catch(x){}
   toast('Este servidor ya no tiene el video: probando otro…');const tk=++P.tk;resetMedia();frameNext(tk)});
+/* el reproductor web se fue a una página de publicidad ("haz clic en Permitir si no eres un robot"): se vuelve al video; si insiste, otro servidor */
+window.addEventListener('message',e=>{const d=e.data;if(!d||d.nxAd!==1||P.mode!=='frame'||!stack.includes('player'))return;
+  const now=Date.now();if(now-(P.adT||0)<2500)return;P.adT=now;P.adN=(P.adN||0)+1;
+  if(P.adN<=2&&P.fUrl){toast('Se quitó una página de publicidad');F.src='about:blank';setTimeout(()=>{if(P.mode==='frame')F.src=P.fUrl},120);return}
+  toast('Este servidor insiste con publicidad: probando otro…');const tk=++P.tk;resetMedia();frameNext(tk)});
 const RJS="(function(){var n=0;function t(){n++;var b=document.body?document.body.innerText:'';var v=document.querySelector('video,iframe,canvas,object,embed');if(n>=16||(n>=5&&(b.length>15||v))){window.__nxr=JSON.stringify({t:b.slice(0,3000),ti:document.title||'',v:!!v})}else setTimeout(t,500)}t()})()";
 async function renderAlive(u){const key=u+'|r';if(ALIVE.has(key))return ALIVE.get(key);if(!NXS||!NXS.webGet)return true;let ok=true;
   try{const w=await Promise.race([NXS.webGet({url:u,timeout:10000,quiet:99999999,js:RJS}),sleep(13000).then(()=>null)]);
@@ -3505,7 +3510,7 @@ function useFrame(it,tk){
   /* reproductor web (también en TV): la app bloquea las ventanas de publicidad; en TV el OK del control toca el video */
   if(!it)return noDirect(tk);
   if(P.hls){try{P.hls.destroy()}catch(e){}P.hls=null}V.pause();V.removeAttribute('src');V.classList.add('hide');
-  P.mode='frame';navBlock(true,hostOf(it.url));F.classList.remove('hide');F.src=it.url;loader(false);
+  P.mode='frame';P.fUrl=it.url;P.adN=0;navBlock(true,hostOf(it.url));F.classList.remove('hide');F.src=it.url;loader(false);
   /* el reproductor web no avisa cuando termina: a los 15 min aparece "Siguiente episodio" (se pulsa con el cursor o el dedo) */
   $('#fother').classList.add('on');clearTimeout(P.fnT);$('#fnext').classList.remove('on');const i0=P.list.findIndex(e=>e.url===P.ep.url);
   if(i0>=0&&i0<P.list.length-1)P.fnT=setTimeout(()=>{if(P.mode==='frame'&&tk===P.tk)$('#fnext').classList.add('on')},15*60e3);

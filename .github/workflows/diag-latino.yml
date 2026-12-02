@@ -28,7 +28,8 @@ jobs:
           from collections import Counter
           print(Counter(e[0].split('-')[0].strip() for e in eps))
           print('primeros',eps[:2],'ultimos',eps[-2:])
-          for want in ['1 - 100','1 - 159','1 - 1','1 - 170']:
+          print('EPS100',[e for e in eps if e[0].strip() in ('1 - 99','1 - 100','1 - 101')]);print('ALLNUMS',[e[0].strip() for e in eps][:5],[e[0].strip() for e in eps][95:105])
+          for want in ['1 - 100']:
               m=[e for e in eps if e[0].strip()==want]
               if not m:print('NO EXISTE',want);continue
               eu=m[0][1];u2,s2,p=get(eu);print('\nEPISODIO',want,eu,s2,len(p))
@@ -44,6 +45,6 @@ jobs:
                           _,_,ms=get(emb,ref=base+'/')
                           lat=re.findall(r'OD_LAT.*?</ul>',ms,re.S);sub=re.findall(r'OD_SUB.*?</ul>',ms,re.S)
                           nl=len(re.findall(r'go_to_player',lat[0])) if lat else 0;ns=len(re.findall(r'go_to_player',sub[0])) if sub else 0
-                          print('     servidores LAT:',nl,' SUB:',ns,' clases:',sorted(set(re.findall(r'OD_[A-Z]+',ms))))
+                          i=ms.find('OD_LAT');print('     HTML_LAT:',ms[max(0,i-300):i+1500].replace('\n',' '));j2=ms.find('OD_SUB');print('     HTML_SUB:',ms[j2-50:j2+700].replace('\n',' '));print('     servidores LAT:',nl,' SUB:',ns,' clases:',sorted(set(re.findall(r'OD_[A-Z]+',ms))))
                   except Exception as e:print('   error',title,e)
           PY

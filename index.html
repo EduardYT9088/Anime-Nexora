@@ -1866,12 +1866,24 @@ const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\d*\./,'')}catch(e)
 const abs=(u,b)=>{try{return u?new URL(u,b).href:null}catch(e){return null}};
 const srcLabel=u=>/animeav1/i.test(u)?'La fuente principal':/animeflv/i.test(u)?'La fuente alterna':/tioanime/i.test(u)?'La fuente de respaldo 1':/animeonline\.ninja/i.test(u)?'La fuente de Latino':/monoschinos/i.test(u)?'La fuente de respaldo 2':'El servidor de video';
 const isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+/* por qué no conectó (para que la revisión diga la causa real) */
+const netWhy=e=>{const m=String((e&&e.message)||e||'');
+  if(/resolve host|unknownhost|enotfound|getaddrinfo|no address|name not resolved/i.test(m))return' (tu internet no encuentra la página: puede estar bloqueada por tu operador)';
+  if(/timeout|timed out|tiempo/i.test(m))return' (tardó demasiado en contestar)';
+  if(/ssl|certificate|handshake|cert/i.test(m))return' (la conexión segura fue rechazada)';
+  if(/reset|refused|econn|closed|abort|unreachable/i.test(m))return' (la conexión fue cortada: puede estar bloqueada por tu operador)';
+  return m?' ('+m.slice(0,80)+')':''};
+const njAlt=u=>/animeonline\.ninja/i.test(u)?['ww4','ver2','ww3','www'].map(x=>u.replace(/\/\/[^/]*animeonline\.ninja/i,'//'+x+'.animeonline.ninja')).filter(x=>x!==u):[];
 async function get(url,headers={}){
   const h={'User-Agent':UA,'Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8','Accept-Language':'es-ES,es;q=0.9,en;q=0.8',...headers};
   if(NH){
     let r;
-    try{r=await NH.request({url,method:'GET',headers:h,responseType:'text',connectTimeout:15000,readTimeout:25000})}
-    catch(e){throw new Error(srcLabel(url)+' no responde')}
+    const rq=u=>NH.request({url:u,method:'GET',headers:h,responseType:'text',connectTimeout:15000,readTimeout:25000});
+    try{r=await rq(url)}
+    catch(e){
+      /* la fuente de Latino cambia de dirección (ww4, ver2, ww3…): si una no conecta se prueban las otras */
+      for(const u2 of njAlt(url)){try{r=await rq(u2);NJB=new URL(r.url||u2).origin;break}catch(e2){}}
+      if(!r)throw new Error(srcLabel(url)+' no responde'+netWhy(e))}
     if(r.status>=400)throw new Error(`${srcLabel(url)} respondió ${r.status}`);
     return{data:typeof r.data==='string'?r.data:JSON.stringify(r.data),url:r.url||url};
   }
@@ -2132,8 +2144,8 @@ async function getCFweb(url,js){
 async function postForm(url,data,headers={}){const h={'User-Agent':(NJW&&NJW.ua)||UA,'X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded; charset=UTF-8',...(NJW&&NJW.cookie?{Cookie:NJW.cookie}:{}),...headers};
   const body=new URLSearchParams(data).toString();
   /* el formulario lo envía Android directo: el plugin web lo mandaba como JSON y la página respondía error */
-  if(NXS&&NXS.httpPost){let r;try{r=await NXS.httpPost({url,body,headers:h})}catch(e){throw new Error('La fuente de Latino no responde')}if(r.status>=400)throw new Error('La fuente de Latino respondió '+r.status);return r.data}
-  if(NH){let r;try{r=await NH.request({url,method:'POST',headers:h,data:body,responseType:'text',connectTimeout:15000,readTimeout:25000})}catch(e){throw new Error('La fuente de Latino no responde')}return r.data}
+  if(NXS&&NXS.httpPost){let r;try{r=await NXS.httpPost({url,body,headers:h})}catch(e){throw new Error('La fuente de Latino no responde'+netWhy(e))}if(r.status>=400)throw new Error('La fuente de Latino respondió '+r.status);return r.data}
+  if(NH){let r;try{r=await NH.request({url,method:'POST',headers:h,data:body,responseType:'text',connectTimeout:15000,readTimeout:25000})}catch(e){throw new Error('La fuente de Latino no responde'+netWhy(e))}return r.data}
   const r=await fetch(url,{method:'POST',body:new URLSearchParams(data)});return r.text()}
 let NJLAST='';const NJC=store.get('nx_njv',0)<6?{}:store.get('nx_njc',{});store.set('nx_njv',6);
 function njSave(){const k=Object.keys(NJC);if(k.length>30)k.sort((a,b)=>NJC[a].t-NJC[b].t).slice(0,k.length-30).forEach(x=>delete NJC[x]);store.set('nx_njc',NJC)}
@@ -2243,7 +2255,7 @@ const PRE=new Map();
 function preResolve(ep,lang){if(!ep||!lang||P.off)return;const k=ep.url+'|'+lang,c=PRE.get(k);if(c&&Date.now()-c.t<4*60e3)return;
   const p=(async()=>{const s=await epFull(ep.url,false);const list=(s[lang]||[]).filter(x=>SRC.canResolve(x));if(!list.length)throw 0;return await SRC.resolve(list.map(x=>x.url))})();
   p.catch(()=>{});PRE.set(k,{t:Date.now(),p});if(PRE.size>8)PRE.delete(PRE.keys().next().value)}
-async function epFull(url,wantDub){const s=await epMemo(url);if((s.dub||[]).length||!D.data||isBk(D.url)||useApi())return s;
+async function epFull(url,wantDub){const s=await epMemo(url);if((s.dub||[]).length||!D.data||useApi())return s;
   const k=NJS[url];if(k&&Date.now()-k.t<15*60e3)return{sub:s.sub||[],dub:k.dub};
   if(!wantDub)return s;
   const ep=D.eps.find(e=>e.url===url);if(!ep)return s;try{const d=await njDub(ep);if(d.length){NJS[url]={t:Date.now(),dub:d};njPrefetch(ep);return{sub:s.sub||[],dub:d}}}catch(e){}return s}
@@ -3187,7 +3199,7 @@ $('#e-back').onclick=()=>closeTop();
 let LP=null,LSEL='dub',LAV=null,LBUSY=false,LTOUCH=false;const LNF={};
 let LQ=0;
 const LT={dub:['mic','Latino','Doblado al español'],sub:['cc','Subtitulado','Japonés con subtítulos']};
-const canLat=()=>!!(D.data&&!isBk(D.url)&&!useApi());
+const canLat=()=>!!(D.data&&!useApi());
 function paintLangTiles(av){LAV=av;const ep=LP;if(av&&ep)setTimeout(()=>{if(LP===ep&&LAV&&LAV[LSEL])preResolve(ep,LSEL)},0);
   const row=(l,cls,sub,right)=>`<button class="tile lrow ${cls}" data-l="${l}"><span class="lic"><svg class="i"><use href="#i-${LT[l][0]}"/></svg></span><span class="ltx"><b>${LT[l][1]}</b><small>${sub}</small></span>${right}</button>`;
   if(!av){$('#l-opts').innerHTML=['dub','sub'].map(l=>row(l,'dis wait','Comprobando si está disponible…','<span class="lspin"></span>')).join('');$('#l-go').disabled=true;$('#l-gotx').textContent='Reproducir';return}

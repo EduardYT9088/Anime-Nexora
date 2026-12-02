@@ -45,6 +45,10 @@ jobs:
                           _,_,ms=get(emb,ref=base+'/')
                           lat=re.findall(r'OD_LAT.*?</ul>',ms,re.S);sub=re.findall(r'OD_SUB.*?</ul>',ms,re.S)
                           nl=len(re.findall(r'go_to_player',lat[0])) if lat else 0;ns=len(re.findall(r'go_to_player',sub[0])) if sub else 0
-                          i=ms.find('OD_LAT');print('     HTML_LAT:',ms[max(0,i-300):i+1500].replace('\n',' '));j2=ms.find('OD_SUB');print('     HTML_SUB:',ms[j2-50:j2+700].replace('\n',' '));print('     servidores LAT:',nl,' SUB:',ns,' clases:',sorted(set(re.findall(r'OD_[A-Z]+',ms))))
+                          open('/tmp/emb_'+nume+'_'+post+'.html','w').write(ms);open('/tmp/ep_'+post+'.html','w').write(p);i=ms.find('OD_LAT');print('     HTML_LAT:',ms[max(0,i-300):i+1500].replace('\n',' '));j2=ms.find('OD_SUB');print('     HTML_SUB:',ms[j2-50:j2+700].replace('\n',' '));print('     servidores LAT:',nl,' SUB:',ns,' clases:',sorted(set(re.findall(r'OD_[A-Z]+',ms))))
                   except Exception as e:print('   error',title,e)
           PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diag
+          path: /tmp/*.html

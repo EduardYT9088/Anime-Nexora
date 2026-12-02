@@ -2359,7 +2359,7 @@ function resolverFor(u){const h=hostOf(u);
   if(SWHOST.test(h))return rSw;if(/voe/i.test(h))return rVoe;if(/pixeldrain|pdrain/i.test(h))return rPixel;
   if(/streamtape|strtape|stape|tapecontent|streamta\.pe/i.test(h))return rTape;if(/(^|\.)ok\.ru$|okru/i.test(h))return rOk;if(/mixdrop|mxdrop|mixdroop|m1xdrop/i.test(h))return rMix;
   if(/vidhide|filelions|zilla|dropload|streamvid|vidguard/i.test(h))return rGeneric;
-  if(/mp4upload/i.test(h))return rMp4u;if(/luluvdo|lulustream|lulu\./i.test(h))return rLulu;if(/savefiles/i.test(h))return rXfs;return null}
+  if(window.NX_PC&&/mp4upload/i.test(h))return rMp4u;if(window.NX_PC&&/luluvdo|lulustream|lulu\./i.test(h))return rLulu;if(/savefiles/i.test(h))return rXfs;return null}
 async function resolveDirect(urls){
   const jobs=urls.map(async u=>{const fn=resolverFor(u);if(!fn)throw 0;const lb=hostOf(u).replace(/^(player|play|embed|cdn)\d*\./,'').split('.')[0];let s;
     try{s=await fn(u)}catch(e){diag(lb+': '+((e&&e.message)||'error'));throw e}
@@ -3495,6 +3495,13 @@ async function frameNext(tk){if(tk!==P.tk)return;const q=P.fq||[];
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.nxDead!==1||P.mode!=='frame'||!stack.includes('player'))return;
   const now=Date.now();if(now-(P.deadT||0)<4000)return;P.deadT=now;try{ALIVE.set(String(F.src)+'|r',false)}catch(x){}
   toast('Este servidor ya no tiene el video: probando otro…');const tk=++P.tk;resetMedia();frameNext(tk)});
+/* el reproductor web se fue a otro sitio sin video (p. ej. AliExpress, apuestas): es publicidad -> se vuelve al video */
+const VIDRX=/filemoon|moon|voe|wish|dood|d000d|ok\.ru|mp4upload|yourupload|vidcache|tape|mixdrop|vidhide|lions|lulu|byse|uqload|mega|upstream|vidguard|streamvid|dropload|zilla|vidmoly|vidoza|sendvid|netu|hqq|waaw|embed|player|stream|video|vid|play|cdn|hls|jwp|animeav1|animeflv|tioanime|monoschinos|pixeldrain|maru|fembed|gupload|hexload|savefiles|p2p|upnshare|ninja/i;
+const SHOPRX=/aliexpress|temu|shein|alibaba|amazon\.|1xbet|melbet|mostbet|betwinner|bet365|betano|casino|stake\.|rushbet|wplay|codere|tinder|badoo/i;
+window.addEventListener('message',e=>{const d=e.data;if(!d||d.nxHere!==1||P.mode!=='frame'||!stack.includes('player')||!P.fUrl)return;
+  const h=hostOf(d.u||''),h0=hostOf(P.fUrl);if(!h||!h0)return;const r=x=>x.split('.').slice(-2).join('.');
+  if(r(h)===r(h0))return;if(!SHOPRX.test(h)&&(d.v||VIDRX.test(h)))return;
+  window.postMessage({nxAd:1,u:d.u},'*')});
 /* el reproductor web se fue a una página de publicidad ("haz clic en Permitir si no eres un robot"): se vuelve al video; si insiste, otro servidor */
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.nxAd!==1||P.mode!=='frame'||!stack.includes('player'))return;
   const now=Date.now();if(now-(P.adT||0)<2500)return;P.adT=now;P.adN=(P.adN||0)+1;

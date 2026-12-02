@@ -148,7 +148,8 @@ const VIDK = ['filemoon', 'moon', 'voe', 'wish', 'streamwish', 'dood', 'd000d', 
 const ADK = ['doubleclick', 'googlesyndication', 'googleadservices', 'adservice', 'adsystem', 'adserver', 'adnxs', 'popads', 'popcash', 'propeller', 'onclick', 'onclkds',
   'adsterra', 'a-ads', 'exoclick', 'exosrv', 'exdynsrv', 'juicyads', 'trafficjunky', 'hilltopads', 'clickadu', 'adcash', 'monetag', 'realsrv', 'admaven', 'ad-maven', 'bidgear',
   'tsyndicate', 'taboola', 'outbrain', 'yllix', 'clickaine', 'purpleads', 'richads', 'pushads', 'notix', 'galaksion', 'mgid', 'revcontent', 'adskeeper', 'pemsrv', 'clicksgear',
-  'pushnami', 'zeroredirect', 'adspyglass', 'popmyads', 'cpmrate', 'gatecpm', 'cpmgate', 'displaynetwork', 'performanceformat', 'ratecpm', 'adblockeroff', 'pushnotif', 'push-notif'];
+  'pushnami', 'zeroredirect', 'adspyglass', 'popmyads', 'cpmrate', 'gatecpm', 'cpmgate', 'displaynetwork', 'performanceformat', 'ratecpm', 'adblockeroff', 'pushnotif', 'push-notif',
+  'aliexpress', 'temu.com', 'shein', 'alibaba', '1xbet', 'melbet', 'mostbet', 'betwinner', 'bet365', 'betano', 'casino', 'stake.com', 'rushbet', 'wplay', 'codere', 'imasdk', 'adtrafficquality'];
 const rootOf = h => { if (!h) return ''; const p = h.toLowerCase().split('.'); return p.length >= 2 ? p[p.length - 2] + '.' + p[p.length - 1] : h.toLowerCase(); };
 const isVideoHost = h => { const l = String(h || '').toLowerCase(); return VIDK.some(k => l.includes(k)); };
 /* lista grande de dominios de publicidad (HaGeZi + filtro de AdGuard DNS), igual que en el APK */
@@ -362,8 +363,9 @@ function createWindow() {
       if (blockNav && d.webContentsId === mainId && d.resourceType !== 'mainFrame' && !isMedia(d.url)) {
         const h = hostOf(d.url);
         if (h && rootOf(h) !== frameRoot) {
-          if (isAdHost(h)) return cb({ cancel: true });
-          if (d.resourceType === 'subFrame' && Date.now() - lastTap < 5000 && !isVideoHost(h)) { learned.add(rootOf(h)); noteBlocked(d.url); return cb({ cancel: true }); }
+          const AD = "data:text/html;charset=utf-8," + encodeURIComponent("<body style='background:#000'><script>try{if(parent===top)top.postMessage({nxAd:1,u:'blocked'},'*');else parent.postMessage({nxKill:1},'*')}catch(e){}</script>");
+          if (isAdHost(h)) return cb(d.resourceType === 'subFrame' ? { redirectURL: AD } : { cancel: true });
+          if (d.resourceType === 'subFrame' && Date.now() - lastTap < 5000 && !isVideoHost(h)) { learned.add(rootOf(h)); noteBlocked(d.url); return cb({ redirectURL: AD }); }
         }
       }
     } catch (e) { }

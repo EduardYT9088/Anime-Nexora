@@ -725,7 +725,7 @@ jobs:
               static final String[] ADK = { "doubleclick", "googlesyndication", "googleadservices", "adservice", "adsystem", "adserver", "adnxs", "popads", "popcash", "propeller", "onclick", "onclkds",
                   "adsterra", "a-ads", "exoclick", "exosrv", "exdynsrv", "juicyads", "trafficjunky", "hilltopads", "clickadu", "adcash", "monetag", "realsrv", "admaven", "ad-maven", "bidgear",
                   "tsyndicate", "taboola", "outbrain", "yllix", "clickaine", "purpleads", "richads", "pushads", "notix", "galaksion", "mgid", "revcontent", "adskeeper", "pemsrv", "clicksgear",
-                  "pushnami", "zeroredirect", "adspyglass", "popmyads", "cpmrate", "gatecpm", "cpmgate", "displaynetwork", "performanceformat", "ratecpm", "adblockeroff", "pushnotif", "push-notif" };
+                  "pushnami", "zeroredirect", "adspyglass", "popmyads", "cpmrate", "gatecpm", "cpmgate", "displaynetwork", "performanceformat", "ratecpm", "adblockeroff", "pushnotif", "push-notif" , "aliexpress", "temu.com", "shein", "alibaba", "1xbet", "melbet", "mostbet", "betwinner", "bet365", "betano", "casino", "stake.com", "rushbet", "wplay", "codere", "imasdk", "adtrafficquality" };
               static String rootOf(String h) {
                   if (h == null) return "";
                   String[] p = h.toLowerCase().split("[.]");
@@ -771,6 +771,10 @@ jobs:
                   for (String lab : l.split("[.]")) if (lab.equals("ads") || lab.equals("ad") || lab.equals("adserver") || lab.equals("pop") || lab.equals("popup") || lab.equals("track") || lab.equals("tracking")) return true;
                   return learned.contains(rootOf(l));
               }
+              static android.webkit.WebResourceResponse adPage() {
+                  String hp = "<!doctype html><html><body style=\"background:#000\"><script>try{if(parent===top)top.postMessage({nxAd:1,u:'blocked'},'*');else parent.postMessage({nxKill:1},'*')}catch(e){}</script></body></html>";
+                  try { return new android.webkit.WebResourceResponse("text/html", "utf-8", new java.io.ByteArrayInputStream(hp.getBytes("UTF-8"))); } catch (Exception e) { return null; }
+              }
               static android.webkit.WebResourceResponse fetchWithRef(android.webkit.WebResourceRequest req, String ref) {
                   try {
                       java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(req.getUrl().toString()).openConnection();
@@ -814,14 +818,15 @@ jobs:
                               String pth = String.valueOf(req.getUrl().getPath()).toLowerCase();
                               boolean media = pth.contains("/hls") || pth.endsWith(".m3u8") || pth.endsWith(".ts") || pth.endsWith(".mp4") || pth.endsWith(".m4s") || pth.endsWith(".key") || pth.endsWith(".vtt") || pth.endsWith(".mpd");
                               if (h != null && !media && !rootOf(h).equals(pl.frameRoot)) {
-                                  if (isAdHost(h)) return new android.webkit.WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
-                                  /* justo después de un toque, una página nueva de otro sitio que no es de video = anuncio (p. ej. "Confirm you're not a robot") */
                                   String acc = null;
                                   java.util.Map<String, String> hd0 = req.getRequestHeaders();
                                   if (hd0 != null) for (java.util.Map.Entry<String, String> en : hd0.entrySet()) if ("accept".equalsIgnoreCase(en.getKey())) acc = en.getValue();
-                                  if (acc != null && acc.contains("text/html") && System.currentTimeMillis() - pl.lastTap < 5000 && !isVideoHost(h)) {
+                                  boolean doc = acc != null && acc.contains("text/html");
+                                  if (isAdHost(h)) return doc ? adPage() : new android.webkit.WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+                                  /* justo después de un toque, una página nueva de otro sitio que no es de video = anuncio (p. ej. "Confirm you're not a robot") */
+                                  if (doc && System.currentTimeMillis() - pl.lastTap < 5000 && !isVideoHost(h)) {
                                       learned.add(rootOf(h));
-                                      return new android.webkit.WebResourceResponse("text/html", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+                                      return adPage();
                                   }
                               }
                           }

@@ -60,12 +60,34 @@
       if (a >= area * 0.25 && zi(cs) >= 1 && (parseFloat(cs.opacity) < 0.15 || el.tagName === 'A' || (foreign(el) && !/embed|player|video|\/e\//i.test(el.src)))) { el.remove(); continue; }
       /* capas gigantes por encima de todo, fuera del reproductor, hechas con etiquetas propias o sombras (típico de anuncios) */
       if (a >= area * 0.3 && zi(cs) >= 1000 && (el.tagName.indexOf('-') > 0 || el.shadowRoot || el.__nxs)) { el.remove(); continue; }
+      /* burbujas y banners flotantes (fijos en una esquina, por encima de todo) fuera del reproductor */
+      if (cs.position === 'fixed' && zi(cs) >= 999 && a < area * 0.25) { el.remove(); continue; }
     }
+    /* "Skip Ad" / "Saltar anuncio": se pulsa solo en cuanto aparece */
+    try {
+      var sk = document.querySelectorAll('button,a,div,span');
+      for (var j = 0; j < sk.length && j < 3000; j++) {
+        var x = sk[j]; if (x.children.length > 3) continue;
+        var tt = (x.textContent || '').trim();
+        var tw = tt.replace(/[^a-záéíóúñ ]/gi, '').trim();
+        if (tt.length < 40 && /^(skip|skip ad|skip ads|saltar anuncio|saltar publicidad|omitir anuncio|omitir|close ad|cerrar anuncio)$/i.test(tw) && x.offsetParent) { x.click(); }
+      }
+      var av = document.querySelectorAll('.ima-ad-container video,.jw-ad video,.vjs-ad-playing video,[class*=preroll] video,[id*=preroll] video,[class*=vast] video');
+      for (var k = 0; k < av.length; k++) { try { if (av[k].duration && isFinite(av[k].duration)) av[k].currentTime = av[k].duration; av[k].muted = true; } catch (e) { } }
+    } catch (e) { }
     /* páginas que borran el fondo para resaltar su anuncio */
     try { if (document.body.style.filter) document.body.style.filter = ''; if (document.documentElement.style.overflow === 'hidden' && !document.fullscreenElement) document.documentElement.style.overflow = ''; } catch (e) { }
   }
   var tm = 0; function soon() { if (tm) return; tm = setTimeout(function () { tm = 0; try { sweep(); } catch (e) { } }, 150); }
+  function css() {
+    try {
+      var st = document.createElement('style');
+      st.textContent = '.ima-ad-container,.adsbygoogle,ins.adsbygoogle,[id^=google_ads],[id*=ScriptRoot],.jw-plugin-vast,.vast-blocker,[class*=popunder],[id*=popunder],[class*=adsbox],[id*=adsbox],[class^=ad-overlay],[id^=ad-overlay]{display:none!important;pointer-events:none!important}';
+      (document.head || document.documentElement).appendChild(st);
+    } catch (e) { }
+  }
   function start() {
+    css();
     try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { }
     soon(); var n = 0, iv = setInterval(function () { soon(); if (++n > 40) clearInterval(iv); }, 1500);
   }
@@ -93,6 +115,14 @@
     for (var i = 0; i < fs.length; i++) if (fs[i].contentWindow === e.source) { fs[i].remove(); break; }
   });
   var tc = 0; (function tl() { try { trapCheck(); } catch (e) { } if (!trapped && ++tc < 30) setTimeout(tl, 700); })();
+
+  /* 3c) el reproductor web completo le dice a la app en qué sitio quedó y si tiene video */
+  try {
+    if (window.parent === window.top) {
+      var here = function () { try { window.top.postMessage({ nxHere: 1, u: location.href, v: !!document.querySelector('video,canvas,object,embed') || !!document.querySelector('iframe') }, '*'); } catch (e) { } };
+      setTimeout(here, 1500); setTimeout(here, 4000);
+    }
+  } catch (e) { }
 
   /* 4) "File is no longer available": se avisa a la app para que pase sola al siguiente servidor */
   var DEAD = /no longer available|has been deleted|was deleted|been removed|file (is )?(not found|removed|expired)|video (not found|has been removed|is unavailable|was removed)|archivo (no existe|eliminado|no disponible)|el video (no existe|fue eliminado|ha sido eliminado)|this video (is|has been) (deleted|removed|private)|file was deleted|video unavailable|video no disponible/i;

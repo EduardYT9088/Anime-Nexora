@@ -7,9 +7,17 @@ def get(u,data=None,ref=None):
     r=urllib.request.urlopen(urllib.request.Request(u,data=urllib.parse.urlencode(data).encode() if data else None,headers=h),timeout=40)
     return r.geturl(),r.read().decode('utf8','ignore')
 out=[]
-for ep in ['one-piece-cap-802','one-piece-cap-801']:
+_,sp=get('https://ww4.animeonline.ninja/?s=one+piece')
+an=[x for x in re.findall(r'href="(https?://[^"]+/online/[^"]+)"',sp) if 'one-piece' in x]
+print('anime',an[:3])
+_,ap=get(an[0])
+links=re.findall(r"href='([^']+/episodio/[^']+)'",ap)
+cand=[x for x in links if re.search(r'-(802|801)/?$',x)]
+print('episodios',len(links),cand[:3])
+for eu in cand[:2]:
+    ep=eu
     try:
-        eu='https://ww4.animeonline.ninja/episodio/%s/'%ep;u,p=get(eu)
+        u,p=get(eu)
         o=re.findall(r"data-type='([^']+)' data-post='(\d+)' data-nume='([^']+)'",p)[0]
         base=re.match(r'https?://[^/]+',u).group(0)
         _,j=get(base+'/wp-admin/admin-ajax.php',{'action':'doo_player_ajax','post':o[1],'nume':o[2],'type':o[0]},ref=eu)

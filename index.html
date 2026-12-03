@@ -1424,6 +1424,23 @@ input[type=range].seek::-webkit-slider-thumb{width:17px;height:17px;margin-top:-
 
 /* PC: la nieve del destacado sigue el ancho de la tarjeta (no el de la ventana) y no tapa el logo */
 @media(min-width:1000px){html.xmas:not(.tv) .hero:before{left:64px;right:64px;height:auto;aspect-ratio:1200/40;transform:translateY(-78%)}}
+
+/* ---------- Ir al episodio (lista y reproductor) ---------- */
+.egoto{display:flex;align-items:center;gap:8px;margin-top:10px;height:46px;padding:0 6px 0 14px;border-radius:14px;background:var(--s1);border:1px solid var(--line)}
+.egoto.hide{display:none}
+.egoto svg{width:18px;height:18px;color:var(--mu);flex:none}
+.egoto input{flex:1;min-width:0;height:100%;background:none;border:0;outline:0;color:#fff;font-family:inherit;font-size:15px;font-weight:600}
+.egoto input::placeholder{color:var(--mu);font-weight:500}
+.egoto input::-webkit-outer-spin-button,.egoto input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.egoto button{height:34px;padding:0 16px;border-radius:10px;background:var(--grad);color:#fff;font-weight:800;font-size:14px}
+.egoto:focus-within{border-color:#d58cf7}
+.pegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px;margin-top:12px;max-height:46vh;overflow:auto;padding:2px}
+.pegrid button{height:44px;border-radius:12px;background:var(--s1);border:1px solid var(--line);font-weight:800;color:#e2dfff}
+.pegrid button.on{background:var(--grad);border-color:transparent;color:#fff}
+.kbd .pegrid button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.pchip #p-epb{color:#e2dfff;font-weight:700;white-space:nowrap}
+.epr.flash{animation:epflash 1.7s ease!important}
+@keyframes epflash{0%,65%{box-shadow:0 0 0 3px #f0abfc,0 0 22px rgba(240,171,252,.6)}100%{box-shadow:none}}
 </style>
 </head>
 <body>
@@ -1667,6 +1684,7 @@ input[type=range].seek::-webkit-slider-thumb{width:17px;height:17px;margin-top:-
       <button class="ibtn" id="e-sort" aria-label="Ordenar"><svg class="i"><use href="#i-sort"/></svg></button></div>
     <div class="evbar"><div class="vseg" id="e-view"><button data-v="grid"><svg class="i"><use href="#i-grid"/></svg>Cuadrícula</button><button data-v="list"><svg class="i"><use href="#i-list"/></svg>Lista</button></div><span id="e-ord"></span></div>
     <button class="spick hide" id="e-spick"><span id="e-spl">Temporada 1</span><svg class="i"><use href="#i-down"/></svg></button>
+    <form class="egoto" id="e-goto" autocomplete="off"><svg class="i"><use href="#i-search"/></svg><input id="e-gon" type="number" inputmode="numeric" min="0" placeholder="Ir al episodio… (escribe el número)" enterkeyhint="go" aria-label="Número de episodio"><button type="submit">Ver</button></form>
   </div>
   <div class="epwrap"><div id="e-last"></div><div class="eplist" id="ep-grid"></div></div>
 </div>
@@ -1748,7 +1766,7 @@ input[type=range].seek::-webkit-slider-thumb{width:17px;height:17px;margin-top:-
   <div id="ctl">
     <div class="ptop">
       <button class="gbtn" id="p-back" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></button>
-      <div class="t"><b id="p-title"></b><div class="pchip"><span id="p-sub"></span><i>•</i><span id="p-langn"></span><i>•</i><button id="p-srv"><span id="p-srvn">—</span><svg class="i" style="width:14px;height:14px"><use href="#i-down"/></svg></button></div></div>
+      <div class="t"><b id="p-title"></b><div class="pchip"><button id="p-epb" aria-label="Elegir episodio"><span id="p-sub"></span><svg class="i" style="width:14px;height:14px"><use href="#i-down"/></svg></button><i>•</i><span id="p-langn"></span><i>•</i><button id="p-srv"><span id="p-srvn">—</span><svg class="i" style="width:14px;height:14px"><use href="#i-down"/></svg></button></div></div>
       <button class="gbtn" id="p-dl" aria-label="Descargar episodio"><svg class="i"><use href="#i-dl"/></svg></button>
       <button class="gbtn" id="p-lock" aria-label="Bloquear"><svg class="i"><use href="#i-lock"/></svg></button>
     </div>
@@ -3124,6 +3142,7 @@ $('#d-fav').onclick=()=>{const c=cache.get(D.url)||{};if(isFav(D.url)){favs=favs
 /* ================= EPISODIOS (pantalla aparte) ================= */
 function openEpisodes(){
   if(!D.data){toast('Cargando…');return}
+  $('#e-gon').value='';
   if(!D.eps.length){toast('Este anime aún no tiene episodios');return}
   $('#e-mini').innerHTML=imgTag(D.data,'ok');$('#e-title').innerHTML=ttSpan(D.data);
   renderSeasons();renderEpisodes();$('#epv').scrollTop=0;pushOv('epv');
@@ -3195,8 +3214,16 @@ function renderEpisodes(){
     const v=langsOf(e.url),lg=v?[v.d?'Latino':'',v.s?'Subtitulado':''].filter(Boolean).join(' · '):'Revisando idiomas…';
     const sub=isSeen?'✓ Visto':isCur?`Quedaste en ${fmt(h.t)} de ${fmt(h.d)}`:lg;
     return`<button class="epr ${isSeen?'seen':''} ${isCur?'cur':''}" data-n="${esc(n)}" data-eu="${esc(e.url)}"><span class="n">${esc(n.padStart(2,'0'))}</span><span class="tx"><b>Episodio ${esc(n)}</b><small>${esc(sub)}</small>${isCur&&h.d?`<div class="pb"><i style="width:${Math.min(100,h.t/h.d*100)}%"></i></div>`:''}</span><span class="pl"><svg class="i" style="width:16px;height:16px"><use href="#i-play"/></svg></span></button>`}).join('');
+  $('#e-goto').classList.toggle('hide',D.eps.length<13);
   watchEpLangs();paintEpDl();watchNj();
 }
+/* Ir directo a un episodio por número (series largas como One Piece o Detective Conan) */
+$('#e-goto').onsubmit=e=>{e.preventDefault();const v=$('#e-gon').value.trim();if(!v)return;const n=+v;
+  const ep=D.eps.find(x=>+x.number===n);const nums=D.eps.map(x=>+x.number).filter(x=>!isNaN(x));
+  if(!ep)return toast(nums.length?`Ese episodio no está: hay del ${Math.min(...nums)} al ${Math.max(...nums)}`:'Ese episodio no está');
+  $('#e-gon').blur();const bl=blocksOf(D.eps);if(bl.length){const b=bl.find(b=>n>=b.a&&n<=b.b);if(b&&(!D.blk||D.blk.a!==b.a)){D.blk=b;renderSeasons();renderEpisodes()}}
+  const el=$(`#ep-grid [data-n="${CSS.escape(String(ep.number))}"]`);if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1700)}
+  askLang(ep)};
 function epBadges(u){const v=langsOf(u);if(!v)return'<span class="q">…</span>';return(v.d?'<span class="l">LAT</span>':'')+(v.s?'<span>SUB</span>':'')}
 /* revisa solo los episodios que se ven en pantalla */
 let epObs=null;
@@ -3710,6 +3737,14 @@ function sheet(html){$('#sheet').classList.remove('lgfull','stpage');const b=$('
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
 function psheet(html){$('#psheet-box').innerHTML=html;$('#psheet').classList.add('on')}
 $('#psheet').onclick=e=>{e.stopPropagation();if(e.target.id==='psheet')$('#psheet').classList.remove('on')};
+/* selector de episodios dentro del reproductor */
+$('#p-epb').onclick=e=>{e.stopPropagation();if(!P.list||!P.list.length)return;const cur=String(P.ep.number);
+  psheet(`<h3>Episodios</h3><form class="egoto" id="pe-goto" autocomplete="off"><svg class="i"><use href="#i-search"/></svg><input id="pe-gon" type="number" inputmode="numeric" min="0" placeholder="Ir al episodio…" enterkeyhint="go" aria-label="Número de episodio"><button type="submit">Ver</button></form><div class="pegrid">${P.list.map(x=>`<button class="${String(x.number)===cur?'on':''}" data-n="${esc(String(x.number))}">${esc(String(x.number))}</button>`).join('')}</div>`);
+  const go=n=>{const ep=P.list.find(x=>String(x.number)===String(n)||+x.number===+n);if(!ep)return toast('Ese episodio no está');$('#psheet').classList.remove('on');if(String(ep.number)===cur)return;
+    saveProg(true);P.noLocal='';P.ep=ep;P.resume=0;P.endShown=false;P.endCancel=false;paintEpLabel();cancelNext();loadEpisode()};
+  $('#pe-goto').onsubmit=ev=>{ev.preventDefault();const v=$('#pe-gon').value.trim();if(v!=='')go(v)};
+  $('#psheet-box .pegrid').onclick=ev=>{const b=ev.target.closest('[data-n]');if(b)go(b.dataset.n)};
+  const on=$('#psheet-box .pegrid .on');if(on)on.scrollIntoView({block:'center'})};
 $('#p-srv').onclick=e=>{e.stopPropagation();
   const mk=l=>(P.servers[l]||[]).map((s,i)=>isTV&&!SRC.canResolve(s)?'':`<button class="opt ${l===P.lang&&i===P.idx?'on':''}" data-l="${l}" data-i="${i}"><span>${esc(s.server||'Servidor '+(i+1))}<br><small>${FLAG[l]} ${LNAME[l]}</small></span><small>${SRC.canResolve(s)?'Directo':'Web'}</small></button>`).join('');
   psheet(`<h3>Servidores</h3>${(mk('dub')+mk('sub'))||'<div class="empty">Sin servidores</div>'}`);

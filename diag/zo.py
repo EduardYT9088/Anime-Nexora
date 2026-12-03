@@ -8,8 +8,14 @@ def get(u,data=None,ref=None):
     return r.geturl(),r.read().decode('utf8','ignore')
 out=[]
 _,sp=get('https://ww4.animeonline.ninja/?s=one+piece')
-an=[x for x in re.findall(r'href="(https?://[^"]+/online/[^"]+)"',sp) if 'one-piece' in x]
-print('anime',an[:3])
+an=[x for x in dict.fromkeys(re.findall(r'href="(https?://[^"]+/online/[^"]+)"',sp)) if 'one-piece' in x and 'netflix' not in x and 'film' not in x and 'pelicula' not in x]
+print('anime',an[:6])
+import collections
+for a in an[:6]:
+    try:
+        _,t=get(a);n=len(re.findall(r"href='([^']+/episodio/[^']+)'",t));print(' ',a,n)
+        if n>500:an=[a];break
+    except Exception as e:print(' err',a,e)
 _,ap=get(an[0])
 links=re.findall(r"href='([^']+/episodio/[^']+)'",ap)
 cand=[x for x in links if re.search(r'-(802|801)/?$',x)]

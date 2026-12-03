@@ -10,8 +10,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: |
+          python3 diag/zo.py
           npm i playwright@1.49.1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          node diag/res.js
+          timeout 300 node diag/zo.js || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: diag, path: pages }

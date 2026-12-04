@@ -2644,7 +2644,7 @@ function go(t){
 }
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
-  const c=e.target.closest('[data-url]');if(c){openDetail(c.dataset.url)}
+  const c=e.target.closest('[data-url]');if(c){openDetail(c.dataset.url,c.dataset.ep&&/monoschinos|tioanime|animeflv/i.test(c.dataset.url)?{epHint:+c.dataset.ep}:undefined)}
 });
 
 /* ================= INICIO ================= */
@@ -2819,9 +2819,12 @@ async function heroInfo(items){const C=store.get('nx_hinfo',{});const now=Date.n
     try{const d=await SRC.info(a.url);const v={s:String(d.description||'').replace(/\s+/g,' ').trim().slice(0,260),g:(d.genres||[]).map(g=>g.name).filter(Boolean).slice(0,3),t:now};C[a.url]=v;paint(a.url,v)}catch(e){}
     await sleep(250)}
   const keep={};Object.entries(C).filter(([,v])=>now-v.t<3*864e5).slice(-30).forEach(([k,v])=>keep[k]=v);store.set('nx_hinfo',keep)}
+/* "Continuar viendo" sin repetidos: el mismo anime guardado con dos enlaces (otra fuente) sale una sola vez, el más reciente */
+const histKey=h=>{const t=normQ(h&&h.title).replace(/[^a-z0-9]+/g,' ').trim();return t||(h&&h.url)||''};
+function histList(){const m=new Map();Object.values(hist).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(h=>{const k=histKey(h);if(!m.has(k))m.set(k,h)});return[...m.values()]}
 function renderContinue(){
   const el=$('#r-cont');if(!el)return;
-  const list=Object.values(hist).sort((a,b)=>b.ts-a.ts).slice(0,12);
+  const list=histList().slice(0,12);
   if(!list.length){el.innerHTML='';return}
   el.innerHTML=`<h2 class="sec">Continuar viendo<button class="vt2" id="cw-all">Ver todo ›</button></h2><div class="cwrow">${list.map(h=>{
     const pct=h.d?Math.min(100,h.t/h.d*100):0;const a=cache.get(h.url)||{};
@@ -3055,7 +3058,7 @@ function renderMe(){const root=$('#me-root');if(!root)return;const n=meCounts();
     :CM_ON?`<button class="btn pri wide" data-me="in">Iniciar sesión</button><button class="lnk" data-me="up">Crear cuenta</button>`
     :`<button class="btn gh" data-me="look"><svg class="i"><use href="#i-palette"/></svg>Apariencia</button>`;
   const st=[['fav','Favoritos',n.fav,'heart','#fb7185','rgba(251,113,133,.16)'],['hist','Viendo',n.watch,'play','#a78bfa','rgba(167,139,250,.16)'],['done','Al día',n.done,'check','#5eead4','rgba(94,234,212,.13)'],['dl','Descargas',n.dl,'dl','#fbbf24','rgba(251,191,36,.13)']];
-  const fl=favs.slice(0,14),hl=Object.values(hist).sort((a,b)=>b.ts-a.ts).slice(0,14);
+  const fl=favs.slice(0,14),hl=histList().slice(0,14);
   root.innerHTML=`<div class="me">
     <div class="me-head">
       ${logged?`<div class="me-bar"><button class="ibtn" data-me="edit" aria-label="Editar perfil"><svg class="i"><use href="#i-edit"/></svg></button><button class="ibtn out" data-me="out" aria-label="Cerrar sesión"><svg class="i"><use href="#i-out"/></svg></button></div>`:''}
@@ -3116,7 +3119,7 @@ $$('[data-lib]').forEach(b=>b.onclick=()=>{libTab=b.dataset.lib;$$('[data-lib]')
 function renderLib(){
   const g=$('#l-grid');
   if(libTab==='fav'){g.innerHTML=favs.length?favs.map(a=>card(a)).join(''):`<div style="grid-column:1/-1">${empty('Aún no tienes favoritos','Abre un anime y pulsa el botón + para guardarlo aquí.')}</div>`}
-  else{const l=Object.values(hist).sort((a,b)=>b.ts-a.ts);
+  else{const l=histList();
     g.innerHTML=l.length?l.map(h=>card({title:h.title,url:h.url,image:h.image},`<span class="ep-tag eh"><i>EP</i>${esc(h.epNum)}</span><div class="pbar"><i style="width:${h.d?Math.min(100,h.t/h.d*100):0}%"></i></div>`)).join(''):`<div style="grid-column:1/-1">${empty('Historial vacío','Los episodios que veas aparecerán aquí.')}</div>`}
 }
 
@@ -3126,7 +3129,19 @@ const isFav=u=>favs.some(f=>f.url===u);
 const FLAG={sub:'🇯🇵',dub:'🇲🇽'},LNAME={sub:'Subtitulado',dub:'Latino'},LSHORT={sub:'SUB',dub:'LAT'};
 function paintFav(){const on=isFav(D.url);$('#d-fav').innerHTML=`<svg class="i"><use href="#i-${on?'check':'heart'}"/></svg>`;$('#d-fav').style.background=on?'var(--grad)':''}
 function prefLang(url){return(store.get('nx_alang',{})[url])||cfg.lang}
+/* Fuentes de respaldo (MonosChinos, TioAnime, AnimeFLV) numeran a veces la temporada 2 seguida de la 1 (Black Clover 179 = 2ª temporada ep 9).
+   Si la fuente principal tiene el mismo anime, se abre ese y el episodio se pasa a su temporada */
+async function canonAV(url,opts){const b0=cache.get(url)||{};const t=String(b0.title||'').replace(/\s*\((tv|sub|latino)\)\s*$/i,'').replace(/\s+(sub español|latino|castellano)$/i,'').trim();if(t.length<3)return null;
+  const rs=await Promise.race([AVP.search(t),sleep(6000).then(()=>[])]);const k=normQ(t);const ex=rs.find(r=>normQ(r.title)===k);if(!ex)return null;
+  const n=+(opts.ep||opts.epHint);if(!(n>0))return{url:ex.url};
+  const d=await AVP.info(ex.url);const max=Math.max(0,...(d.episodes||[]).map(e=>+e.number||0));if(n<=max)return{url:ex.url,ep:n};
+  /* episodio más allá de la temporada: se busca en las siguientes temporadas del mismo nombre */
+  const base=baseTitle(ex.title);const seq=rs.filter(r=>r.url!==ex.url&&normQ(r.title).startsWith(normQ(base))).map(r=>({r,i:seasonInfo(r,base)})).filter(o=>o.i&&o.i.s>=2).sort((a,b)=>a.i.s-b.i.s||a.i.p-b.i.p);
+  let left=n-max;for(const o of seq){const dd=await AVP.info(o.r.url);const m=Math.max(0,...(dd.episodes||[]).map(e=>+e.number||0));if(left<=m){cache.set(o.r.url,{...o.r,...dd,url:o.r.url});return{url:o.r.url,ep:left}}left-=m}
+  return null}
 async function openDetail(url,opts){
+  if(/monoschinos|tioanime|animeflv/i.test(url)&&!(opts&&opts.keep)&&!useApi()){let c=null;try{c=await canonAV(url,opts||{})}catch(e){}
+    if(c&&c.url!==url){const o={...(opts||{}),keep:1};if(c.ep){if(o.ep)o.ep=c.ep;else o.epHint=c.ep}return openDetail(c.url,o)}}
   const base0=cache.get(url)||{title:'',image:''};
   D={url,data:null,eps:[],lang:prefLang(url),seq:D.seq+1,avail:null,desc:true,fr:null,opts:opts||{}};const my=D.seq;
   $('#d-hero').innerHTML=art(base0,'center')+`<button class="hp" id="d-hp" aria-label="Ver episodios"><svg class="i"><use href="#i-play"/></svg></button><span class="hpl">Ver episodios</span>`;
@@ -3780,6 +3795,7 @@ function saveProg(force){
   const c=cache.get(A.url)||{};const prev=hist[A.url]||{seen:[]};const seen=new Set(prev.seen||[]);
   if(V.currentTime/V.duration>=.9)seen.add(String(P.ep.number));
   hist[A.url]={url:A.url,title:A.data?.title||c.title||prev.title,image:A.data?.image||c.image||prev.image,id:c.id,epNum:P.ep.number,epUrl:P.ep.url,t:V.currentTime,d:V.duration,ts:now,seen:[...seen],lang:P.lang};
+  const k=histKey(hist[A.url]);Object.keys(hist).forEach(u=>{if(u!==A.url&&histKey(hist[u])===k){delete hist[u];if(typeof syncMark==='function')syncMark('hist',u,true)}});
   store.set('nx_hist',hist);if(typeof syncMark==='function'){delete histDel[A.url];syncMark('hist',A.url)}
 }
 /* eventos de video */
@@ -3803,7 +3819,7 @@ async function malIdFor(A){const d=A.data||{};if(+d.malId)return +d.malId;const 
       if(names.includes(nt))sc+=4;if(yr&&m.startDate&&m.startDate.year===yr)sc+=2;if(ne&&m.episodes===ne)sc+=2;const mov=/pel|movie/i.test(d.type||'');if(mov===(m.format==='MOVIE'))sc+=1;if(sc>bs){bs=sc;best=m}});
     const id=best&&bs>=3.5?best.idMal:null;malCache[url]={id,t:Date.now()};store.set('nx_mal2',malCache);return id}catch(e){return null}}
 /* Intro y ending de AniSkip (base comunitaria y gratuita). Hay varios envíos por episodio, hechos sobre copias de distinta duración:
-   se usa el que mide casi lo mismo que el video que se está viendo; si ninguno coincide no se muestra el botón (mejor nada que un salto equivocado) */
+   se usa el que mide casi lo mismo que el video que se está viendo */
 const SK_TOL=12;
 async function loadSkips(tk){
   P.skips=null;P.skipList=null;P.skipFor=0;$('#skipop').classList.remove('on');
@@ -3816,8 +3832,11 @@ async function loadSkips(tk){
       L[k].push({a,b,len,mixed:ty.startsWith('mixed')})});
     P.skipList=L;pickSkips();return}catch(e){if(tk!==P.tk)return;await new Promise(r=>setTimeout(r,4000))}}}
 function pickSkips(){const L=P.skipList,d=V.duration;if(!L||!(d>60)||!isFinite(d)||P.skipFor===Math.round(d))return;P.skipFor=Math.round(d);
-  const best=arr=>{let b=null,bd=1e9;arr.forEach(r=>{const dd=r.len?Math.abs(r.len-d):SK_TOL;if(dd<bd||(dd===bd&&b&&b.mixed&&!r.mixed)){bd=dd;b=r}});return b&&bd<=SK_TOL?b:null};
-  const op=best(L.op),ed=best(L.ed.filter(r=>!r.mixed));const sk={};
+  /* se prefiere el envío que mide casi igual que el video; si ninguno coincide se usa el más parecido (las copias suelen diferir al final, no en la intro) */
+  const best=arr=>{let b=null,bd=1e9;arr.forEach(r=>{const dd=r.len?Math.abs(r.len-d):SK_TOL;if(dd<bd||(dd===bd&&b&&b.mixed&&!r.mixed)){bd=dd;b=r}});return b&&bd<=Math.max(90,d*.2)?b:null};
+  let op=best(L.op);const ed=best(L.ed.filter(r=>!r.mixed));const sk={};
+  /* copia más corta (p. ej. Latino de One Piece: 13 s menos, recortados dentro de la intro): el salto termina antes, así nunca se come parte del episodio */
+  if(op&&op.len&&d<op.len-3){const cut=op.len-d;op={...op,b:op.b-cut};if(op.b-op.a<20)op=null}
   if(op&&op.b<=d-30)sk.op=op;if(ed&&(!op||ed.a>op.b))sk.ed=ed;P.skips=sk}
 /* el ending se mide desde el final (las copias del video pueden durar unos segundos más o menos) */
 function edStart(d){const e=P.skips&&P.skips.ed;if(!e)return null;const fromEnd=e.len?e.len-e.a:null;const st=fromEnd!=null&&fromEnd>0?d-fromEnd:e.a;return st>60&&st<d-5?st:null}

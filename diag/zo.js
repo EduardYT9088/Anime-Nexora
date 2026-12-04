@@ -13,7 +13,7 @@ http.createServer(async(q,s)=>{const p0=decodeURIComponent(q.url.split('?')[0]);
   s.end();conns--}).listen(8126);
 (async()=>{
  const b=await chromium.launch({channel:'chrome'});
- for(const mode of ['sin-adelanto','con-adelanto']){
+ for(const mode of []){
   seq=0;maxc=0;const c=await b.newContext({viewport:{width:900,height:420}});const p=await c.newPage();p.on('pageerror',e=>log.push('ERROR '+e.message));
   await p.addInitScript(()=>{const NHm={request:async o=>({status:200,data:'',url:o.url})};window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',registerPlugin:n=>n==='CapacitorHttp'?NHm:null,Plugins:{CapacitorHttp:NHm}}});
   await p.goto('http://localhost:8126/');await p.waitForTimeout(4000);
@@ -34,9 +34,9 @@ http.createServer(async(q,s)=>{const p0=decodeURIComponent(q.url.split('?')[0]);
  await p.goto('http://localhost:8126/');await p.waitForTimeout(5000);
  const out=await p.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const res=[];while(stack.length){try{UPD.must=false}catch(e){}closeTop()}
    const q=await SRC.search('one piece');const op=(q||[]).find(x=>/^one piece$/i.test(x.title))||(q||[])[0];await openDetail(op.url);for(let i=0;i<60&&!(D.eps&&D.eps.length>100);i++)await W(500);await W(6000);
-   for(const [n,lang] of [[801,'dub'],[1100,'sub'],[50,'sub']]){const ep=D.eps.find(e=>+e.number===n);if(!ep)continue;let played=0;const t0=performance.now();const onp=()=>{if(!played)played=Math.round(performance.now()-t0)};V.addEventListener('playing',onp);
+   for(const [n,lang] of [[801,'dub'],[1000,'dub'],[1100,'sub'],[50,'sub'],[1,'sub']]){let cod=[];const oa=window.attach;window.attach=(...a)=>{const r=oa(...a);setTimeout(()=>{try{if(P.hls){cod.push('niveles:'+P.hls.levels.map(l=>(l.height||'?')+'p '+(l.videoCodec||l.codecSet||'?')).join(', '));P.hls.on(Hls.Events.BUFFER_CODECS,(e,d)=>cod.push('buffer:'+JSON.stringify(Object.fromEntries(Object.entries(d).map(([k,v])=>[k,v.codec||v.container])))))}else cod.push('mp4 '+String(a[0]).slice(0,60))}catch(x){}},3000);return r};const ep=D.eps.find(e=>+e.number===n);if(!ep)continue;let played=0;const t0=performance.now();const onp=()=>{if(!played)played=Math.round(performance.now()-t0)};V.addEventListener('playing',onp);
      startPlay(ep,lang);for(let i=0;i<90&&!played;i++)await W(500);await W(20000);
-     res.push(`EP ${n} ${lang}: arranca ${played||'NUNCA'} ms, a los 20 s va en ${V.currentTime.toFixed(1)} s, servidor ${hostOf((P.servers[P.lang]||[])[P.idx]?.url||'')}, trozos adelantados en memoria ${PF.size}, diag ${JSON.stringify(P.diag)}`);
-     V.removeEventListener('playing',onp);closeTop();await W(1500)}
+     res.push(`EP ${n} ${lang}: arranca ${played||'NUNCA'} ms, a los 20 s va en ${V.currentTime.toFixed(1)} s, servidor ${hostOf((P.servers[P.lang]||[])[P.idx]?.url||'')}, trozos ${PF.size}, codecs ${JSON.stringify(cod)}, HW ${JSON.stringify(HW)}, diag ${JSON.stringify(P.diag)}`);
+     V.removeEventListener('playing',onp);window.attach=oa;closeTop();await W(1500)}
    return res});
  log.push(...out);fs.writeFileSync('pages/app.txt',log.join('\n'));console.log(log.join('\n'));await b.close();process.exit(0)})();

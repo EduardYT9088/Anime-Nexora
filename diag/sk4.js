@@ -18,8 +18,8 @@ http.createServer((q,s)=>{const p0=decodeURIComponent(q.url.split('?')[0]);const
      for(const a of rs.filter(r=>/av1/.test(r.url)).slice(0,2)){const d=await SRC.info(a.url);o.push(`  FICHA ${d.title} malId=${d.malId} eps=${d.episodes.length} (${d.episodes[0]&&d.episodes[0].number}..${d.episodes.at(-1)&&d.episodes.at(-1).number}) tipo=${d.type}`);
        if(!d.malId)continue;
        for(const n of eps){if(!d.episodes.some(e=>+e.number===n))continue;
-         const {data}=await get(`https://api.aniskip.com/v2/skip-times/${d.malId}/${n}?types[]=op&types[]=ed&types[]=mixed-op&types[]=mixed-ed&episodeLength=0`,{Accept:'application/json'});
-         let j={};try{j=JSON.parse(data)}catch(e){}o.push(`    ep${n} aniskip: `+((j.results||[]).map(r=>r.skipType+' '+Math.round(r.interval.startTime)+'-'+Math.round(r.interval.endTime)+' len'+Math.round(r.episodeLength)).join(' ; ')||'SIN DATOS'));
+         let data='{}';try{({data}=await get(`https://api.aniskip.com/v2/skip-times/${d.malId}/${n}?types[]=op&types[]=ed&types[]=mixed-op&types[]=mixed-ed&episodeLength=0`,{Accept:'application/json'}))}catch(e){data=JSON.stringify({err:e.message})}
+         let j={};try{j=JSON.parse(data)}catch(e){}o.push(`    ep${n} aniskip: `+((j.results||[]).map(r=>r.skipType+' '+Math.round(r.interval.startTime)+'-'+Math.round(r.interval.endTime)+' len'+Math.round(r.episodeLength)).join(' ; ')||('SIN DATOS '+(j.err||''))));
          try{const L=await AVP.episode(AV+'/media/'+a.url.split('/').pop()+'/'+n);o.push('      video sub: '+await dur(L.sub||[]));if((L.dub||[]).length)o.push('      video dub: '+await dur(L.dub))}catch(e){o.push('      video: '+e.message)}}}}
    return o});
  fs.writeFileSync('pages/sk4.txt',out.join('\n'));console.log(out.join('\n'));await b.close();process.exit(0)})();

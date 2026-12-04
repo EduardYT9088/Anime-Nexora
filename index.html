@@ -3438,6 +3438,8 @@ function closeTop(){
 /* un solo Atrás por pulsación: algunos televisores mandan el botón Atrás por dos caminos a la vez */
 let backT=0;const backOnce=()=>{const n=Date.now();if(n-backT<350)return false;backT=n;return true};
 if(App)App.addListener('backButton',()=>{if(!backOnce())return;
+  /* TV escribiendo: Atrás solo cierra el teclado (no retrocede en la app) */
+  {const a=document.activeElement;if(isTV&&a&&a.__nxEdit&&isTextEl(a)){a.blur();setTimeout(()=>{if(document.activeElement===document.body)try{a.focus({preventScroll:true})}catch(e){}},60);return}}
   if(stack[stack.length-1]==='upd'&&UPD&&UPD.must)return;
   if($('#imgv').classList.contains('on')){$('#imgv').classList.remove('on');return}
     if($('#spov').classList.contains('on')){$('#spov').classList.remove('on');return}
@@ -4001,7 +4003,7 @@ function applyXmas(){const on=xmasOn();document.documentElement.classList.toggle
   xmasLights($('#v-home .topbar'),isTV?18:11);if(isTV)xmasLights($('#nav'),7);xmasSnow();
   if(isTV&&!$('#nav .xnavtree')){const t=document.createElement('img');t.className='xnavtree';t.alt='';t.src=XTREE;$('#nav').appendChild(t)}}
 applyXmas();
-if(!isTV&&NXS){try{NXS.isTV().then(r=>{if(r&&r.tv&&!isTV){isTV=true;document.documentElement.classList.add('tv','kbd');KBD=true;
+if(!isTV&&NXS){try{NXS.isTV().then(r=>{if(r&&r.tv&&!isTV){isTV=true;setTimeout(()=>{try{tvSetup()}catch(e){}},0);document.documentElement.classList.add('tv','kbd');KBD=true;
   if(cfg.lite===undefined||!store.get('nx_litetv')){cfg.lite=true;store.set('nx_litetv',1);saveCfg();applyLite()}
   const rr=$('#s-rot');if(rr)rr.closest('.set').classList.add('hide');const sn=$('#xsnow');if(sn)sn.remove();applyXmas();setTimeout(()=>focusFirst(),300)}}).catch(()=>{})}catch(e){}}
 /* cada fila de Ajustes se enfoca con el control: OK cambia el interruptor, OK o ← → cambian la opción */
@@ -4077,9 +4079,17 @@ const DIRS={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'};
 document.addEventListener('focusin',e=>{if(isTextEl(e.target))e.target.__nxTyped=false},true);
 document.addEventListener('input',e=>{if(isTextEl(e.target))e.target.__nxTyped=true},true);
 /* al salir de un campo de texto (p. ej. tras buscar) se esconde el teclado de la tele */
-document.addEventListener('focusout',e=>{if(!isTV||!isTextEl(e.target))return;setTimeout(()=>{if(!isTextEl(document.activeElement))try{NXS&&NXS.hideKb&&NXS.hideKb().catch(()=>{})}catch(x){}},120)},true);
-document.addEventListener('keydown',e=>{if(!isTV||(e.key!=='Enter'&&e.key!=='NumpadEnter'))return;const t=e.target;if(!isTextEl(t)||t.__nxTyped)return;
-  e.stopImmediatePropagation()},true);
+document.addEventListener('focusout',e=>{if(!isTV||!isTextEl(e.target)||e.target.__nxWake)return;setTimeout(()=>{if(!isTextEl(document.activeElement))try{NXS&&NXS.hideKb&&NXS.hideKb().catch(()=>{})}catch(x){}},120)},true);
+document.addEventListener('keydown',e=>{if(!isTV||(e.key!=='Enter'&&e.key!=='NumpadEnter'))return;const t=e.target;if(!isTextEl(t))return;
+  /* el campo está «dormido»: OK lo despierta y abre el teclado */
+  if(t.__nxRO&&t.readOnly){e.preventDefault();e.stopImmediatePropagation();t.readOnly=false;t.__nxEdit=true;t.__nxWake=true;t.blur();setTimeout(()=>{t.__nxWake=false;t.focus({preventScroll:true});try{const n=t.value.length;t.setSelectionRange(n,n)}catch(x){}},40);return}
+  if(t.__nxTyped)return;e.stopImmediatePropagation()},true);
+/* TV: pasar por un campo de texto con las flechas no abre el teclado (antes se abría solo y se quedaba con las flechas).
+   Los campos quedan «dormidos» (solo lectura) hasta que pulsas OK sobre ellos */
+function tvSleepFields(root){if(!isTV)return;(root.querySelectorAll?root:document).querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=file]),textarea').forEach(el=>{if(el.__nxEdit||el.readOnly&&!el.__nxRO)return;el.readOnly=true;el.__nxRO=true})}
+function tvSetup(){if(!isTV||tvSetup.done)return;tvSetup.done=1;tvSleepFields(document);new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1)tvSleepFields(n.matches&&n.matches('input,textarea')?n.parentNode||document:n)}).observe(document.body,{childList:true,subtree:true})}
+tvSetup();
+document.addEventListener('focusout',e=>{const t=e.target;if(isTV&&t&&t.__nxEdit&&!t.__nxWake){t.__nxEdit=false;t.readOnly=true;t.__nxRO=true}},true);
 document.addEventListener('pointerdown',()=>{if(!isTV){KBD=false;document.documentElement.classList.remove('kbd')}},true);
 document.addEventListener('keydown',e=>{
   const k=e.key,dir=DIRS[k];

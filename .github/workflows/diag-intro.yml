@@ -1,19 +1,18 @@
-name: Diagnostico Latino
+name: Diagnostico Intro
 on:
   push:
-    branches: [diag-latino]
-  workflow_dispatch:
+    branches: [diag-intro]
 jobs:
   d:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: |
           mkdir -p pages
-          npm i playwright@1.49.1 >/dev/null 2>&1 && timeout 20000 node diag/sk2.js 2>&1 | tee pages/run.txt || true
+          npm i playwright@1.49.1 pngjs >/dev/null 2>&1 && timeout 3000 node diag/sk4.js 2>&1 | tee pages/run.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: diag, path: pages }

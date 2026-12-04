@@ -1,6 +1,8 @@
 name: Prueba en emulador Android TV
 on:
   workflow_dispatch:
+  push:
+    branches: [diag-tv]
 jobs:
   tv:
     runs-on: ubuntu-latest

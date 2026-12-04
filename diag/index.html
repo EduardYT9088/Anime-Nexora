@@ -2438,7 +2438,7 @@ async function rUq(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':'http
   const m=t.match(/sources\s*:\s*\[\s*\{?\s*(?:file\s*:\s*)?["'](https?:\/\/[^"']+\.m3u8[^"']*)["']/i)||t.match(/["'](https?:\/\/[^"']+\/hls2?\/[^"']+\.m3u8[^"']*)["']/i);
   if(!m)throw new Error('sin enlace');return m[1]}
 /* MP4Upload: el mp4 está en player.src (para verlo hay que mandar su Referer: lo pone la app al reproducir) */
-async function rMp4u(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':'https://www.mp4upload.com/'});const m=h.match(/src:\s*"(https?:[^"]+\.mp4[^"]*)"/i);if(!m)throw new Error(DEADRX.test(h)?'Video borrado del servidor':'sin enlace');return m[1]}
+async function rMp4u(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':'https://www.mp4upload.com/'});const m=h.match(/<video[^>]*\ssrc="(https?:[^"]+\.mp4[^"]*)"/i)||h.match(/src:\s*"(https?:[^"]+\.mp4[^"]*)"/i);if(!m)throw new Error(DEADRX.test(h)?'Video borrado del servidor':'sin enlace');return m[1]}
 /* LuluStream: a veces es MP4Upload por dentro; si no, el enlace está en la página */
 async function rLulu(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':new URL(u).origin+'/'});
   const mu=h.match(/https?:\/\/(?:www\.)?mp4upload\.com\/embed-[a-z0-9]+\.html/i);if(mu)return rMp4u(mu[0]);
@@ -2462,7 +2462,7 @@ function resolverFor(u){const h=hostOf(u);
   if(SWHOST.test(h))return rSw;if(/voe/i.test(h))return rVoe;if(/pixeldrain|pdrain/i.test(h))return rPixel;
   if(/streamtape|strtape|stape|tapecontent|streamta\.pe/i.test(h))return rTape;if(/(^|\.)ok\.ru$|okru/i.test(h))return rOk;if(/mixdrop|mxdrop|mixdroop|m1xdrop/i.test(h))return rMix;
   if(/vidhide|filelions|zilla|dropload|streamvid|vidguard/i.test(h))return rGeneric;
-  if(window.NX_PC&&/mp4upload/i.test(h))return rMp4u;if(window.NX_PC&&/luluvdo|lulustream|lulu\./i.test(h))return rLulu;if(/savefiles/i.test(h))return rXfs;if(/gupload|zoplayer/i.test(h))return rGup;if(/(^|\.)uqload\./i.test(h))return rUq;return null}
+  if(/mp4upload/i.test(h))return rMp4u;if(window.NX_PC&&/luluvdo|lulustream|lulu\./i.test(h))return rLulu;if(/savefiles/i.test(h))return rXfs;if(/gupload|zoplayer/i.test(h))return rGup;if(/(^|\.)uqload\./i.test(h))return rUq;return null}
 async function resolveDirect(urls){
   const jobs=urls.map(async u=>{const fn=resolverFor(u);if(!fn)throw 0;const lb=hostOf(u).replace(/^(player|play|embed|cdn)\d*\./,'').split('.')[0];let s;
     try{s=await fn(u)}catch(e){diag(lb+': '+((e&&e.message)||'error'));throw e}
@@ -3625,7 +3625,11 @@ function pfLoader(){if(PfLoader||!window.Hls)return PfLoader;const Base=nxLoader
         cb.onSuccess({url:ctx.url,data:buf},st,ctx,null);pfAhead(h,f)})
       .catch(()=>{if(this._pfab)return;PF.delete(ctx.url);st.loading.start=0;try{super.load(ctx,cfg,cb)}catch(x){cb.onError({code:0,text:'trozo'},ctx,null,st)}})}
     abort(){this._pfab=true;try{super.abort()}catch(e){}}};return PfLoader}
-async function attach(url,type,tk){
+/* MP4 que solo se entregan con el Referer de su página: en el teléfono pasan por el puente local de la app (127.0.0.1) */
+const PXREF=[[/(^|\.)mp4upload\.com$/i,'https://www.mp4upload.com/'],[/(^|\.)vidcache\.net$/i,'https://www.yourupload.com/']];let PXP=null;
+async function pxWrap(u){if(window.NX_PC||!NXS)return u;let ref=null;try{const h=new URL(u).hostname;for(const [r,x] of PXREF)if(r.test(h)){ref=x;break}}catch(e){}if(!ref)return u;
+  try{if(PXP===null){const r=await NXS.proxyPort();PXP=(r&&+r.port)||0}}catch(e){PXP=0}return PXP?`http://127.0.0.1:${PXP}/p?u=${encodeURIComponent(u)}&r=${encodeURIComponent(ref)}`:u}
+async function attach(url,type,tk){if(type!=='hls'){try{url=await pxWrap(url)}catch(e){}if(tk!==P.tk)return}
   await loadHls();if(tk!==P.tk)return;
   if(P.hls){try{P.hls.destroy()}catch(e){}P.hls=null}
   P.mode='video';navBlock(false);F.classList.add('hide');V.classList.remove('hide');V.style.objectFit=P.fit;

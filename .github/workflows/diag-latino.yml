@@ -6,13 +6,14 @@ on:
 jobs:
   d:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: |
           mkdir -p pages
-          timeout 300 node diag/vid.js 2>&1 | tee pages/run.txt || true
+          npm i playwright@1.49.1 >/dev/null 2>&1 && timeout 3300 node diag/zo.js 2>&1 | tee pages/run.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: diag, path: pages }

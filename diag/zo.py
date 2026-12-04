@@ -18,9 +18,9 @@ for a in an[:6]:
     except Exception as e:print(' err',a,e)
 _,ap=get(an[0])
 links=re.findall(r"href='([^']+/episodio/[^']+)'",ap)
-cand=[x for x in links if re.search(r'(802|801)',x.rstrip('/').split('/')[-1])]
+cand=links[799:806]+links[1100:1104]
 print('episodios',len(links),cand[:3],links[:2],links[800:802])
-for eu in cand[:2]:
+for eu in cand:
     ep=eu
     try:
         u,p=get(eu)
@@ -31,6 +31,6 @@ for eu in cand[:2]:
         for lang in ['LAT','SUB']:
             blk=(ms.split('OD_'+lang+' ')[1] if ('OD_'+lang+' ') in ms else '').split('</div>')[0]
             for m in re.finditer(r"go_to_player\('([^']+)'\)[\s\S]*?<span>([^<]*)</span>",blk):out.append({'ep':ep,'lang':lang,'server':m.group(2),'url':m.group(1)})
-        if out:break
+        if any(re.search('gupload|zoplayer',x['url']+x['server'],re.I) for x in out):break
     except Exception as e:print('error',ep,e)
 json.dump(out,open('diag/servers.json','w'));print(len(out));[print(x['lang'],x['server'],x['url']) for x in out]

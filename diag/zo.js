@@ -9,10 +9,10 @@ http.createServer((q,s)=>{const p0=decodeURIComponent(q.url.split('?')[0]);const
  await p.goto('http://localhost:8126/');await p.waitForTimeout(5000);
  const out=await p.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const res=[];while(stack.length){try{UPD.must=false}catch(e){}closeTop()}
    for(const u of ['https://uqload.cx/embed-se3c7fae0ars.html','https://uqload.cx/embed-ufkom3kp9e6k.html','https://uqload.com/embed-nwaixg8dg7v1.html']){try{res.push('rUq '+u.slice(-22)+' → '+(await rUq(u)).slice(0,90))}catch(e){res.push('rUq '+u.slice(-22)+' FALLA '+e.message)}}
-   for(const [qq,eps] of [['one piece',[802,850]],['jujutsu kaisen 2nd season',[1]]]){
+   for(const [qq,eps] of [['one piece',[802]]]){
    const q=await SRC.search(qq);const a=(q||[]).find(x=>x.title.toLowerCase()===qq)||(q||[])[0];cache.set(a.url,a);await openDetail(a.url);for(let i=0;i<60&&!(D.eps&&D.eps.length);i++)await W(500);await W(3000);
    for(const n of eps){const ep=D.eps.find(e=>+e.number===n);if(!ep){res.push('sin ep '+n);continue}let played=0;const t0=performance.now();const onp=()=>{if(!played)played=Math.round(performance.now()-t0)};V.addEventListener('playing',onp);
-     startPlay(ep,'dub');for(let i=0;i<90&&!played;i++)await W(500);await W(5000);
+     P.skip=new Set();window.__only='uqload';const oR=SRC.resolve;SRC.resolve=urls=>oR(urls.filter(x=>/uqload/i.test(x)).length?urls.filter(x=>/uqload/i.test(x)):urls);startPlay(ep,'dub');for(let i=0;i<90&&!played;i++)await W(500);await W(25000);
      res.push(`${a.title} EP ${n}: arranca ${played||'NUNCA'} ms · modo ${P.mode} · ${(P.servers[P.lang]||[])[P.idx]?.server} · idioma ${P.lang} · t=${V.currentTime.toFixed(1)} · diag ${JSON.stringify(P.diag).slice(0,200)}`);
      V.removeEventListener('playing',onp);closeTop();await W(1500)}
    while(stack.length)closeTop()}

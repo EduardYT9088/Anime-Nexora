@@ -3548,9 +3548,7 @@ async function attach(url,type,tk){
   /* si no llega ni un trozo del video, no se queda cargando para siempre: pasa a otro servidor (antes si hay más donde elegir) */
   const sl=(P.servers[P.lang]||[]),more=sl.filter(x=>SRC.canResolve(x)&&!(P.skip||new Set()).has(x.url)).length>0;
   clearTimeout(P.stT);P.stT=setTimeout(()=>{if(tk===P.tk&&P.mode==='video'&&!P.isLocal&&V.readyState<2&&!(V.currentTime>0)&&!V.paused){const it=sl[P.idx];if(it)spdLearn(it.url,30000);fail('no arrancó a tiempo')}},more?22000:35000);
-  /* a mitad del episodio: si se queda cargando más de 30 s y hay otro servidor, se cambia sin avisos y sigue en el mismo minuto */
-  clearTimeout(P.wT);V.onwaiting=()=>{clearTimeout(P.wT);if(tk!==P.tk||P.isLocal||!(V.currentTime>5))return;P.wT=setTimeout(()=>{if(tk===P.tk&&P.mode==='video'&&V.readyState<3&&!V.paused&&more){const it=sl[P.idx];if(it)spdLearn(it.url,20000);fail('se quedó cargando')}},30000)};
-  V.onplaying=()=>clearTimeout(P.wT);
+  clearTimeout(P.wT);V.onwaiting=null;V.onplaying=null;
   /* se aprende cuánto tardó este servidor en mostrar la imagen */
   if(!P.isLocal){const it=sl[P.idx],t0=performance.now();if(it)V.addEventListener('playing',()=>{if(tk===P.tk)spdLearn(it.url,performance.now()-t0)},{once:true})}
   updSrvName();

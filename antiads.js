@@ -29,7 +29,7 @@
     var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
     var h = String(a.getAttribute('href') || ''); if (/^(#|javascript:)/i.test(h) || h === '') return;
     var t = (a.getAttribute('target') || '').toLowerCase();
-    if (t === '_blank' || t === '_top' || t === '_parent' || (a.hostname && a.hostname !== H)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (t === '_blank' || t === '_top' || t === '_parent' || (a.hostname && a.hostname !== H)) { e.preventDefault(); }
   }, true);
 
   /* 3) capas de publicidad: "Confirma que no eres un robot", "Permitir", premios, capas invisibles encima del video… */
@@ -66,6 +66,9 @@
       var a = r.width * r.height, txt = deepText(el).slice(0, 800);
       if (a >= area * 0.05 && BAIT.test(txt)) { el.remove(); continue; }
       if (a >= area * 0.25 && zi(cs) >= 1 && (parseFloat(cs.opacity) < 0.15 || el.tagName === 'A' || (foreign(el) && !/embed|player|video|\/e\//i.test(el.src)))) { el.remove(); continue; }
+      /* capa transparente y vacía encima de la página (solo sirve para robar el toque y abrir publicidad) */
+      if (a >= area * 0.25 && zi(cs) >= 1 && !txt.trim() && !el.querySelector('img,video,canvas,svg,iframe,picture,input,button,select,textarea') &&
+          (cs.backgroundImage === 'none' || !cs.backgroundImage) && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)) { el.remove(); continue; }
       /* capas gigantes por encima de todo, fuera del reproductor, hechas con etiquetas propias o sombras (típico de anuncios) */
       if (a >= area * 0.3 && zi(cs) >= 1000 && (el.tagName.indexOf('-') > 0 || el.shadowRoot || el.__nxs)) { el.remove(); continue; }
       /* burbujas y banners flotantes (fijos en una esquina, por encima de todo) fuera del reproductor */

@@ -9,7 +9,7 @@ http.createServer((q,s)=>{const p0=decodeURIComponent(q.url.split('?')[0]);const
    const lat=await MCP.latest().catch(e=>[]);o.push('MC recientes: '+lat.slice(0,25).map(a=>a.title+' '+a.epNum).join(' | '));
    const all=await latestAll();o.push('Inicio recientes: '+all.slice(0,40).map(a=>a.title+' '+a.epNum+'('+(a.provider||'')+')').join(' | '));
    const rs=await MCP.search('black clover');o.push('MC buscar: '+rs.map(r=>r.title+' <'+r.url+'>').join(' | '));
-   const mc=rs.find(r=>/black clover$/i.test(r.title.trim())||/black-clover$/.test(r.url))||rs[0];
+   const mc=rs.find(r=>r.title.trim()==='Black Clover');
    if(mc){cache.set(mc.url,mc);const d0=await MCP.info(mc.url).catch(e=>({episodes:[],err:e.message}));o.push('MC ficha: '+mc.url+' eps '+(d0.episodes||[]).length+' '+(d0.err||''));
      for(const h of [{epHint:179},{ep:177},{epHint:50},{}]){await openDetail(mc.url,h);await W(4500);o.push(`abrir ${JSON.stringify(h)} → ${D.url} · ${D.data&&D.data.title} · ${D.eps.length} eps · opts ${JSON.stringify(D.opts)}`);while(stack.length)closeTop();await W(500)}}
    return o});

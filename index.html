@@ -3449,6 +3449,8 @@ if(App)App.addListener('backButton',()=>{if(!backOnce())return;
   if(stack[stack.length-1]==='player'&&P.mode==='video'&&!$('#ctl').classList.contains('off')&&!$('#ploader').classList.contains('on')&&KBD){$('#ctl').classList.add('off');clearTimeout(P.hideT);try{$('#player').focus({preventScroll:true})}catch(e){}return}
   if(closeTop())return;
   if(tab!=='home'){go('home');return}
+  /* TV: en Inicio, el primer Atrás lleva al menú lateral; con el menú seleccionado, Atrás sale de la app */
+  if(KBD){const a=document.activeElement,on=$('#nav button.on');if(on&&shown(on)&&!(a&&a.closest&&a.closest('#nav'))){on.focus({preventScroll:true});return}}
   App.exitApp();
 });
 
@@ -4074,6 +4076,8 @@ const DIRS={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'};
    pasa al siguiente campo o envía (antes OK saltaba de campo o enviaba vacío y el teclado no llegaba a abrirse) */
 document.addEventListener('focusin',e=>{if(isTextEl(e.target))e.target.__nxTyped=false},true);
 document.addEventListener('input',e=>{if(isTextEl(e.target))e.target.__nxTyped=true},true);
+/* al salir de un campo de texto (p. ej. tras buscar) se esconde el teclado de la tele */
+document.addEventListener('focusout',e=>{if(!isTV||!isTextEl(e.target))return;setTimeout(()=>{if(!isTextEl(document.activeElement))try{NXS&&NXS.hideKb&&NXS.hideKb().catch(()=>{})}catch(x){}},120)},true);
 document.addEventListener('keydown',e=>{if(!isTV||(e.key!=='Enter'&&e.key!=='NumpadEnter'))return;const t=e.target;if(!isTextEl(t)||t.__nxTyped)return;
   e.stopImmediatePropagation()},true);
 document.addEventListener('pointerdown',()=>{if(!isTV){KBD=false;document.documentElement.classList.remove('kbd')}},true);

@@ -862,6 +862,18 @@ jobs:
               @PluginMethod
               public void openAppSettings(PluginCall call) { done(call, appDetails()); }
 
+              /* TV: esconde el teclado en pantalla cuando ya no se está escribiendo (si no, el botón Atrás lo cierra y además retrocede en la app) */
+              @PluginMethod
+              public void hideKb(PluginCall call) {
+                  getActivity().runOnUiThread(() -> {
+                      try {
+                          android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+                          android.view.View v = getBridge().getWebView();
+                          if (im != null && v != null) im.hideSoftInputFromWindow(v.getWindowToken(), 0);
+                      } catch (Exception e) { }
+                      call.resolve();
+                  });
+              }
               @PluginMethod
               public void isTV(PluginCall call) {
                   boolean tv = false;

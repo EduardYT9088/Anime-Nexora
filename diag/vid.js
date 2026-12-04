@@ -1,4 +1,6 @@
-const fs=require('fs');const UA='Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36';
+const UA='Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36';
 const unpack=src=>{const m=src.match(/eval\((function\(p,a,c,k,e,d\)[\s\S]*?\.split\('\|'\)[^)]*\))\)/);if(!m)return'';try{return eval('('+m[1]+')')}catch(e){return''}};
-(async()=>{for(const u of ['https://uqload.cx/embed-se3c7fae0ars.html','https://uqload.cx/embed-ufkom3kp9e6k.html']){const r=await fetch(u,{headers:{'User-Agent':UA,Referer:'https://latanime.org/'}});const t=await r.text();const id=u.match(/embed-(\w+)/)[1];
-  fs.writeFileSync('pages/uq-'+id+'.html',t);fs.writeFileSync('pages/uq-'+id+'.js',unpack(t));console.log(id,t.length,unpack(t).length,r.headers.get('set-cookie'))}})();
+const dur=async(u,h)=>{const r=await fetch(u,{headers:{'User-Agent':UA,...h}});let t=await r.text();if(/EXT-X-STREAM-INF/.test(t)){const v=t.split('\n').find(l=>l&&!l.startsWith('#'));const r2=await fetch(new URL(v,r.url).href,{headers:{'User-Agent':UA,...h}});t=await r2.text()}
+  const s=[...t.matchAll(/#EXTINF:([\d.]+)/g)].reduce((a,m)=>a+ +m[1],0);return `${Math.round(s)} s (${(t.match(/#EXTINF/g)||[]).length} trozos)`};
+(async()=>{const r=await fetch('https://uqload.cx/embed-se3c7fae0ars.html',{headers:{'User-Agent':UA,Referer:'https://latanime.org/'}});const t=unpack(await r.text());const m=t.match(/file:"(https:[^"]+master\.m3u8[^"]*)"/);console.log('m3u8',m&&m[1]);
+ for(const [n,h] of [['sin nada',{}],['Referer uqload',{Referer:'https://uqload.vc/'}],['Referer+Origin uqload',{Referer:'https://uqload.vc/',Origin:'https://uqload.vc'}],['Origin localhost',{Origin:'http://localhost',Referer:'http://localhost/'}]])console.log(n+': '+await dur(m[1],h))})();

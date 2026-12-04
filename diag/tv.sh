@@ -1,45 +1,44 @@
 #!/bin/bash
-# recorre la app con el control remoto (flechas, OK = DPAD_CENTER, Atrás = BACK) y guarda capturas
+# recorre la app con el control remoto (flechas, OK = DPAD_CENTER, Atrás = BACK) y guarda capturas + elemento seleccionado
 set +e
 mkdir -p tvout
 adb install -r app.apk > tvout/install.txt 2>&1
-PKG=$(aapt dump badging app.apk 2>/dev/null | grep -o "package: name='[^']*'" | cut -d"'" -f2)
-[ -z "$PKG" ] && PKG=$(adb shell pm list packages | grep -i nexora | head -1 | cut -d: -f2 | tr -d '\r')
-echo "paquete $PKG" | tee -a tvout/log.txt
+PKG=com.nexora.animesplus
 adb shell monkey -p "$PKG" -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1 || adb shell monkey -p "$PKG" 1
-sleep 35
+sleep 40
 n=0
-shot(){ n=$((n+1)); f=$(printf "tvout/%02d-%s.png" $n "$1"); adb exec-out screencap -p > "$f"; echo "$n $1 $(adb shell dumpsys window | grep -m1 mCurrentFocus | tr -d '\r')" >> tvout/log.txt; }
-k(){ for c in "$@"; do adb shell input keyevent "$c"; sleep 0.9; done; }
+foc(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null | tr '>' '\n' | grep 'focused="true"' | sed -E 's/.*text="([^"]*)".*content-desc="([^"]*)".*class="([^"]*)".*/[\3] «\1» «\2»/' | tail -1 | cut -c1-140; }
+app(){ adb shell dumpsys window | grep -m1 mCurrentFocus | grep -o 'com[^/ ]*' | head -1; }
+kb(){ adb shell dumpsys input_method | grep -m1 -o 'mInputShown=[a-z]*'; }
+shot(){ n=$((n+1)); f=$(printf "tvout/%02d-%s.png" $n "$1"); adb exec-out screencap -p > "$f"; echo "$n $1 | $(app) | $(kb) | $(foc)" | tee -a tvout/log.txt; }
+k(){ for c in "$@"; do adb shell input keyevent "$c"; sleep 1.2; done; }
 shot inicio
 k DPAD_LEFT; shot menu
 k DPAD_DOWN; shot menu-buscar
-k DPAD_CENTER; sleep 2; shot buscar
-k DPAD_CENTER; sleep 2; shot ok-en-buscador-teclado
+k DPAD_CENTER; sleep 2; shot buscar-teclado
 adb shell input text "one%spiece"; sleep 1; shot texto
-k ENTER; sleep 9; shot resultados
-k BACK; sleep 1; shot atras-teclado
-k DPAD_RIGHT DPAD_DOWN; shot resultado
-k DPAD_CENTER; sleep 7; shot ficha
+k ENTER; sleep 10; shot resultados-sin-teclado
+k DPAD_CENTER; sleep 9; shot ficha
 k DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot ficha-abajo
-k BACK; sleep 2; shot atras-a-resultados
-k DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT; shot menu2
-k DPAD_UP; k DPAD_CENTER; sleep 3; shot inicio2
-k DPAD_RIGHT DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT; shot fila
-k DPAD_CENTER; sleep 7; shot ficha2
-k DPAD_CENTER; sleep 5; shot episodios
+k BACK; sleep 2; shot atras-misma-portada
+k DPAD_CENTER; sleep 8; shot ficha-otra-vez
+k DPAD_UP DPAD_UP DPAD_UP DPAD_UP; k DPAD_DOWN; shot ver-episodios
+k DPAD_CENTER; sleep 4; shot episodios
 k DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; shot episodio-sel
-k DPAD_CENTER; sleep 5; shot idioma
-k BACK; sleep 1; shot cierra-idioma
-k DPAD_CENTER; sleep 5; k DPAD_DOWN DPAD_DOWN; shot reproducir-btn
-k DPAD_CENTER; sleep 25; shot video
-k DPAD_CENTER; sleep 1; shot pausa
-k DPAD_CENTER; sleep 2; shot sigue
+k DPAD_CENTER; sleep 5; shot ventana-idioma
+k BACK; sleep 1; shot cierra-ventana
+k DPAD_CENTER; sleep 5; shot ventana-otra-vez
+k DPAD_DOWN DPAD_DOWN; shot boton-reproducir
+k DPAD_CENTER; sleep 30; shot video
+k DPAD_CENTER; sleep 1; shot ok-pausa
+k DPAD_CENTER; sleep 2; shot ok-sigue
 k DPAD_DOWN; shot controles
-k BACK; sleep 1; shot atras-oculta
-k BACK; sleep 3; shot atras-sale
-k BACK; sleep 2; shot atras-episodios
-k BACK; sleep 2; shot atras-ficha
-k BACK; sleep 2; shot atras-inicio
-adb logcat -d -s Capacitor/Console:* chromium:* > tvout/logcat.txt 2>&1
+k BACK; sleep 1; shot atras-oculta-controles
+k BACK; sleep 3; shot atras-sale-video
+k BACK; sleep 2; shot atras-cierra-episodios
+k BACK; sleep 2; shot atras-cierra-ficha
+k BACK; sleep 2; shot atras-a-inicio
+k BACK; sleep 2; shot atras-al-menu
+k BACK; sleep 2; shot atras-sale-app
+adb logcat -d -s Capacitor/Console:* > tvout/logcat.txt 2>&1
 echo fin >> tvout/log.txt

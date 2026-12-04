@@ -2221,12 +2221,14 @@ function ltEps(h){const all=[];const re=/href="(https:\/\/latanime\.org\/ver\/([
   /* solo los episodios de ESTE anime (la página también enlaza episodios de otros en recomendados) */
   const cnt={};all.forEach(x=>cnt[x[1]]=(cnt[x[1]]||0)+1);const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
   const eps=[];all.forEach(([u,sl,n])=>{if(sl===top&&n>0&&n<5000&&!eps[n-1])eps[n-1]=u});return eps}
-async function ltFind(d,count){if(!d||!d.title)return null;const key=skel(d.title);const c=LTC[key];if(c!==undefined)return c;
+async function ltFind(d,count){if(!d||!d.title)return null;const key=String(d.title).toLowerCase().trim();const c=LTC[key];if(c!==undefined)return c;
   const sn=seasonN(d.title);const base=baseTitle(d.title);
   const names=[...new Set([d.title,d.esTitle,...(d.alt||[]),sn<=1?base:''].filter(Boolean).map(ltSlug).filter(x=>x.length>=3))].slice(0,5);
   const slugs=[];for(const n of names){slugs.push(n+'-latino');if(sn>1){const b=ltSlug(base);slugs.push(`${b}-s${sn}-latino`,`${b}-temporada-${sn}-latino`,`${b}-${sn}-latino`)}}
   const ok=eps=>{const n=eps.filter(Boolean).length;return n>0&&(!count||n<=count+3)};
-  for(const sl of [...new Set(slugs)].slice(0,8)){try{const{data}=await get(`${LTB}/anime/${sl}`,{Referer:LTB+'/'});const eps=ltEps(data);if(ok(eps))return LTC[key]={eps,p:`${LTB}/anime/${sl}`}}catch(e){}}
+  for(const sl of [...new Set(slugs)].slice(0,8)){try{const{data,url}=await get(`${LTB}/anime/${sl}`,{Referer:LTB+'/'});
+    /* si la página redirige a otro anime (p. ej. a la 1.ª temporada) no vale */
+    if(url&&!new RegExp('/anime/'+sl+'/?$').test(url.split('?')[0]))continue;const eps=ltEps(data);if(ok(eps))return LTC[key]={eps,p:`${LTB}/anime/${sl}`}}catch(e){}}
   /* búsqueda de la página (en algunas redes la bloquean; si falla no pasa nada) */
   try{const{data:home}=await get(LTB+'/');const tok=(home.match(/csrf-token" content="([^"]+)"/)||[])[1];
     if(tok&&NH){const want=[d.title,d.esTitle,...(d.alt||[])].filter(Boolean).map(skel);

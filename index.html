@@ -3465,6 +3465,20 @@ function resetMedia(){navBlock(false);if($('#vcur'))vcur(false);clearTimeout(P.f
   V.pause();V.removeAttribute('src');V.load();F.src='about:blank';F.classList.add('hide');V.classList.remove('hide');P.mode='video';
   $$('#p-mid,#p-seek,#p-cur,#p-dur,#p-fit,#p-speed,#p-op,#p-q').forEach(x=>x.classList.remove('hide'));setSeek(0,0);$('#p-seek').style.setProperty('--b','0%');paintQ()
 }
+/* ZOPlayer: su servidor no deja que la app lea el video directamente (CORS); en el teléfono se pide por el canal nativo de la app */
+const NXL=/gupload\.site\/data\/e\/hls\//i;
+function b64ab(b){const s=atob(b),n=s.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=s.charCodeAt(i);return u.buffer}
+let NxLoader=null;
+function nxLoader(){if(NxLoader||!window.Hls)return NxLoader;const Base=Hls.DefaultConfig.loader;
+  NxLoader=class extends Base{load(ctx,cfg,cb){if(!NH||window.NX_PC||!NXL.test(ctx.url))return super.load(ctx,cfg,cb);
+    const st=this.stats,bin=ctx.responseType==='arraybuffer';st.loading.start=performance.now();this._nxab=false;
+    NH.request({url:ctx.url,method:'GET',headers:{'User-Agent':UA,'Referer':'https://gupload.site/','Accept':'*/*'},responseType:bin?'arraybuffer':'text',connectTimeout:15000,readTimeout:40000})
+      .then(r=>{if(this._nxab)return;if(r.status>=400){cb.onError({code:r.status,text:'HTTP '+r.status},ctx,null,st);return}
+        let d=r.data;if(bin){d=typeof d==='string'?b64ab(d):(d instanceof ArrayBuffer?d:new Uint8Array(d).buffer)}else if(typeof d!=='string')d=String(d);
+        const n=bin?d.byteLength:d.length;st.loading.first=st.loading.end=performance.now();st.loaded=st.total=n;
+        cb.onSuccess({url:r.url||ctx.url,data:d},st,ctx,null)})
+      .catch(e=>{if(!this._nxab)cb.onError({code:0,text:String(e&&e.message||e)},ctx,null,st)})}
+    abort(){this._nxab=true;try{super.abort()}catch(e){}}};return NxLoader}
 async function attach(url,type,tk){
   await loadHls();if(tk!==P.tk)return;
   if(P.hls){try{P.hls.destroy()}catch(e){}P.hls=null}
@@ -3488,7 +3502,7 @@ async function attach(url,type,tk){
   if(type==='hls'&&window.Hls&&Hls.isSupported()){
     /* empieza con la calidad que aguanta TU internet (velocidad medida en los videos anteriores), no siempre alta ni siempre baja */
     const bw0=Math.min(6e6,Math.max(4e5,+store.get('nx_bw',0)||9e5));
-    const h=new Hls({maxBufferLength:90,maxMaxBufferLength:150,maxBufferSize:120*1000*1000,backBufferLength:90,maxBufferHole:1,startFragPrefetch:true,enableWorker:true,fragLoadingMaxRetry:4,manifestLoadingMaxRetry:3,abrEwmaDefaultEstimate:bw0,testBandwidth:true});P.hls=h;h.loadSource(url);h.attachMedia(V);
+    const h=new Hls({maxBufferLength:90,maxMaxBufferLength:150,maxBufferSize:120*1000*1000,backBufferLength:90,maxBufferHole:1,startFragPrefetch:true,enableWorker:true,fragLoadingMaxRetry:4,manifestLoadingMaxRetry:3,abrEwmaDefaultEstimate:bw0,testBandwidth:true,...(NXL.test(url)&&nxLoader()?{loader:nxLoader()}:{})});P.hls=h;h.loadSource(url);h.attachMedia(V);
     let bwT=0;h.on(Hls.Events.FRAG_LOADED,()=>{const now=Date.now();if(now-bwT<8000)return;bwT=now;const b=h.bandwidthEstimate;if(b>0&&isFinite(b))store.set('nx_bw',Math.round(b))});
     h.on(Hls.Events.MANIFEST_PARSED,()=>{applyQ(h);V.playbackRate=P.speed;V.play().catch(()=>{});
       /* si a los 6 s todavía no arranca en automático, baja a la calidad más ligera para empezar ya (luego vuelve a subir sola) */
@@ -3499,6 +3513,8 @@ async function attach(url,type,tk){
     h.on(Hls.Events.LEVEL_SWITCHED,()=>paintQ());
     h.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal){if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&!P._retry){P._retry=1;h.startLoad()}else{P._retry=0;fail('HLS '+(d.details||d.type))}}});
   }else{V.src=url;V.play().catch(()=>{})}
+  /* si en 35 s no llega ni un trozo del video, no se queda cargando para siempre: pasa a otro servidor */
+  clearTimeout(P.stT);P.stT=setTimeout(()=>{if(tk===P.tk&&P.mode==='video'&&!P.isLocal&&V.readyState<2&&!(V.currentTime>0)&&!V.paused)fail('no arrancó en 35 s')},35000);
   updSrvName();
 }
 /* ¿el video de este servidor sigue existiendo? (evita abrir páginas que dicen "File is no longer available") */

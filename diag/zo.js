@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');const fs=require('fs');const http=require('http');
-const list=JSON.parse(fs.readFileSync('diag/servers.json','utf8'));
+let list;try{list=JSON.parse(fs.readFileSync('diag/servers.json','utf8'))}catch(e){list=[{server:'ZOPlayer',url:'https://gupload.site/data/e/3f3ae028d951'},{server:'ZOPlayer',url:'https://gupload.site/data/e/5dcd02b720f2'}]}
 const zo=list.filter(x=>/gupload|zoplayer/i.test(x.url+x.server));console.log('ZOPlayer:',zo.map(x=>x.url));if(!zo.length)process.exit(0);
 fs.mkdirSync('pages',{recursive:true});
 const UA='Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36';

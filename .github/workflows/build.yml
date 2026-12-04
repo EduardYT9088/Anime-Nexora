@@ -812,6 +812,11 @@ jobs:
                                   android.webkit.WebResourceResponse wr = fetchWithRef(req, "https://www.mp4upload.com/");
                                   if (wr != null) return wr;
                               }
+                              /* ZOPlayer: su servidor no da permiso (CORS) para que el reproductor de la app lea la lista y los trozos del video: la app los pide por su cuenta */
+                              if (rh0 != null && rh0.toLowerCase().endsWith("gupload.site") && rp0.contains("/data/e/hls/") && !rp0.contains("/thumb")) {
+                                  android.webkit.WebResourceResponse wr = fetchWithRef(req, "https://gupload.site/");
+                                  if (wr != null) return wr;
+                              }
                           }
                           if (pl.blockNav && req != null && !req.isForMainFrame() && req.getUrl() != null) {
                               String h = req.getUrl().getHost();

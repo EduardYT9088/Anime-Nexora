@@ -2375,6 +2375,13 @@ async function rLulu(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':new
 async function rXfs(u){const U=new URL(u);const code=(U.pathname.replace('.html','').match(/(?:\/e\/|\/d\/|\/embed-|\/)([a-z0-9]{12})/i)||[])[1];if(!code)throw new Error('sin código');
   const h=await postForm(U.origin+'/dl',{op:'embed',file_code:code,auto:'1',referer:''},{Referer:u,Origin:U.origin,'User-Agent':FF});
   if(DEADRX.test(h))throw new Error('Video borrado del servidor');const v=sniff(h);if(!v)throw new Error('sin enlace');return v}
+/* ZOPlayer (gupload): el video es una lista HLS en su servidor; se reproduce en el reproductor de la app, sin la página llena de anuncios */
+async function rGup(u){const U=new URL(u);const id=(U.pathname.match(/\/e\/([a-z0-9]{8,})/i)||[])[1];if(!id)throw new Error('sin código');
+  const{data:h}=await get(u,{Referer:'https://ww4.animeonline.ninja/'});if(DEADRX.test(h))throw new Error('Video borrado del servidor');
+  const base=U.origin+'/data/e/hls/'+id+'/';const m=h.match(/\/data\/e\/hls\/[a-z0-9]+\/([a-z0-9_-]+\.m3u8)/i);
+  const qs=[...new Set([m&&m[1],'720p.m3u8','1080p.m3u8','480p.m3u8','360p.m3u8','master.m3u8','index.m3u8'].filter(Boolean))];
+  for(const q of qs){try{const{data:t}=await get(base+q,{Referer:U.origin+'/','Accept':'*/*'});if(/#EXTM3U/.test(t)&&/#EXTINF|#EXT-X-STREAM-INF/.test(t))return base+q}catch(e){}}
+  throw new Error('sin enlace')}
 /* YourUpload: el video está en la página */
 async function rYu(u){const{data:h}=await get(u.replace('/watch/','/embed/'),{'User-Agent':FF,'Referer':'https://www.yourupload.com/'});const m=h.match(/file\s*:\s*['"](https?:[^'"]+\.(?:mp4|m3u8)[^'"]*)['"]/i);if(!m)throw new Error('sin enlace');return m[1]}
 function resolverFor(u){const h=hostOf(u);
@@ -2382,7 +2389,7 @@ function resolverFor(u){const h=hostOf(u);
   if(SWHOST.test(h))return rSw;if(/voe/i.test(h))return rVoe;if(/pixeldrain|pdrain/i.test(h))return rPixel;
   if(/streamtape|strtape|stape|tapecontent|streamta\.pe/i.test(h))return rTape;if(/(^|\.)ok\.ru$|okru/i.test(h))return rOk;if(/mixdrop|mxdrop|mixdroop|m1xdrop/i.test(h))return rMix;
   if(/vidhide|filelions|zilla|dropload|streamvid|vidguard/i.test(h))return rGeneric;
-  if(window.NX_PC&&/mp4upload/i.test(h))return rMp4u;if(window.NX_PC&&/luluvdo|lulustream|lulu\./i.test(h))return rLulu;if(/savefiles/i.test(h))return rXfs;return null}
+  if(window.NX_PC&&/mp4upload/i.test(h))return rMp4u;if(window.NX_PC&&/luluvdo|lulustream|lulu\./i.test(h))return rLulu;if(/savefiles/i.test(h))return rXfs;if(/gupload|zoplayer/i.test(h))return rGup;return null}
 async function resolveDirect(urls){
   const jobs=urls.map(async u=>{const fn=resolverFor(u);if(!fn)throw 0;const lb=hostOf(u).replace(/^(player|play|embed|cdn)\d*\./,'').split('.')[0];let s;
     try{s=await fn(u)}catch(e){diag(lb+': '+((e&&e.message)||'error'));throw e}

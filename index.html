@@ -302,7 +302,10 @@ input[type=range].seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;
 .pacts button.dim{opacity:.4}
 #lockui{position:absolute;inset:0;z-index:7;display:none}
 #lockui.on{display:block}
-#p-unlock{position:absolute;right:22px;top:16px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45)}
+/* candado más grande: tocarlo (o hacer clic) desbloquea al instante */
+#p-unlock{position:absolute;right:18px;top:14px;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.35);cursor:pointer;z-index:2}
+#p-unlock .i{width:28px;height:28px}
+.tv #p-unlock{width:76px;height:76px;right:28px;top:24px}.tv #p-unlock .i{width:34px;height:34px}
 #lockmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:11px 16px;border-radius:12px;background:rgba(0,0,0,.66);font-size:13.5px;font-weight:700;display:none;align-items:center;gap:7px;overflow:hidden;pointer-events:none;white-space:nowrap}
 #lockbar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--ac2);transition:none}
 #lockmsg.hold #lockbar{width:100%;transition:width .85s linear}
@@ -509,7 +512,9 @@ input[type=range].seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;
 .tv .sheet.form .box{max-width:760px;max-height:46vh;padding:20px 30px}
 .tv .sheet.form .nick-in{height:54px;font-size:18px}
 .tv .sheet.form .lg-l{font-size:14px;margin-top:10px}
-.tv .sheet.form .lg-why{font-size:14px}
+.tv .sheet.form .lt-list{display:grid;gap:8px}.lt-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--s2)}.lt-row b{display:block;font-size:14px}.lt-row small{color:var(--mu);font-size:12.5px}
+.lt-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:800;font-size:14px}.lt-ic.ok{background:#1db954;color:#fff}.lt-ic.no{background:rgba(255,255,255,.12);color:var(--mu)}.lt-ic.busy{border:3px solid rgba(255,255,255,.15);border-top-color:#c86bff;animation:spinr .8s linear infinite}
+.lg-why{font-size:14px}
 .tv .sheet.form .btn{height:52px;font-size:16px}
 .tv .sheet .box{max-width:820px;max-height:84vh;border-radius:26px;padding:28px 34px 26px}
 .tv .lic{font-size:15px;line-height:1.65}
@@ -1797,7 +1802,7 @@ input[type=range].seek::-webkit-slider-thumb{width:17px;height:17px;margin-top:-
       </div>
     </div>
   </div>
-  <div id="lockui"><button id="p-unlock" aria-label="Desbloquear"><svg class="i"><use href="#i-lock"/></svg></button><div id="lockmsg"><svg class="i" style="width:16px;height:16px"><use href="#i-lock"/></svg><span id="lockt">Mantén presionada la pantalla para desbloquear</span><i id="lockbar"></i></div></div>
+  <div id="lockui"><button id="p-unlock" aria-label="Desbloquear"><svg class="i"><use href="#i-lock"/></svg></button><div id="lockmsg"><svg class="i" style="width:16px;height:16px"><use href="#i-lock"/></svg><span id="lockt">Toca el candado para desbloquear</span><i id="lockbar"></i></div></div>
   <div id="fbar"><button id="fother" class="fother"><svg class="i"><use href="#i-srv"/></svg><span>Otro servidor</span></button><button id="fmenu" class="fother"><svg class="i"><use href="#i-list"/></svg><span>Opciones</span></button><button id="fnx" class="fother"><span>Siguiente</span><svg class="i"><use href="#i-next"/></svg></button></div>
   <button id="fnext" class="fnext"><span>Siguiente episodio</span><svg class="i"><use href="#i-next"/></svg></button>
   <button id="skipop" class="skipop" aria-label="Saltar intro"><svg class="i"><use href="#i-next"/></svg>Saltar intro</button>
@@ -2223,12 +2228,31 @@ function ltEps(h){const all=[];const re=/href="(https:\/\/latanime\.org\/ver\/([
   /* solo los episodios de ESTE anime (la página también enlaza episodios de otros en recomendados) */
   const cnt={};all.forEach(x=>cnt[x[1]]=(cnt[x[1]]||0)+1);const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
   const eps=[];all.forEach(([u,sl,n])=>{if(sl===top&&n>0&&n<5000&&!eps[n-1])eps[n-1]=u});return eps}
+/* catálogo de Latino de Latanime (lo arma GitHub cada día): sirve cuando el nombre no coincide
+   (p. ej. «Shuumatsu no Walküre II» está como shuumatsu-no-valkyrie-s2-latino) */
+const LTURL='https://raw.githubusercontent.com/EduardYT9088/Anime-Nexora/datos-latanime/latanime.json';let LTX=null;
+function ltParse(sl){let b=String(sl).replace(/-latino$/,''),n=1,m;
+  if((m=b.match(/-(?:s|temporada-|season-)(\d{1,2})$/))){n=+m[1];b=b.slice(0,m.index)}else if((m=b.match(/-(\d)(?:st|nd|rd|th)-season$/))){n=+m[1];b=b.slice(0,m.index)}else if((m=b.match(/-(ii|iii|iv)$/))){n={ii:2,iii:3,iv:4}[m[1]];b=b.slice(0,m.index)}
+  return{sl,k:b.replace(/-/g,''),n}}
+async function ltLoad(){if(LTX)return LTX;const c=store.get('nx_ltx',null);if(c&&c.i&&Date.now()-(+c.got||0)<24*3600e3)return LTX=c.i.map(ltParse);
+  try{const r=await get(LTURL+'?v='+Math.floor(Date.now()/3600e3),{Accept:'application/json'});const j=JSON.parse(r.data||'{}');if(j.i&&j.i.length>200){store.set('nx_ltx',{i:j.i,got:Date.now()});return LTX=j.i.map(ltParse)}}catch(e){}
+  return LTX=c&&c.i?c.i.map(ltParse):[]}
+/* parecido entre dos nombres (pares de letras en común): «walkure» y «valkyrie» se parecen lo bastante */
+function ltSim(a,b){if(a===b)return 1;
+  /* se igualan sonidos que se escriben distinto: w/v, y/i, uu/u, ou/o, ie/e */
+  const nm=x=>x.replace(/w/g,'v').replace(/y/g,'i').replace(/uu/g,'u').replace(/ou/g,'o').replace(/ie/g,'e').replace(/kk/g,'k').replace(/tt/g,'t');a=nm(a);b=nm(b);if(a===b)return 1;const bg=x=>{const m=new Map();for(let i=0;i<x.length-1;i++){const g=x.slice(i,i+2);m.set(g,(m.get(g)||0)+1)}return m};const A=bg(a),B=bg(b);let n=0;for(const [g,c] of A)n+=Math.min(c,B.get(g)||0);return 2*n/Math.max(1,a.length+b.length-2)}
+async function ltFromIndex(d,sn){const idx=await ltLoad();if(!idx.length)return[];
+  const keys=[...new Set([d.title,d.esTitle,...(d.alt||[]),baseTitle(d.title)].filter(Boolean).map(t=>ltSlug(t).replace(/-(?:s|temporada-|season-)\d{1,2}$|-\d(?:st|nd|rd|th)-season$|-(?:ii|iii|iv)$|-(?:2nd|3rd|\dth)-season$/,'').replace(/-/g,'')).filter(k=>k.length>=4))];
+  const sc=[];for(const e of idx){if(e.n!==sn)continue;let best=0;for(const k of keys){const v=k===e.k?1:(k.length>=8&&e.k.length>=8?ltSim(k,e.k):0);if(v>best)best=v}if(best>=.8)sc.push([best,e.sl])}
+  return sc.sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1])}
 async function ltFind(d,count){if(!d||!d.title)return null;const key=String(d.title).toLowerCase().trim();const c=LTC[key];if(c!==undefined)return c;
-  const sn=seasonN(d.title);const base=baseTitle(d.title);
+  const sn=seasonN(d.title)||1;const base=baseTitle(d.title);
   const names=[...new Set([d.title,d.esTitle,...(d.alt||[]),sn<=1?base:''].filter(Boolean).map(ltSlug).filter(x=>x.length>=3))].slice(0,5);
-  const slugs=[];for(const n of names){slugs.push(n+'-latino');if(sn>1){const b=ltSlug(base);slugs.push(`${b}-s${sn}-latino`,`${b}-temporada-${sn}-latino`,`${b}-${sn}-latino`)}}
+  const slugs=[];for(const n of names){slugs.push(n+'-latino');if(sn===1)slugs.push(n+'-s1-latino');if(sn>1){const b=ltSlug(base);slugs.push(`${b}-s${sn}-latino`,`${b}-temporada-${sn}-latino`,`${b}-${sn}-latino`)}}
   const ok=eps=>{const n=eps.filter(Boolean).length;return n>0&&(!count||n<=count+3)};
-  for(const sl of [...new Set(slugs)].slice(0,8)){try{const{data,url}=await get(`${LTB}/anime/${sl}`,{Referer:LTB+'/'});
+  /* primero el catálogo (nombre parecido + misma temporada); después los nombres adivinados */
+  let fromIdx=[];try{fromIdx=await ltFromIndex(d,sn)}catch(e){}
+  for(const sl of [...new Set([...fromIdx,...slugs])].slice(0,10)){try{const{data,url}=await get(`${LTB}/anime/${sl}`,{Referer:LTB+'/'});
     /* si la página redirige a otro anime (p. ej. a la 1.ª temporada) no vale */
     if(url&&!new RegExp('/anime/'+sl+'/?$').test(url.split('?')[0]))continue;const eps=ltEps(data);if(ok(eps))return LTC[key]={eps,p:`${LTB}/anime/${sl}`}}catch(e){}}
   /* búsqueda de la página (en algunas redes la bloquean; si falla no pasa nada) */
@@ -3361,38 +3385,32 @@ async function askLang(ep){
 }
 const closeLang=()=>$('#langdlg').classList.remove('on');
 /* Revisión paso a paso del Latino de respaldo (para saber en qué falla en cada teléfono) */
-function latAsk(ep){sheet(`<h3>Latino no encontrado</h3><p class="lg-why">El episodio ${esc(ep.number)} no tiene Latino en la fuente principal. La app puede buscarlo en la fuente de Latino y mostrarte cada paso.</p>
-  <div style="display:grid;gap:10px;margin-top:14px"><button class="btn pri" id="lt-go" style="width:100%">Buscar Latino y revisar</button><button class="btn" id="lt-no" style="width:100%;background:var(--s2)">Cancelar</button></div>`);
+function latAsk(ep){sheet(`<h3>¿Buscar en Latino?</h3><p class="lg-why">El episodio ${esc(ep.number)} no aparece en Latino aquí. La app puede buscarlo en las otras fuentes de Latino.</p>
+  <div style="display:grid;gap:10px;margin-top:14px"><button class="btn pri" id="lt-go" style="width:100%">Buscar Latino</button><button class="btn" id="lt-no" style="width:100%;background:var(--s2)">Cancelar</button></div>`);
   $('#lt-go').onclick=()=>latTest(ep);$('#lt-no').onclick=()=>$('#sheet').classList.remove('on')}
 const latTest=ep=>inter(()=>latTest0(ep));
-async function latTest0(ep){const rows=[];const d=D.data||{};
-  const paint=()=>sheet(`<h3>Revisión del Latino</h3><p class="lg-why" style="margin-bottom:10px">${esc(esTitle(d))} · Episodio ${esc(ep.number)} · v__APP_VERSION__</p>`+rows.map(r=>`<div class="opt"><span>${r.n}<br><small style="word-break:break-all">${esc(r.d)}</small></span><small style="color:${r.ok===null?'var(--mu)':r.ok?'var(--ac2)':'var(--bad)'}">${r.ok===null?'…':r.ok?'OK':'Falló'}</small></div>`).join('')+(rows.length&&rows.every(r=>r.ok!==null)?`<p class="lg-note" style="margin-top:12px">Si algo falló, toma captura de esta pantalla.</p><button class="btn pri" id="lt-ok" style="width:100%;margin-top:10px">Listo</button>`:''));
-  const fin=()=>{paint();const b=$('#lt-ok');if(b)b.onclick=()=>$('#sheet').classList.remove('on')};
-  const step=async(n,fn)=>{const r={n,d:'Probando…',ok:null};rows.push(r);paint();try{const v=await fn();r.ok=true;r.d=v.msg;paint();return v}catch(e){r.ok=false;r.d=(e&&e.message)||String(e);paint();return null}};
-  delete NJC[D.url];const base=D.frBase||baseTitle(d.title||'');let res=[],f=null,opts=[],eurl='',page='';
-  /* igual que la búsqueda real: nombre completo y, si no hay resultados, versiones más cortas */
-  const s1=await step('1. Buscar el anime',async()=>{const words=base.replace(/[:,.!?«»"]/g,' ').split(/\s+/).filter(Boolean);
-    const qs=[...new Set([base,words.length>5?words.slice(0,5).join(' '):'',words.length>3?words.slice(0,3).join(' '):''].filter(Boolean))];let last=0,via='',used='';
-    for(const q of qs){const r=await getCF(`${NJB}/?s=${encodeURIComponent(q)}`);NJB=new URL(r.url).origin;const h=r.data||'';last=h.length;via=r.via||via;
-      if(CFBLK(h))throw new Error('Bloqueado por Cloudflare ('+h.length+' bytes)');
-      res=[...parseDoc(h).querySelectorAll('.result-item .title a')].map(a=>a.textContent.trim());if(res.length){used=q;break}}
-    if(!res.length)throw new Error('0 resultados · '+last+' bytes · '+NJB);
-    return{msg:`${via?'(navegador interno) ':''}"${used}" → ${res.slice(0,4).join(' | ')}`}});
-  if(!s1)return fin();
-  const s2=await step('2. Lista de episodios',async()=>{f=await njFind(d,D.eps.length);if(!f)throw new Error(`No coincide (la app tiene ${D.eps.length} episodios; la fuente ${NJLAST})`);return{msg:`${f.eps.length} episodios en la fuente · ${D.eps.length} en la app`}});
-  if(!s2)return fin();
-  let pg=null;
-  const s3=await step('3. Página del episodio',async()=>{eurl=f.eps[+ep.number-1];if(!eurl)throw new Error('No existe el episodio '+ep.number);pg=await getCF(eurl);
-    opts=njOpts(pg.data);if(!opts.length)throw new Error('Sin opciones de video · '+(pg.data||'').length+' bytes');
-    return{msg:(pg.via?'(navegador interno) ':'')+eurl.split('/').filter(Boolean).pop()+' · '+opts.map(o=>o[4]).join(', ')}});
-  if(!s3)return fin();
-  const s4=await step('4. Pedir el reproductor',async()=>{const r=await njEmbeds(eurl,pg);const ok=r.list.filter(x=>x.url);if(!ok.length)throw new Error('La página no entregó el reproductor ('+r.via+')');
-    return{msg:'('+r.via+') '+ok.map(x=>x.title+': '+x.url).join(' · ')}});
-  if(!s4)return fin();
-  await step('5. Servidores en Latino',async()=>{const dub=await njServers(eurl);if(!dub.length)throw new Error('El reproductor no tiene Latino en este episodio');
-    DUB[ep.url]={s:1,d:1,t:Date.now()};store.set('nx_dub',DUB);if(D.avail)D.avail.dub=true;
-    return{msg:dub.length+' servidores: '+dub.map(x=>x.server).join(', ')}});
-  fin()}
+/* Buscar Latino: ventana sencilla (sin direcciones ni datos técnicos). Busca a la vez en las dos fuentes de Latino */
+async function latTest0(ep){const d=D.data||{};const my={};latTest0.cur=my;
+  const src=[{n:'Fuente Latino 1',st:'busy',m:'Buscando…'},{n:'Fuente Latino 2',st:'busy',m:'Buscando…'}];let found=null,done=false;
+  const ico=st=>st==='ok'?'<span class="lt-ic ok">✓</span>':st==='no'?'<span class="lt-ic no">–</span>':'<span class="lt-ic busy"></span>';
+  const paint=()=>{if(latTest0.cur!==my)return;sheet(`<h3>${done?(found&&found.length?'¡Encontramos el Latino!':'Aún no hay Latino'):'Buscando Latino…'}</h3>
+    <p class="lg-why" style="margin-bottom:12px">${esc(esTitle(d))} · Episodio ${esc(ep.number)}</p>
+    <div class="lt-list">${src.map(x=>`<div class="lt-row">${ico(x.st)}<div><b>${x.n}</b><small>${esc(x.m)}</small></div></div>`).join('')}</div>
+    ${done?(found&&found.length?`<button class="btn pri" id="lt-play" style="width:100%;margin-top:14px">Reproducir en Latino</button>`:
+      `<p class="lg-why" style="margin-top:12px">Este episodio todavía no está doblado al español latino en ninguna fuente. Puedes verlo subtitulado mientras tanto.</p>
+       <button class="btn pri" id="lt-sub" style="width:100%;margin-top:12px">Ver subtitulado</button>`)+`<button class="btn" id="lt-ok" style="width:100%;margin-top:10px;background:var(--s2)">Cerrar</button>`:''}`);
+    if(done){const c=()=>$('#sheet').classList.remove('on');$('#lt-ok').onclick=c;
+      if($('#lt-play'))$('#lt-play').onclick=()=>{c();startPlay(ep,'dub')};if($('#lt-sub'))$('#lt-sub').onclick=()=>{c();startPlay(ep,'sub')};
+      if(KBD)setTimeout(()=>{const b=$('#lt-play')||$('#lt-sub');if(b)b.focus({preventScroll:true})},60)}};
+  paint();
+  const key=String(d.title||'').toLowerCase().trim();delete LTC[key];delete NJC[D.url];delete LNF[ep.url];
+  const tell=(i,list,err)=>{src[i].st=list&&list.length?'ok':'no';src[i].m=list&&list.length?`Disponible · ${list.length} servidor${list.length>1?'es':''}`:(err&&/cancel/i.test(err)?'Búsqueda cancelada':'No está en esta fuente');paint()};
+  const a1=ltDub(ep).then(l=>{tell(0,l);return l}).catch(e=>{tell(0,[],e&&e.message);return[]});
+  const a2=(async()=>{const f=await njFind(d,D.eps.length,D.url,D.frBase);if(!f||f.lt)return[];const u=f.eps[+ep.number-1];return u?njServers(u):[]})().then(l=>{tell(1,l);return l}).catch(e=>{tell(1,[],e&&e.message);return[]});
+  const [l1,l2]=await Promise.all([a1,a2]);const have=new Set(l1.map(x=>x.url));found=l1.concat(l2.filter(x=>!have.has(x.url)));done=true;
+  if(found.length){NJS[ep.url]={t:Date.now(),dub:found};DUB[ep.url]={s:1,d:1,t:Date.now()};store.set('nx_dub',DUB);if(D.avail){D.avail.dub=true;paintLangsChip()}}
+  else LNF[ep.url]='Este episodio no tiene Latino';
+  paint()}
 $('#l-opts').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;
   if(b.classList.contains('wait')||LBUSY)return;
   if(b.classList.contains('dis')&&b.dataset.l==='dub'&&LP&&canLat()){const ep=LP;if(LNF[ep.url]){closeLang();latTest(ep)}else latInline(ep);return}
@@ -3847,9 +3865,13 @@ sk.addEventListener('change',()=>{V.currentTime=sk.value/1000*(V.duration||0);dr
 $('#p-back').onclick=e=>{e.stopPropagation();closeTop()};
 /* bloqueo de pantalla */
 function setLock(on){P.locked=on;P.okN=0;$('#lockui').classList.toggle('on',on);if(on){try{document.activeElement&&document.activeElement.blur()}catch(e){}$('#ctl').classList.add('off');flashLock()}else{showCtl(true);if(KBD)setTimeout(()=>{const b=$('#p-pp');if(b)b.focus()},60)}}
-let lockT;function flashLock(){const m=$('#lockmsg'),b=$('#p-unlock');$('#lockt').textContent=KBD?'Pulsa OK 3 veces para desbloquear':'Mantén presionada la pantalla para desbloquear';m.style.display='flex';b.style.opacity=1;clearTimeout(lockT);lockT=setTimeout(()=>{m.style.display='none';b.style.opacity=.35},2200)}
+const lockHow=()=>isTV?'Pulsa OK 3 veces para desbloquear':window.NX_PC?'Haz clic en el candado para desbloquear':'Toca el candado o mantén presionada la pantalla';
+let lockT;function flashLock(){const m=$('#lockmsg'),b=$('#p-unlock');$('#lockt').textContent=lockHow();m.style.display='flex';b.style.opacity=1;clearTimeout(lockT);lockT=setTimeout(()=>{m.style.display='none';b.style.opacity=.35},2200)}
 $('#p-lock').onclick=e=>{e.stopPropagation();setLock(true)};
 $('#lockui').addEventListener('click',e=>{e.stopPropagation();flashLock()});
+/* tocar / hacer clic en el candado desbloquea (teléfono, PC y también con el puntero en TV) */
+$('#p-unlock').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#p-unlock').addEventListener('click',e=>{e.stopPropagation();e.preventDefault();if(!P.locked)return;clearTimeout(holdT);setLock(false);toast('Pantalla desbloqueada')});
 /* desbloquear: mantener presionada CUALQUIER parte de la pantalla (antes solo el candado pequeño de la esquina) */
 let holdT,holdXY=null;const lu=$('#lockui');
 const holdEnd=()=>{clearTimeout(holdT);holdXY=null;$('#lockmsg').classList.remove('hold')};

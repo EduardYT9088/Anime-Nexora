@@ -10,17 +10,19 @@ function sig(url,headers,secs=330,from=0){return new Promise((res)=>{const hs=Ob
     for(let i=0;i<n;i++){const f=buf.subarray(i*PX,(i+1)*PX);let s=0;for(const v of f)s+=v;const m=s/PX;let vr=0;for(const v of f)vr+=(v-m)*(v-m);const sd=Math.sqrt(vr/PX);
       const bits=new Uint8Array(PX);for(let k=0;k<PX;k++)bits[k]=f[k]>m?1:0;out.push({bits,m,sd})}
     res({frames:out,err:err.slice(0,200)})})})}
-const flat=f=>f.sd<10;
-function same(a,b){if(flat(a)||flat(b))return flat(a)&&flat(b)&&Math.abs(a.m-b.m)<12?0:2;let d=0;for(let k=0;k<PX;k++)d+=a.bits[k]^b.bits[k];return d<=PX*0.16?1:2}
-/* tramo común más largo (en cualquier desfase): devuelve inicio/fin en A y en B, en segundos */
-function common(A,B,minS=40,maxS=160){let best=null;
-  for(let off=-(B.length-1);off<A.length;off++){/* i en A, j=i-off en B */
-    let run=0,good=0,start=-1,gap=0;
-    const i0=Math.max(0,off),i1=Math.min(A.length,B.length+off);
-    for(let i=i0;i<=i1;i++){const r=i<i1?same(A[i],B[i-off]):2;
-      if(r<2){if(run===0)start=i;run++;if(r===1)good++;gap=0}
-      else{if(run&&gap<1&&i<i1){gap++;run++;continue}
-        if(run){const len=(run-gap)/FPS;if(good>=minS*FPS*0.6&&len>=minS&&len<=maxS&&(!best||good>best.good))best={good,a0:start/FPS,a1:(start+run-gap)/FPS,b0:(start-off)/FPS,b1:(start-off+run-gap)/FPS}}
-        run=0;good=0;gap=0}}}
+const flat=f=>f.sd<4;
+function eq(a,b){if(flat(a)||flat(b))return flat(a)&&flat(b)&&Math.abs(a.m-b.m)<10?0:2;let d=0;for(let k=0;k<PX;k++)d+=a.bits[k]^b.bits[k];return d<=PX*0.2?1:2}
+/* coincide si la imagen de A se parece a la de B en ese instante o medio segundo antes/después (las dos copias no se muestrean en el mismo instante exacto) */
+function same(A,B,i,j){let r=eq(A[i],B[j]);if(r===1)return 1;for(const k of [j-1,j+1])if(k>=0&&k<B.length&&eq(A[i],B[k])===1)return 1;return r}
+/* tramo común más largo (en cualquier desfase); tolera hasta 3 s seguidos distintos (letreros de créditos, cortes rápidos) */
+function common(A,B,minS=40,maxS=165){let best=null;const GAP=6;
+  for(let off=-(B.length-1);off<A.length;off++){const i0=Math.max(0,off),i1=Math.min(A.length,B.length+off);
+    let start=-1,last=-1,good=0,miss=0;
+    const close=()=>{if(start>=0){const len=(last-start+1)/FPS;const span=last-start+1;if(len>=minS&&len<=maxS&&good>=span*0.55&&(!best||good>best.good))best={good,a0:start/FPS,a1:(last+1)/FPS,b0:(start-off)/FPS,b1:(last+1-off)/FPS}}start=-1;good=0;miss=0};
+    for(let i=i0;i<i1;i++){const r=same(A,B,i,i-off);
+      if(r===1){if(start<0)start=i;last=i;good++;miss=0}
+      else if(r===0){if(start>=0){miss=0}}
+      else if(start>=0){if(++miss>GAP)close()}}
+    close()}
   return best}
 module.exports={sig,common,FPS};

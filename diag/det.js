@@ -15,10 +15,10 @@ function eq(a,b){if(flat(a)||flat(b))return flat(a)&&flat(b)&&Math.abs(a.m-b.m)<
 /* coincide si la imagen de A se parece a la de B en ese instante o medio segundo antes/después (las dos copias no se muestrean en el mismo instante exacto) */
 function same(A,B,i,j){let r=eq(A[i],B[j]);if(r===1)return 1;for(const k of [j-1,j+1])if(k>=0&&k<B.length&&eq(A[i],B[k])===1)return 1;return r}
 /* tramo común más largo (en cualquier desfase); tolera hasta 3 s seguidos distintos (letreros de créditos, cortes rápidos) */
-function common(A,B,minS=40,maxS=165){let best=null;const GAP=6;
+function common(A,B,minS=40,maxS=165,dbg){let best=null;const GAP=6;
   for(let off=-(B.length-1);off<A.length;off++){const i0=Math.max(0,off),i1=Math.min(A.length,B.length+off);
     let start=-1,last=-1,good=0,miss=0;
-    const close=()=>{if(start>=0){const len=(last-start+1)/FPS;const span=last-start+1;if(len>=minS&&len<=maxS&&good>=span*0.55&&(!best||good>best.good))best={good,a0:start/FPS,a1:(last+1)/FPS,b0:(start-off)/FPS,b1:(last+1-off)/FPS}}start=-1;good=0;miss=0};
+    const close=()=>{if(start>=0){const len=(last-start+1)/FPS;const span=last-start+1;if(dbg&&len>=20)dbg.push({len,good,span,a0:start/FPS,b0:(start-off)/FPS});if(len>=minS&&len<=maxS&&good>=span*0.55&&(!best||good>best.good))best={good,a0:start/FPS,a1:(last+1)/FPS,b0:(start-off)/FPS,b1:(last+1-off)/FPS}}start=-1;good=0;miss=0};
     for(let i=i0;i<i1;i++){const r=same(A,B,i,i-off);
       if(r===1){if(start<0)start=i;last=i;good++;miss=0}
       else if(r===0){if(start>=0){miss=0}}

@@ -2018,7 +2018,7 @@ const AVP={
       n.forEach(x=>{const src=isO(x)&&isO(x.media)?x.media:isO(x)&&isO(x.anime)?x.anime:isO(x)&&isO(x.destination)?x.destination:x;const it=avItem(src);if(!it||it.url===url)return;it.rel=isO(x)?(avName(x.relation)||avName(x.type)||x.kind||''):'';
         it.relType=isO(x)&&typeof x.type==='number'?x.type:null;it.start=src.startDate||null;(isRel?rel:rec).push(it)})});
     const fmtDate=v=>{if(!v)return null;const d=new Date(v);return isNaN(d)?String(v):d.toLocaleDateString('es',{day:'numeric',month:'long',year:'numeric'})};
-    return{id:m.id??null,esTitle:akaEs(m.aka),title:m.title,description:m.description||m.synopsis,image:abs(m.poster||m.image||m.cover||(m.id?`https://cdn.animeav1.com/covers/${m.id}.jpg`:null),AV),
+    return{id:m.id??null,malId:+m.malId||null,esTitle:akaEs(m.aka),title:m.title,description:m.description||m.synopsis,image:abs(m.poster||m.image||m.cover||(m.id?`https://cdn.animeav1.com/covers/${m.id}.jpg`:null),AV),
       backdrop:abs(m.backdrop||m.banner||m.thumbnail||(m.id?`https://cdn.animeav1.com/backdrops/${m.id}.jpg`:null),AV),
       type:avName(m.category)||m.type,year:m.year?String(m.year):(m.startDate?String(m.startDate).slice(0,4):null),status:avName(m.status),
       score:Number(m.score)||null,votes:Number(m.votes||m.scoreVotes||m.voters||m.views)||null,
@@ -3791,24 +3791,40 @@ let dragging=false;
 V.addEventListener('timeupdate',()=>{if(!dragging)setSeek(V.currentTime,V.duration);saveProg(false);checkEnding()});
 /* Opening y ending exactos de cada episodio (AniSkip, base de datos comunitaria y gratuita).
    Sin datos: "Siguiente episodio" sale a 90 s del final. */
-let malCache=store.get('nx_mal',{});
-async function malIdFor(url,title){
-  if(malCache[url]!==undefined)return malCache[url];
-  try{const j=await postJSON(AL,{query:'query($s:String){Media(search:$s,type:ANIME){idMal}}',variables:{s:title}});
-    const id=(j&&j.data&&j.data.Media&&j.data.Media.idMal)||null;malCache[url]=id;store.set('nx_mal',malCache);return id}catch(e){return null}}
+/* MyAnimeList exacto: la fuente principal lo trae en su ficha. Sin él (otra fuente o descargas viejas) se busca en AniList
+   comparando nombre, año y número de episodios, para no confundir temporadas, OVAs o películas */
+let malCache=store.get('nx_mal2',{});
+const nTit=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+async function malIdFor(A){const d=A.data||{};if(+d.malId)return +d.malId;const url=A.url,title=d.title||'';if(!title)return null;
+  const c=malCache[url];if(c&&(c.id||Date.now()-c.t<3*864e5))return c.id||null;
+  try{const j=await postJSON(AL,{query:'query($s:String){Page(perPage:8){media(search:$s,type:ANIME){idMal format episodes startDate{year} title{romaji english native} synonyms}}}',variables:{s:title}});
+    const L=((j&&j.data&&j.data.Page&&j.data.Page.media)||[]).filter(m=>m.idMal);const nt=nTit(title),yr=+String(d.year||d.start||'').slice(0,4)||0,ne=(D.url===url&&D.eps&&D.eps.length)||0;
+    let best=null,bs=-1;L.forEach((m,i)=>{const names=[m.title.romaji,m.title.english,m.title.native,...(m.synonyms||[])].map(nTit);let sc=-i*.1;
+      if(names.includes(nt))sc+=4;if(yr&&m.startDate&&m.startDate.year===yr)sc+=2;if(ne&&m.episodes===ne)sc+=2;const mov=/pel|movie/i.test(d.type||'');if(mov===(m.format==='MOVIE'))sc+=1;if(sc>bs){bs=sc;best=m}});
+    const id=best&&bs>=3.5?best.idMal:null;malCache[url]={id,t:Date.now()};store.set('nx_mal2',malCache);return id}catch(e){return null}}
+/* Intro y ending de AniSkip (base comunitaria y gratuita). Hay varios envíos por episodio, hechos sobre copias de distinta duración:
+   se usa el que mide casi lo mismo que el video que se está viendo; si ninguno coincide no se muestra el botón (mejor nada que un salto equivocado) */
+const SK_TOL=12;
 async function loadSkips(tk){
-  P.skips=null;$('#skipop').classList.remove('on');
-  const A=curA();const title=(A.data&&A.data.title)||'';if(!title||!P.ep)return;
-  const id=await malIdFor(A.url,title);if(!id||tk!==P.tk)return;
-  try{const{data}=await get(`https://api.aniskip.com/v2/skip-times/${id}/${P.ep.number}?types[]=op&types[]=ed&types[]=mixed-op&types[]=mixed-ed&episodeLength=0`,{Accept:'application/json'});
-    const j=JSON.parse(data);if(tk!==P.tk||!j||!j.found||!Array.isArray(j.results))return;const sk={};
-    j.results.forEach(r=>{const k=String(r.skipType||'').replace('mixed-','');if((k==='op'||k==='ed')&&!sk[k]&&r.interval)sk[k]={a:+r.interval.startTime,b:+r.interval.endTime,len:+r.episodeLength||0}});
-    P.skips=sk}catch(e){}}
+  P.skips=null;P.skipList=null;P.skipFor=0;$('#skipop').classList.remove('on');
+  const A=curA();if(!P.ep||!A)return;const n=Number(P.ep.number);if(!(n>=0))return;
+  const id=await malIdFor(A);if(!id||tk!==P.tk)return;
+  for(let t=0;t<2;t++){try{const{data}=await get(`https://api.aniskip.com/v2/skip-times/${id}/${n}?types[]=op&types[]=ed&types[]=mixed-op&types[]=mixed-ed&episodeLength=0`,{Accept:'application/json'});
+    const j=JSON.parse(data);if(tk!==P.tk)return;const L={op:[],ed:[]};
+    if(j&&j.found&&Array.isArray(j.results))j.results.forEach(r=>{const ty=String(r.skipType||''),k=ty.replace('mixed-',''),iv=r.interval||{};const a=+iv.startTime,b=+iv.endTime,len=+r.episodeLength||0;
+      if((k!=='op'&&k!=='ed')||!(b>a)||!(a>=0))return;const dur=b-a;if(dur<15||dur>200)return;if(len&&(b>len+2||(k==='op'&&a>len*.6)||(k==='ed'&&a<len*.4)))return;
+      L[k].push({a,b,len,mixed:ty.startsWith('mixed')})});
+    P.skipList=L;pickSkips();return}catch(e){if(tk!==P.tk)return;await new Promise(r=>setTimeout(r,4000))}}}
+function pickSkips(){const L=P.skipList,d=V.duration;if(!L||!(d>60)||!isFinite(d)||P.skipFor===Math.round(d))return;P.skipFor=Math.round(d);
+  const best=arr=>{let b=null,bd=1e9;arr.forEach(r=>{const dd=r.len?Math.abs(r.len-d):SK_TOL;if(dd<bd||(dd===bd&&b&&b.mixed&&!r.mixed)){bd=dd;b=r}});return b&&bd<=SK_TOL?b:null};
+  const op=best(L.op),ed=best(L.ed.filter(r=>!r.mixed));const sk={};
+  if(op&&op.b<=d-30)sk.op=op;if(ed&&(!op||ed.a>op.b))sk.ed=ed;P.skips=sk}
 /* el ending se mide desde el final (las copias del video pueden durar unos segundos más o menos) */
 function edStart(d){const e=P.skips&&P.skips.ed;if(!e)return null;const fromEnd=e.len?e.len-e.a:null;const st=fromEnd!=null&&fromEnd>0?d-fromEnd:e.a;return st>60&&st<d-5?st:null}
 function checkEnding(){
   if(V.duration&&V.duration-V.currentTime<120&&!P.nextPre){const nx=epAt(1);if(nx){P.nextPre=1;const k=P.lang==='dub'&&!(DUB[nx.url]&&DUB[nx.url].d)?'sub':P.lang;if(k===P.lang)preResolve(nx,P.lang)}}
   const d=V.duration,t=V.currentTime;if(!isFinite(d)||P.mode!=='video')return;
+  if(P.skipList&&P.skipFor!==Math.round(d))pickSkips();
   /* Saltar intro */
   const op=P.skips&&P.skips.op;const sk=$('#skipop'),was=sk.classList.contains('on'),now=!!(op&&t>=op.a&&t<op.b-2&&!P.locked);
   if(now!==was){sk.classList.toggle('on',now);if(KBD){if(now)sk.focus({preventScroll:true});else if(document.activeElement===sk)sk.blur()}}
@@ -4385,7 +4401,7 @@ function dlEnqueue(eps,lang,opt){opt=opt||{};if(!HAS_DL){dlNeedApp();return 0}
   for(const ep of eps){if(!ep||!ep.url)continue;const id=dlId(ep.url,lang);
     if(dlDone(ep.url,lang)||dlBusy(ep.url,lang)){had++;continue}
     DLQ=DLQ.filter(x=>x.id!==id);
-    DLQ.push({id,epUrl:ep.url,ep:ep.number,lang,anime:D.url,title:show,orig:d.title||show,image:d.image||'',status:'prep',added:Date.now(),it:!!opt.inter});n++}
+    DLQ.push({id,epUrl:ep.url,ep:ep.number,lang,anime:D.url,title:show,orig:d.title||show,image:d.image||'',status:'prep',added:Date.now(),it:!!opt.inter,mal:d.malId||null});n++}
   saveDLQ();paintDlBadge();if(stack.includes('dlv'))renderDl();
   toast(n===1?'Descargando · lo verás en Descargas':n?`${n} episodios agregados a Descargas`:had?'Ya está en Descargas':'Nada para descargar');
   dlPump();dlLoop();return n}
@@ -4421,11 +4437,11 @@ function dlFocusBack(){if(KBD)setTimeout(()=>{const a=document.activeElement;if(
 function dlRetry(id){const q=DLQ.find(x=>x.id===id);
   if(q){q.status='prep';q.err='';saveDLQ();renderDl();dlPump();return}
   const it=DLS.find(x=>x.id===id);if(!it)return;
-  DLQ.push({id,epUrl:it.epUrl,ep:it.ep,lang:it.lang,anime:it.anime,title:it.title,orig:it.orig||it.title,image:it.image,status:'prep',added:it.added||Date.now(),it:true});
+  DLQ.push({id,epUrl:it.epUrl,ep:it.ep,lang:it.lang,anime:it.anime,title:it.title,orig:it.orig||it.title,image:it.image,status:'prep',added:it.added||Date.now(),it:true,mal:it.mal||null});
   DLS=DLS.filter(x=>x.id!==id);saveDLQ();renderDl();paintDlBadge();dlPump()}
 function playDownload(it){
   const same=DLS.filter(x=>x.status==='done'&&x.anime===it.anime&&x.lang===it.lang).sort((a,b)=>(+a.ep||0)-(+b.ep||0));
-  P.off={url:it.anime,data:{title:it.orig||it.title,image:it.image}};P.noLocal='';
+  P.off={url:it.anime,data:{title:it.orig||it.title,image:it.image,malId:it.mal||null}};P.noLocal='';
   P.list=same.map(x=>({number:x.ep,url:x.epUrl,dl:x.id}));P.ep=P.list.find(x=>x.dl===it.id)||{number:it.ep,url:it.epUrl,dl:it.id};P.lang=it.lang;
   const h=hist[it.anime];P.resume=(h&&String(h.epNum)===String(it.ep)&&h.d&&h.t<h.d-20)?h.t:0;
   openPlayer({title:it.orig||it.title,image:it.image})}

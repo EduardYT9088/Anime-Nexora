@@ -372,7 +372,8 @@ function createWindow() {
     cb({});
   });
   /* videos que solo se ven con el Referer de su página (MP4Upload) */
-  ses.webRequest.onBeforeSendHeaders({ urls: ['*://*.mp4upload.com/*'] }, (d, cb) => {
+  ses.webRequest.onBeforeSendHeaders({ urls: ['*://*.mp4upload.com/*', '*://*.vidcache.net/*', '*://vidcache.net/*'] }, (d, cb) => {
+    try { if (/vidcache\.net$/.test(new URL(d.url).hostname)) return cb({ requestHeaders: { ...d.requestHeaders, Referer: 'https://www.yourupload.com/' } }); } catch (e) { }
     try { if (/\/d\//.test(new URL(d.url).pathname)) return cb({ requestHeaders: { ...d.requestHeaders, Referer: 'https://www.mp4upload.com/' } }); } catch (e) { }
     cb({});
   });

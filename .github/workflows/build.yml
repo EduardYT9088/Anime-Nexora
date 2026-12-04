@@ -808,6 +808,11 @@ jobs:
                           /* videos que solo se ven con el Referer de su página (MP4Upload): la app los pide con ese Referer */
                           if (req != null && req.getUrl() != null && !req.isForMainFrame() && "GET".equalsIgnoreCase(req.getMethod())) {
                               String rh0 = req.getUrl().getHost(), rp0 = String.valueOf(req.getUrl().getPath());
+                              /* YourUpload: su servidor de video (vidcache.net) solo entrega el archivo si se dice que vienes de yourupload.com */
+                              if (rh0 != null && rh0.toLowerCase().endsWith("vidcache.net")) {
+                                  android.webkit.WebResourceResponse wr = fetchWithRef(req, "https://www.yourupload.com/");
+                                  if (wr != null) return wr;
+                              }
                               if (rh0 != null && rh0.toLowerCase().endsWith("mp4upload.com") && rp0.contains("/d/")) {
                                   android.webkit.WebResourceResponse wr = fetchWithRef(req, "https://www.mp4upload.com/");
                                   if (wr != null) return wr;

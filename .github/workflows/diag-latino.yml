@@ -2,6 +2,7 @@ name: Diagnostico Latino
 on:
   push:
     branches: [diag-latino]
+  workflow_dispatch:
 jobs:
   d:
     runs-on: ubuntu-latest

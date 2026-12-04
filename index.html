@@ -3831,18 +3831,25 @@ async function loadSkips(tk){
   P.skips=null;P.skipList=null;P.skipFor=0;$('#skipop').classList.remove('on');
   const A=curA();if(!P.ep||!A)return;const n=Number(P.ep.number);if(!(n>=0))return;
   const id=await malIdFor(A);if(!id||tk!==P.tk)return;
-  for(let t=0;t<2;t++){try{const{data}=await get(`https://api.aniskip.com/v2/skip-times/${id}/${n}?types[]=op&types[]=ed&types[]=mixed-op&types[]=mixed-ed&episodeLength=0`,{Accept:'application/json'});
+  for(let t=0;t<2;t++){try{let data='{}';try{({data}=await get(`https://api.aniskip.com/v2/skip-times/${id}/${n}?types[]=op&types[]=ed&types[]=mixed-op&types[]=mixed-ed&episodeLength=0`,{Accept:'application/json'}))}catch(e){if(!/404/.test(e.message))throw e}
     const j=JSON.parse(data);if(tk!==P.tk)return;const L={op:[],ed:[]};
     if(j&&j.found&&Array.isArray(j.results))j.results.forEach(r=>{const ty=String(r.skipType||''),k=ty.replace('mixed-',''),iv=r.interval||{};const a=+iv.startTime,b=+iv.endTime,len=+r.episodeLength||0;
       if((k!=='op'&&k!=='ed')||!(b>a)||!(a>=0))return;const dur=b-a;if(dur<15||dur>200)return;if(len&&(b>len+2||(k==='op'&&a>len*.6)||(k==='ed'&&a<len*.4)))return;
       L[k].push({a,b,len,mixed:ty.startsWith('mixed')})});
+    /* sin intro en AniSkip: la que medimos nosotros comparando episodios (mismo tramo de video repetido) */
+    if(!L.op.length){const x=await ownIntro(id,n);if(tk!==P.tk)return;if(x)L.op.push(x)}
     P.skipList=L;pickSkips();return}catch(e){if(tk!==P.tk)return;await new Promise(r=>setTimeout(r,4000))}}}
+const OWN_URL='https://raw.githubusercontent.com/EduardYT9088/Anime-Nexora/datos-intros/i/',OWNI=new Map();
+async function ownIntro(id,n){let f=OWNI.get(id);if(!f){f=get(OWN_URL+id+'.json',{Accept:'application/json'}).then(r=>JSON.parse(r.data)).catch(()=>null);OWNI.set(id,f)}
+  const j=await f;const e=j&&j.e&&j.e[String(n)];return e&&+e.b>+e.a?{a:+e.a,b:+e.b,len:+e.len||0,mixed:false,own:1}:null}
 function pickSkips(){const L=P.skipList,d=V.duration;if(!L||!(d>60)||!isFinite(d)||P.skipFor===Math.round(d))return;P.skipFor=Math.round(d);
   /* se prefiere el envío que mide casi igual que el video; si ninguno coincide se usa el más parecido (las copias suelen diferir al final, no en la intro) */
   const best=arr=>{let b=null,bd=1e9;arr.forEach(r=>{const dd=r.len?Math.abs(r.len-d):SK_TOL;if(dd<bd||(dd===bd&&b&&b.mixed&&!r.mixed)){bd=dd;b=r}});return b&&bd<=Math.max(90,d*.2)?b:null};
   let op=best(L.op);const ed=best(L.ed.filter(r=>!r.mixed));const sk={};
   /* copia más corta (p. ej. Latino de One Piece: 13 s menos, recortados dentro de la intro): el salto termina antes, así nunca se come parte del episodio */
-  if(op&&op.len&&d<op.len-3){const cut=op.len-d;op={...op,b:op.b-cut};if(op.b-op.a<20)op=null}
+  if(op&&op.len&&d<op.len-3){const cut=op.len-d;op={...op,b:op.b-cut-2};if(op.b-op.a<20)op=null}
+  /* intro que empieza en los primeros segundos (One Piece: fundido desde negro en 0–2 s): el botón sale desde el segundo 0 */
+  if(op&&op.a<=5)op={...op,a:0};
   if(op&&op.b<=d-30)sk.op=op;if(ed&&(!op||ed.a>op.b))sk.ed=ed;P.skips=sk}
 /* el ending se mide desde el final (las copias del video pueden durar unos segundos más o menos) */
 function edStart(d){const e=P.skips&&P.skips.ed;if(!e)return null;const fromEnd=e.len?e.len-e.a:null;const st=fromEnd!=null&&fromEnd>0?d-fromEnd:e.a;return st>60&&st<d-5?st:null}

@@ -372,7 +372,9 @@ function createWindow() {
     cb({});
   });
   /* videos que solo se ven con el Referer de su página (MP4Upload) */
-  ses.webRequest.onBeforeSendHeaders({ urls: ['*://*.mp4upload.com/*', '*://*.vidcache.net/*', '*://vidcache.net/*'] }, (d, cb) => {
+  ses.webRequest.onBeforeSendHeaders({ urls: ['*://*.mp4upload.com/*', '*://*.vidcache.net/*', '*://vidcache.net/*', '*://*.uqload.vc/*', '*://*.uqload.cx/*', '*://*.uqload.com/*', '*://*.uqload.io/*', '*://*.uqload.co/*'] }, (d, cb) => {
+    /* Uqload: desde la app entrega un aviso falso de 30 s; con su Referer y sin Origin entrega el episodio */
+    try { if (/uqload\./.test(new URL(d.url).hostname) && d.resourceType !== 'mainFrame' && d.resourceType !== 'subFrame') { const h = { ...d.requestHeaders, Referer: 'https://uqload.vc/' }; delete h.Origin; delete h.origin; return cb({ requestHeaders: h }) } } catch (e) { }
     try { if (/vidcache\.net$/.test(new URL(d.url).hostname)) return cb({ requestHeaders: { ...d.requestHeaders, Referer: 'https://www.yourupload.com/' } }); } catch (e) { }
     try { if (/\/d\//.test(new URL(d.url).pathname)) return cb({ requestHeaders: { ...d.requestHeaders, Referer: 'https://www.mp4upload.com/' } }); } catch (e) { }
     cb({});

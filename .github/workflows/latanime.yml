@@ -1,11 +1,12 @@
 # Lista de animes en Latino de Latanime (latanime.org) para que la app encuentre el Latino aunque el nombre no coincida
-# (p. ej. «Shuumatsu no Walküre II» = shuumatsu-no-valkyrie-s2-latino). Se actualiza una vez al día en la rama "datos-latanime".
+# (p. ej. «Shuumatsu no Walküre II» = shuumatsu-no-valkyrie-s2-latino). Se actualiza cada 6 horas (desde las 12 AM de Colombia) en la rama "datos-latanime".
+# Los episodios nuevos NO dependen de esta lista: la app los lee directo de la página del anime cada vez que lo abres.
 name: Lista de Latanime
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: '41 9 * * *'
+    - cron: '0 5,11,17,23 * * *'   # 12 AM, 6 AM, 12 PM y 6 PM hora de Colombia
 
 permissions:
   contents: write

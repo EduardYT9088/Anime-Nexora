@@ -8,12 +8,12 @@ http.createServer((q,s)=>{const p0=decodeURIComponent(q.url.split('?')[0]);const
  await p.addInitScript(()=>{const NHm={request:o=>window.nxNative(o)};window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',registerPlugin:n=>n==='CapacitorHttp'?NHm:null,isPluginAvailable:n=>n==='CapacitorHttp',Plugins:{CapacitorHttp:NHm}}});
  await p.goto('http://localhost:8126/');await p.waitForTimeout(5000);
  const out=await p.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const res=[];while(stack.length){try{UPD.must=false}catch(e){}closeTop()}
-   for(const [qq,eps] of [['one piece',[801,850,1000]],['black clover',[10]]]){
-   const q=await SRC.search(qq);const a=(q||[]).find(x=>x.title.toLowerCase()===qq)||(q||[])[0];await openDetail(a.url);for(let i=0;i<60&&!(D.eps&&D.eps.length>5);i++)await W(500);await W(4000);
-   for(const n of eps){const ep=D.eps.find(e=>+e.number===n);if(!ep){res.push('sin ep '+n);continue}let played=0;const t0=performance.now();const onp=()=>{if(!played)played=Math.round(performance.now()-t0)};V.addEventListener('playing',onp);
-     startPlay(ep,'dub');for(let i=0;i<120&&!played;i++)await W(500);await W(3000);
-     res.push(`${a.title} EP ${n} Latino: arranca ${played||'NUNCA'} ms · usando ${(P.servers[P.lang]||[])[P.idx]?.server} · idioma ${P.lang} · servidores: ${(P.servers.dub||[]).map(x=>x.server).join(', ')}`);
-     V.removeEventListener('playing',onp);closeTop();await W(1500)}
-   while(stack.length)closeTop()}
+   const q=await SRC.search('one piece');const a=(q||[]).find(x=>x.title.toLowerCase()==='one piece')||(q||[])[0];await openDetail(a.url);for(let i=0;i<60&&!(D.eps&&D.eps.length>5);i++)await W(500);await W(4000);
+   res.push('D.eps '+D.eps.length+' frBase '+D.frBase);
+   try{const f=await njFind(D.data,D.eps.length,D.url,D.frBase);res.push('njFind: '+(f?('lt='+!!f.lt+' p='+f.p+' eps='+f.eps.length+' e1000='+f.eps[999]+' e801='+f.eps[800]):'null')+' NJLAST '+NJLAST)}catch(e){res.push('njFind ERR '+e.message)}
+   for(const n of [1000,801]){const ep=D.eps.find(e=>+e.number===n);
+     try{const t0=performance.now();const d=await njDub(ep,true);await W(8000);res.push(`njDub ${n}: ${d.length} servidores (${Math.round(performance.now()-t0)} ms): ${d.map(x=>x.server).join(', ')}`)}catch(e){res.push(`njDub ${n} ERR ${e.message}`)}
+     try{const lt=await ltDub(ep);res.push(`ltDub ${n}: ${lt.length}`)}catch(e){res.push('ltDub ERR '+e.message)}}
+   const k=Object.keys(NJC);res.push('NJC '+JSON.stringify(k.map(x=>[x,!!NJC[x].lt,(NJC[x].eps||[]).length])));
    return res});
  log.push(...out);fs.writeFileSync('pages/app.txt',log.join('\n'));console.log(log.join('\n'));await b.close();process.exit(0)})();

@@ -3476,6 +3476,12 @@ function resetMedia(){navBlock(false);if($('#vcur'))vcur(false);clearTimeout(P.f
 }
 /* ZOPlayer: su servidor no deja que la app lea el video directamente (CORS); en el teléfono se pide por el canal nativo de la app */
 const NXL=/gupload\.site\/data\/e\/hls\//i;
+/* ¿este aparato decodifica AV1 / HEVC con su chip (fluido) o por software (se traba en TV y teléfonos sencillos)? */
+const HW={av1:null,hevc:null};
+(async()=>{try{const mc=navigator.mediaCapabilities;if(!mc||!mc.decodingInfo)return;
+  const q=c=>mc.decodingInfo({type:'media-source',video:{contentType:`video/mp4; codecs="${c}"`,width:1920,height:1080,bitrate:3e6,framerate:24}}).then(r=>!!(r.supported&&r.smooth&&r.powerEfficient)).catch(()=>false);
+  HW.av1=await q('av01.0.08M.08');HW.hevc=await q('hvc1.1.6.L120.90')}catch(e){}})();
+const heavyCodec=l=>{const c=String((l&&(l.videoCodec||l.codecSet))||'');return(/^av01/i.test(c)&&HW.av1!==true)||(/^(hvc1|hev1)/i.test(c)&&HW.hevc!==true)};
 function b64ab(b){const s=atob(b),n=s.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=s.charCodeAt(i);return u.buffer}
 let NxLoader=null;
 function nxLoader(){if(NxLoader||!window.Hls)return NxLoader;const Base=Hls.DefaultConfig.loader;
@@ -3536,7 +3542,10 @@ async function attach(url,type,tk){
     const h=new Hls({maxBufferLength:90,maxMaxBufferLength:150,maxBufferSize:120*1000*1000,backBufferLength:90,maxBufferHole:1,startFragPrefetch:true,enableWorker:true,fragLoadingMaxRetry:6,manifestLoadingMaxRetry:3,abrEwmaDefaultEstimate:bw0,testBandwidth:true,...(NXL.test(url)&&nxLoader()?{loader:nxLoader()}:{}),...(pfLoader()?{fLoader:pfLoader()}:{}),
       /* TV: menos memoria para que no se trabe */...(isTV?{maxBufferSize:60*1000*1000,backBufferLength:30}:{})});PF.clear();P.hls=h;h.loadSource(url);h.attachMedia(V);
     let bwT=0;h.on(Hls.Events.FRAG_LOADED,()=>{const now=Date.now();if(now-bwT<8000)return;bwT=now;const b=h.bandwidthEstimate;if(b>0&&isFinite(b))store.set('nx_bw',Math.round(b))});
-    h.on(Hls.Events.MANIFEST_PARSED,()=>{applyQ(h);V.playbackRate=P.speed;V.play().catch(()=>{});
+    h.on(Hls.Events.MANIFEST_PARSED,()=>{
+      /* si el video viene también en H.264, se quitan las calidades AV1/HEVC que este aparato no decodifica con su chip */
+      try{if(h.levels.some(heavyCodec)&&!h.levels.every(heavyCodec)&&h.removeLevel)for(let i=h.levels.length-1;i>=0;i--)if(heavyCodec(h.levels[i]))h.removeLevel(i)}catch(e){}
+      applyQ(h);V.playbackRate=P.speed;V.play().catch(()=>{});
       /* si a los 6 s todavía no arranca en automático, baja a la calidad más ligera para empezar ya (luego vuelve a subir sola) */
       const want=P.qPick!=null?P.qPick:cfg.quality;
       if((want==='auto'||want==='low')&&h.levels&&h.levels.length>1)setTimeout(()=>{if(tk!==P.tk||P.hls!==h||V.currentTime>0.2||V.readyState>=3)return;

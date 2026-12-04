@@ -2266,12 +2266,14 @@ async function njServers(epUrl){let list=null,base='';
         dub.push({server:(li.querySelector('span')?.textContent||'').trim()||hostOf(m[1]),url:m[1]})})}catch(e){}}
   return dub}
 async function njDub(ep,more){if(!D.data||!D.eps.length)return[];const eps=D.eps;
-  /* al ver un episodio también se piden los servidores de Latanime a la vez (no se espera de más: máx. 12 s) */
-  const extra=more?Promise.race([ltDub(ep).catch(()=>[]),sleep(12000).then(()=>[])]):null;
-  let f=null;try{f=await njFind(D.data,eps.length,D.url,D.frBase)}catch(e){if(!extra||/cancel/i.test(e.message||''))throw e}
-  let main=[];if(f){const i=eps.findIndex(e=>e.url===ep.url);const n=+ep.number;const u=(f.eps[n-1])||(i>=0?f.eps[i]:null);
-    if(u){try{main=/latanime\./i.test(u)?await ltServers(u):await njServers(u)}catch(e){if(!extra)throw e}}}
-  if(!extra||(f&&f.lt))return main;const ex=await extra;const have=new Set(main.map(x=>x.url));return main.concat(ex.filter(x=>!have.has(x.url)))}
+  /* 1.ª fuente de Latino: Latanime (rápida, sin Cloudflare). 2.ª: AnimeOnline.ninja */
+  const ao=async()=>{const f=await njFind(D.data,eps.length,D.url,D.frBase);if(!f)return[];const i=eps.findIndex(e=>e.url===ep.url);const n=+ep.number;const u=(f.eps[n-1])||(i>=0?f.eps[i]:null);
+    return u?(/latanime\./i.test(u)?ltServers(u):njServers(u)):[]};
+  const lt=await ltDub(ep).catch(()=>[]);
+  if(!more)return lt.length?lt:ao();
+  /* al ver el episodio se juntan las dos: si Latanime ya tiene, se empieza YA y los servidores de AnimeOnline se añaden por detrás a la misma lista */
+  if(lt.length){ao().then(a2=>{const have=new Set(lt.map(x=>x.url));a2.forEach(x=>{if(!have.has(x.url)){have.add(x.url);lt.push(x)}})}).catch(()=>{});return lt}
+  return ao()}
 /* La fuente de Latino también sube episodios SUBTITULADOS: que un episodio exista allá no quiere decir que esté en Latino.
    Por eso cada episodio se comprueba de verdad (por detrás, 2 a la vez, solo los que se ven en pantalla) y solo entonces lleva LAT. */
 const NJV={},njvQ=[];let njvBusy=0;

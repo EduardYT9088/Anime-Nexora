@@ -2234,7 +2234,7 @@ const LTURL='https://raw.githubusercontent.com/EduardYT9088/Anime-Nexora/datos-l
 function ltParse(sl){let b=String(sl).replace(/-latino$/,''),n=1,m;
   if((m=b.match(/-(?:s|temporada-|season-)(\d{1,2})$/))){n=+m[1];b=b.slice(0,m.index)}else if((m=b.match(/-(\d)(?:st|nd|rd|th)-season$/))){n=+m[1];b=b.slice(0,m.index)}else if((m=b.match(/-(ii|iii|iv)$/))){n={ii:2,iii:3,iv:4}[m[1]];b=b.slice(0,m.index)}
   return{sl,k:b.replace(/-/g,''),n}}
-async function ltLoad(){if(LTX)return LTX;const c=store.get('nx_ltx',null);if(c&&c.i&&Date.now()-(+c.got||0)<24*3600e3)return LTX=c.i.map(ltParse);
+async function ltLoad(){if(LTX)return LTX;const c=store.get('nx_ltx',null);if(c&&c.i&&Date.now()-(+c.got||0)<6*3600e3)return LTX=c.i.map(ltParse);
   try{const r=await get(LTURL+'?v='+Math.floor(Date.now()/3600e3),{Accept:'application/json'});const j=JSON.parse(r.data||'{}');if(j.i&&j.i.length>200){store.set('nx_ltx',{i:j.i,got:Date.now()});return LTX=j.i.map(ltParse)}}catch(e){}
   return LTX=c&&c.i?c.i.map(ltParse):[]}
 /* parecido entre dos nombres (pares de letras en común): «walkure» y «valkyrie» se parecen lo bastante */
@@ -2429,8 +2429,12 @@ async function rByse(u){const U=new URL(u);const code=(U.pathname.match(/\/(?:e|
   const ck=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['decrypt']);
   const pt=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u(pb.iv)},ck,b64u(pb.payload))));
   const src=(pt.sources||[]).filter(x=>x&&x.url).sort((a,c)=>(c.height||0)-(a.height||0));if(!src.length)throw new Error('sin video');return src.map(x=>x.url)}
-/* Uqload: fuera de su página da un aviso falso de 30 s (pide pagar Premium), así que se ve en su propio reproductor web */
-async function rUq(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':'https://uqload.vc/'});const v=sniff(h);if(!v||!/^https?:/.test(v))throw new Error(DEADRX.test(h)?'Video borrado del servidor':'sin enlace');return v}
+/* Uqload: ahora da el episodio como lista HLS (hls2/master.m3u8) dentro de su código empaquetado; se ve en el reproductor de la app,
+   sin su anuncio de video ni ventanas. El mp4 suelto de antes era un aviso falso de «Premium», por eso solo vale la lista HLS */
+async function rUq(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':'https://latanime.org/'});if(DEADRX.test(h)||/no longer available|was deleted/i.test(h))throw new Error('Video borrado del servidor');
+  const pk=h.match(/eval\(function\(p,a,c,k,e,d\)[\s\S]*?\.split\('\|'\)[^)]*\)\)/);const t=((pk&&unpack(pk[0]))||'')+'\n'+h;
+  const m=t.match(/sources\s*:\s*\[\s*\{?\s*(?:file\s*:\s*)?["'](https?:\/\/[^"']+\.m3u8[^"']*)["']/i)||t.match(/["'](https?:\/\/[^"']+\/hls2?\/[^"']+\.m3u8[^"']*)["']/i);
+  if(!m)throw new Error('sin enlace');return m[1]}
 /* MP4Upload: el mp4 está en player.src (para verlo hay que mandar su Referer: lo pone la app al reproducir) */
 async function rMp4u(u){const{data:h}=await get(u,{'User-Agent':FF,'Referer':'https://www.mp4upload.com/'});const m=h.match(/src:\s*"(https?:[^"]+\.mp4[^"]*)"/i);if(!m)throw new Error(DEADRX.test(h)?'Video borrado del servidor':'sin enlace');return m[1]}
 /* LuluStream: a veces es MP4Upload por dentro; si no, el enlace está en la página */
@@ -2456,7 +2460,7 @@ function resolverFor(u){const h=hostOf(u);
   if(SWHOST.test(h))return rSw;if(/voe/i.test(h))return rVoe;if(/pixeldrain|pdrain/i.test(h))return rPixel;
   if(/streamtape|strtape|stape|tapecontent|streamta\.pe/i.test(h))return rTape;if(/(^|\.)ok\.ru$|okru/i.test(h))return rOk;if(/mixdrop|mxdrop|mixdroop|m1xdrop/i.test(h))return rMix;
   if(/vidhide|filelions|zilla|dropload|streamvid|vidguard/i.test(h))return rGeneric;
-  if(window.NX_PC&&/mp4upload/i.test(h))return rMp4u;if(window.NX_PC&&/luluvdo|lulustream|lulu\./i.test(h))return rLulu;if(/savefiles/i.test(h))return rXfs;if(/gupload|zoplayer/i.test(h))return rGup;return null}
+  if(window.NX_PC&&/mp4upload/i.test(h))return rMp4u;if(window.NX_PC&&/luluvdo|lulustream|lulu\./i.test(h))return rLulu;if(/savefiles/i.test(h))return rXfs;if(/gupload|zoplayer/i.test(h))return rGup;if(/(^|\.)uqload\./i.test(h))return rUq;return null}
 async function resolveDirect(urls){
   const jobs=urls.map(async u=>{const fn=resolverFor(u);if(!fn)throw 0;const lb=hostOf(u).replace(/^(player|play|embed|cdn)\d*\./,'').split('.')[0];let s;
     try{s=await fn(u)}catch(e){diag(lb+': '+((e&&e.message)||'error'));throw e}

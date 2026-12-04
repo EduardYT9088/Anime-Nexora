@@ -3134,7 +3134,10 @@ function prefLang(url){return(store.get('nx_alang',{})[url])||cfg.lang}
 async function canonAV(url,opts){const b0=cache.get(url)||{};const t=String(b0.title||'').replace(/\s*\((tv|sub|latino)\)\s*$/i,'').replace(/\s+(sub español|latino|castellano)$/i,'').trim();if(t.length<3)return null;
   const rs=await Promise.race([AVP.search(t),sleep(6000).then(()=>[])]);const k=normQ(t);const ex=rs.find(r=>normQ(r.title)===k);if(!ex)return null;
   const n=+(opts.ep||opts.epHint);if(!(n>0))return{url:ex.url};
-  const d=await AVP.info(ex.url);const max=Math.max(0,...(d.episodes||[]).map(e=>+e.number||0));if(n<=max)return{url:ex.url,ep:n};
+  const d=await AVP.info(ex.url);let max=Math.max(0,...(d.episodes||[]).map(e=>+e.number||0));if(n<=max&&n<=max-1)return{url:ex.url,ep:n};
+  /* cuántos episodios tuvo de verdad esa temporada (AniList), por si la fuente principal metió uno de la siguiente */
+  if(d.malId){try{const j=await postJSON(AL,{query:'query($m:Int){Media(idMal:$m,type:ANIME){episodes status}}',variables:{m:+d.malId}});const m=j&&j.data&&j.data.Media;if(m&&m.status==='FINISHED'&&m.episodes>0&&m.episodes<max)max=m.episodes}catch(e){}}
+  if(n<=max)return{url:ex.url,ep:n};
   /* episodio más allá de la temporada: se busca en las siguientes temporadas del mismo nombre */
   const base=baseTitle(ex.title);const seq=rs.filter(r=>r.url!==ex.url&&normQ(r.title).startsWith(normQ(base))).map(r=>({r,i:seasonInfo(r,base)})).filter(o=>o.i&&o.i.s>=2).sort((a,b)=>a.i.s-b.i.s||a.i.p-b.i.p);
   let left=n-max;for(const o of seq){const dd=await AVP.info(o.r.url);const m=Math.max(0,...(dd.episodes||[]).map(e=>+e.number||0));if(left<=m){cache.set(o.r.url,{...o.r,...dd,url:o.r.url});return{url:o.r.url,ep:left}}left-=m}

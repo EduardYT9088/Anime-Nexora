@@ -1,0 +1,18 @@
+/* ¿se pueden reproducir directo? uqload, dood (dsvplay/playmogo), mp4upload, lulu: enlace + prueba del archivo con y sin Referer */
+const fs=require('fs');const UA='Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36';
+const unpack=src=>{const m=src.match(/eval\((function\(p,a,c,k,e,d\)[\s\S]*?\.split\('\|'\)[^)]*\))\)/);if(!m)return'';try{return eval('('+m[1]+')')}catch(e){return''}};
+const get=async(u,h={})=>{const r=await fetch(u,{headers:{'User-Agent':UA,...h},redirect:'follow',signal:AbortSignal.timeout(20000)});return {st:r.status,url:r.url,t:await r.text()}};
+const probe=async(u,ref)=>{try{const r=await fetch(u,{headers:{'User-Agent':UA,Range:'bytes=0-1023',...(ref?{Referer:ref}:{})},redirect:'follow',signal:AbortSignal.timeout(20000)});const b=Buffer.from(await r.arrayBuffer());return `${r.status} ${r.headers.get('content-type')} rango=${r.headers.get('content-range')} len=${r.headers.get('content-length')} inicio=${b.slice(4,12).toString('latin1').replace(/[^\x20-\x7e]/g,'.')}`}catch(e){return 'ERR '+e.message}};
+const T={uq:['https://uqload.cx/embed-se3c7fae0ars.html','https://uqload.cx/embed-ufkom3kp9e6k.html','https://uqload.com/embed-nwaixg8dg7v1.html'],
+ dood:['https://dsvplay.com/e/25raxu8ln3vu','https://doodstream.com/e/dea625iv1hwc','https://doodstream.com/d/s8s6c45lg96b'],
+ mp4u:['https://www.mp4upload.com/embed-9y99pvlpdxml.html','https://www.mp4upload.com/embed-2a5bzlb9mu0w.html'],
+ lulu:['https://luluvid.com/e/bkl7jru51ob1','https://luluvid.com/e/8jyovh73cdsx']};
+(async()=>{const L=[];const out=s=>{L.push(s);console.log(s)};
+ for(const u of T.uq){try{const r=await get(u,{Referer:'https://latanime.org/'});const t=unpack(r.t)||r.t;const m=t.match(/sources\s*:\s*\[\s*["']([^"']+)["']/)||t.match(/file\s*:\s*["'](https?:[^"']+\.(?:mp4|m3u8)[^"']*)["']/);
+   out(`UQ ${u} → ${r.url} ${r.st} enlace=${m?m[1]:'NO'} dur=${(t.match(/duration\s*:\s*["']?(\d+)/)||[])[1]||'?'}`);if(m){out('   sin Referer: '+await probe(m[1]));out('   con Referer: '+await probe(m[1],new URL(r.url).origin+'/'))}}catch(e){out('UQ '+u+' ERR '+e.message)}}
+ for(const u0 of T.dood){try{let u=u0.replace('/d/','/e/');let r=await get(u,{Referer:'https://latanime.org/'});const pm=r.t.match(/\/pass_md5\/[^'"]+/);out(`DOOD ${u} → ${r.url} ${r.st} pass_md5=${pm?pm[0]:'NO'} len=${r.t.length}`);if(!pm){fs.writeFileSync('pages/dood-'+u0.split('/').pop()+'.html',r.t);continue}
+   const o=new URL(r.url).origin;const b=await get(o+pm[0],{Referer:r.url});const tok=pm[0].split('/').pop();const rnd=Math.random().toString(36).slice(2,12);const fin=b.t.trim()+rnd+'?token='+tok+'&expiry='+Date.now();
+   out(`   base=${b.st} ${b.t.slice(0,80)}`);out('   sin Referer: '+await probe(fin));out('   con Referer: '+await probe(fin,o+'/'))}catch(e){out('DOOD '+u0+' ERR '+e.message)}}
+ for(const u of T.mp4u){try{const r=await get(u,{Referer:'https://www.mp4upload.com/'});const m=r.t.match(/src:\s*"(https?:[^"]+\.mp4[^"]*)"/i);out(`MP4U ${u} ${r.st} enlace=${m?m[1].slice(0,80):'NO'}`);if(m){out('   sin Referer: '+await probe(m[1]));out('   con Referer: '+await probe(m[1],'https://www.mp4upload.com/'))}}catch(e){out('MP4U ERR '+e.message)}}
+ for(const u of T.lulu){try{const r=await get(u,{Referer:'https://latanime.org/'});const t=unpack(r.t)||r.t;const m=t.match(/["'](https?:\/\/[^"']+\.m3u8[^"']*)["']/i);out(`LULU ${u} → ${r.url} ${r.st} len=${r.t.length} enlace=${m?m[1].slice(0,90):'NO'}`);if(!m)fs.writeFileSync('pages/lulu-'+u.split('/').pop()+'.html',r.t);else{out('   sin Referer: '+await probe(m[1]));out('   con Referer: '+await probe(m[1],new URL(r.url).origin+'/'))}}catch(e){out('LULU '+u+' ERR '+e.message)}}
+ fs.writeFileSync('pages/app.txt',L.join('\n'))})();

@@ -12,7 +12,8 @@ jobs:
         with: { node-version: 20 }
       - run: |
           mkdir -p pages
-          timeout 300 node diag/vid.js 2>&1 | tee pages/run.txt || true
+          npm i playwright@1.49.1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          timeout 900 node diag/zo.js 2>&1 | tee pages/run.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: diag, path: pages }

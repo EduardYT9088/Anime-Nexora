@@ -2249,12 +2249,14 @@ async function ltFind(d,count){if(!d||!d.title)return null;const key=String(d.ti
   const sn=seasonN(d.title)||1;const base=baseTitle(d.title);
   const names=[...new Set([d.title,d.esTitle,...(d.alt||[]),sn<=1?base:''].filter(Boolean).map(ltSlug).filter(x=>x.length>=3))].slice(0,5);
   const slugs=[];for(const n of names){slugs.push(n+'-latino');if(sn===1)slugs.push(n+'-s1-latino');if(sn>1){const b=ltSlug(base);slugs.push(`${b}-s${sn}-latino`,`${b}-temporada-${sn}-latino`,`${b}-${sn}-latino`)}}
-  const ok=eps=>{const n=eps.filter(Boolean).length;return n>0&&(!count||n<=count+3)};
+  /* si el nombre coincide exacto (misma temporada) se acepta aunque en Latino haya más episodios que en la lista de la app (p. ej. Black Clover: 176 en Latino) */
+  const exactK=new Set(names.map(n=>n.replace(/-/g,'')));
+  const ok=(eps,sl)=>{const n=eps.filter(Boolean).length;if(!n)return false;if(!count||n<=count+3)return true;const me=sl?ltParse(sl):null;return!!(me&&exactK.has(me.k)&&me.n===sn)};
   /* primero el catálogo (nombre parecido + misma temporada); después los nombres adivinados */
   let fromIdx=[];try{fromIdx=await ltFromIndex(d,sn)}catch(e){}
   for(const sl of [...new Set([...fromIdx,...slugs])].slice(0,10)){try{const{data,url}=await get(`${LTB}/anime/${sl}`,{Referer:LTB+'/'});
     /* si la página redirige a otro anime (p. ej. a la 1.ª temporada) no vale */
-    if(url&&!new RegExp('/anime/'+sl+'/?$').test(url.split('?')[0]))continue;let eps=ltEps(data);if(!ok(eps))continue;
+    if(url&&!new RegExp('/anime/'+sl+'/?$').test(url.split('?')[0]))continue;let eps=ltEps(data);if(!ok(eps,sl))continue;
     /* la app junta varias temporadas en una sola lista (p. ej. Record of Ragnarok: 27 episodios = T1 + T2): se añaden las temporadas siguientes de Latanime */
     if(count&&eps.length<count-3&&LTX&&LTX.length){const me=ltParse(sl);for(let n2=me.n+1;n2<=me.n+4&&eps.length<count-3;n2++){const nx=LTX.find(e=>e.k===me.k&&e.n===n2);if(!nx)break;
       try{const r2=await get(`${LTB}/anime/${nx.sl}`,{Referer:LTB+'/'});const e2=ltEps(r2.data).filter(Boolean);if(!e2.length||eps.length+e2.length>count+3)break;eps=eps.slice(0,eps.length).concat(e2)}catch(e){break}}}
@@ -2265,7 +2267,7 @@ async function ltFind(d,count){if(!d||!d.title)return null;const key=String(d.ti
       const r=await NH.request({url:LTB+'/buscar_ajax',method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':tok,'X-Requested-With':'XMLHttpRequest','Referer':LTB+'/','User-Agent':UA,'Accept':'application/json'},data:{q:base},connectTimeout:10000,readTimeout:12000});
       const arr=typeof r.data==='string'?JSON.parse(r.data):r.data;
       const hit=(Array.isArray(arr)?arr:[]).find(x=>x&&/-latino$/.test(String(x.url||''))&&want.includes(skel(String(x.nombre||'').replace(/\s*latino\s*$/i,''))));
-      if(hit){const{data}=await get(hit.url,{Referer:LTB+'/'});const eps=ltEps(data);if(ok(eps))return LTC[key]={eps,p:hit.url}}}}catch(e){}
+      if(hit){const{data}=await get(hit.url,{Referer:LTB+'/'});const eps=ltEps(data);if(ok(eps,hit.url.split('/').pop()))return LTC[key]={eps,p:hit.url}}}}catch(e){}
   return LTC[key]=null}
 async function ltServers(u){const{data}=await get(u,{Referer:LTB+'/'});const out=[];const re=/data-player="([A-Za-z0-9+\/=]+)"[^>]*>\s*([^<]*)</g;let m;
   while((m=re.exec(data||''))){let url='';try{url=atob(m[1]).trim()}catch(e){}if(/^https?:\/\//.test(url)&&!out.some(x=>x.url===url))out.push({server:(m[2]||'').trim()||hostOf(url),url})}

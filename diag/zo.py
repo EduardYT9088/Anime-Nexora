@@ -18,8 +18,8 @@ for a in an[:6]:
     except Exception as e:print(' err',a,e)
 _,ap=get(an[0])
 links=re.findall(r"href='([^']+/episodio/[^']+)'",ap)
-cand=[x for x in links if re.search(r'-(802|801)/?$',x)]
-print('episodios',len(links),cand[:3])
+cand=[x for x in links if re.search(r'(802|801)',x.rstrip('/').split('/')[-1])]
+print('episodios',len(links),cand[:3],links[:2],links[800:802])
 for eu in cand[:2]:
     ep=eu
     try:

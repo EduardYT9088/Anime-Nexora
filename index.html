@@ -3807,7 +3807,7 @@ async function malIdFor(A){const d=A.data||{};if(+d.malId)return +d.malId;const 
       if(names.includes(nt))sc+=4;if(yr&&m.startDate&&m.startDate.year===yr)sc+=2;if(ne&&m.episodes===ne)sc+=2;const mov=/pel|movie/i.test(d.type||'');if(mov===(m.format==='MOVIE'))sc+=1;if(sc>bs){bs=sc;best=m}});
     const id=best&&bs>=3.5?best.idMal:null;malCache[url]={id,t:Date.now()};store.set('nx_mal2',malCache);return id}catch(e){return null}}
 /* Intro y ending de AniSkip (base comunitaria y gratuita). Hay varios envíos por episodio, hechos sobre copias de distinta duración:
-   se usa el que mide casi lo mismo que el video que se está viendo; si ninguno coincide no se muestra el botón (mejor nada que un salto equivocado) */
+   se usa el que mide casi lo mismo que el video que se está viendo */
 const SK_TOL=12;
 async function loadSkips(tk){
   P.skips=null;P.skipList=null;P.skipFor=0;$('#skipop').classList.remove('on');
@@ -3820,7 +3820,8 @@ async function loadSkips(tk){
       L[k].push({a,b,len,mixed:ty.startsWith('mixed')})});
     P.skipList=L;pickSkips();return}catch(e){if(tk!==P.tk)return;await new Promise(r=>setTimeout(r,4000))}}}
 function pickSkips(){const L=P.skipList,d=V.duration;if(!L||!(d>60)||!isFinite(d)||P.skipFor===Math.round(d))return;P.skipFor=Math.round(d);
-  const best=arr=>{let b=null,bd=1e9;arr.forEach(r=>{const dd=r.len?Math.abs(r.len-d):SK_TOL;if(dd<bd||(dd===bd&&b&&b.mixed&&!r.mixed)){bd=dd;b=r}});return b&&bd<=SK_TOL?b:null};
+  /* se prefiere el envío que mide casi igual que el video; si ninguno coincide se usa el más parecido (las copias suelen diferir al final, no en la intro) */
+  const best=arr=>{let b=null,bd=1e9;arr.forEach(r=>{const dd=r.len?Math.abs(r.len-d):SK_TOL;if(dd<bd||(dd===bd&&b&&b.mixed&&!r.mixed)){bd=dd;b=r}});return b&&bd<=Math.max(90,d*.2)?b:null};
   const op=best(L.op),ed=best(L.ed.filter(r=>!r.mixed));const sk={};
   if(op&&op.b<=d-30)sk.op=op;if(ed&&(!op||ed.a>op.b))sk.ed=ed;P.skips=sk}
 /* el ending se mide desde el final (las copias del video pueden durar unos segundos más o menos) */

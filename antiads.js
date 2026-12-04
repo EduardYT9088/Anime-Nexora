@@ -7,25 +7,41 @@
   var H = location.hostname;
 
   /* 1) ventanas nuevas y avisos: nunca */
-  var fake = function () { var nop = function () { }; return { closed: true, close: nop, focus: nop, blur: nop, postMessage: nop,
-    document: { write: nop, writeln: nop, open: nop, close: nop }, location: { href: '', assign: nop, replace: nop } }; };
+  /* la ventana "se abre" para el servidor (así su botón de play sigue funcionando), pero no se abre nada de verdad */
+  var fake = function () {
+    var nop = function () { }, w = { closed: false, opener: window, name: '', length: 0, focus: nop, blur: nop, postMessage: nop, moveTo: nop, resizeTo: nop, scrollTo: nop, stop: nop, print: nop,
+      addEventListener: nop, removeEventListener: nop, setTimeout: function () { return 0; }, document: { write: nop, writeln: nop, open: nop, close: nop, body: null, readyState: 'complete' },
+      location: { href: 'about:blank', assign: nop, replace: nop, reload: nop } };
+    w.close = function () { w.closed = true; }; w.self = w; w.window = w; w.top = w;
+    return w;
+  };
   try { Object.defineProperty(window, 'open', { value: fake, writable: false, configurable: false }); } catch (e) { try { window.open = fake; } catch (x) { } }
+  /* truco de la publicidad: crear un cuadro vacío y abrir la ventana desde él; también se tapa ahí */
+  try {
+    var cwd = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow');
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { configurable: true, get: function () {
+      var w = cwd.get.call(this);
+      try { if (w && w.open !== fake) Object.defineProperty(w, 'open', { value: fake, writable: false, configurable: false }); } catch (e) { }
+      return w; } });
+  } catch (e) { }
   try { if (window.Notification) { Object.defineProperty(Notification, 'requestPermission', { value: function () { return Promise.resolve('denied'); } });
     Object.defineProperty(Notification, 'permission', { get: function () { return 'denied'; } }); } } catch (e) { }
   try { if (navigator.serviceWorker) Object.defineProperty(navigator.serviceWorker, 'register', { value: function () { return Promise.reject(new Error('no')); } }); } catch (e) { }
 
   /* las capas de publicidad suelen esconderse en "shadow DOM" cerrado: se fuerza abierto para poder verlas y quitarlas */
   try { var aS = Element.prototype.attachShadow; Element.prototype.attachShadow = function (o) { var r = aS.call(this, Object.assign({}, o || {}, { mode: 'open' })); try { this.__nxs = 1; } catch (e) { } return r; }; } catch (e) { }
+  try { var aC = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { var t = (this.getAttribute('target') || '').toLowerCase(); if (t === '_blank' || t === '_top' || t === '_parent' || (this.hostname && this.hostname !== H)) return; return aC.call(this); }; } catch (e) { }
+  try { var fS = HTMLFormElement.prototype.submit; HTMLFormElement.prototype.submit = function () { var t = (this.getAttribute('target') || '').toLowerCase(); if (t === '_blank' || t === '_top') return; return fS.call(this); }; } catch (e) { }
   /* 2) enlaces que sacan del video hacia otra página */
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (!a) return;
     var h = String(a.getAttribute('href') || ''); if (/^(#|javascript:)/i.test(h) || h === '') return;
     var t = (a.getAttribute('target') || '').toLowerCase();
-    if (t === '_blank' || t === '_top' || t === '_parent' || (a.hostname && a.hostname !== H)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (t === '_blank' || t === '_top' || t === '_parent' || (a.hostname && a.hostname !== H)) { e.preventDefault(); }
   }, true);
 
   /* 3) capas de publicidad: "Confirma que no eres un robot", "Permitir", premios, capas invisibles encima del video… */
-  var BAIT = /permitir si no eres|haz clic en permitir|e-?captcha|click allow if|allow if you are|no eres un robot|no soy un robot|not a robot|i.?m not a robot|confirma(r)? que no|confirm (that )?you are not|haz clic en el bot[oó]n|pulsa (en )?permitir|toca permitir|click (on )?allow|press allow|tap allow|allow notifications|permitir notificaciones|verify (that )?you are human|verifica que eres humano|you (have )?won|has ganado|felicidades,? (has|usted)|congratulations|tu (tel[eé]fono|dispositivo|celular) (est[aá]|tiene|puede)|virus|update (your )?(browser|player|flash)|actualiza (tu )?(navegador|reproductor)|descarga(r)? (la )?app|download (the )?app|install (now|the app)|continuar al video|continue to (the )?video|click (here )?to (watch|play|continue)|haz clic para (ver|continuar)/i;
+  var BAIT = /(clic|click|toca|pulsa|presiona|tap|press)[^.]{0,25}["“'«]?\s*(permitir|allow)|mayor de (18|edad)|over 18|18\+? (años|years)|are you 18|eres mayor|permitir si no eres|haz clic en permitir|e-?captcha|click allow if|allow if you are|no eres un robot|no soy un robot|not a robot|i.?m not a robot|confirma(r)? que no|confirm (that )?you are not|haz clic en el bot[oó]n|pulsa (en )?permitir|toca permitir|click (on )?allow|press allow|tap allow|allow notifications|permitir notificaciones|verify (that )?you are human|verifica que eres humano|you (have )?won|has ganado|felicidades,? (has|usted)|congratulations|tu (tel[eé]fono|dispositivo|celular) (est[aá]|tiene|puede)|virus|update (your )?(browser|player|flash)|actualiza (tu )?(navegador|reproductor)|descarga(r)? (la )?app|download (the )?app|install (now|the app)|continuar al video|continue to (the )?video|click (here )?to (watch|play|continue)|haz clic para (ver|continuar)/i;
   function playerBox() {
     var v = document.querySelector('video'); if (!v) return null; var b = v;
     for (var i = 0; i < 6 && b.parentElement && b.parentElement !== document.body; i++) {
@@ -58,6 +74,9 @@
       var a = r.width * r.height, txt = deepText(el).slice(0, 800);
       if (a >= area * 0.05 && BAIT.test(txt)) { el.remove(); continue; }
       if (a >= area * 0.25 && zi(cs) >= 1 && (parseFloat(cs.opacity) < 0.15 || el.tagName === 'A' || (foreign(el) && !/embed|player|video|\/e\//i.test(el.src)))) { el.remove(); continue; }
+      /* capa transparente y vacía encima de la página (solo sirve para robar el toque y abrir publicidad) */
+      if (a >= area * 0.25 && zi(cs) >= 1 && !txt.trim() && !el.querySelector('img,video,canvas,svg,iframe,picture,input,button,select,textarea') &&
+          (cs.backgroundImage === 'none' || !cs.backgroundImage) && /^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)) { el.remove(); continue; }
       /* capas gigantes por encima de todo, fuera del reproductor, hechas con etiquetas propias o sombras (típico de anuncios) */
       if (a >= area * 0.3 && zi(cs) >= 1000 && (el.tagName.indexOf('-') > 0 || el.shadowRoot || el.__nxs)) { el.remove(); continue; }
       /* burbujas y banners flotantes (fijos en una esquina, por encima de todo) fuera del reproductor */
@@ -92,9 +111,12 @@
     soon(); var n = 0, iv = setInterval(function () { soon(); if (++n > 40) clearInterval(iv); }, 1500);
   }
   if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
+  /* muchas páginas gastan el primer toque en abrir publicidad: se les da un toque falso para que el del usuario vaya directo al video */
+  var pre = function () { try { if (document.body) document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })); } catch (e) { } };
+  setTimeout(pre, 900); setTimeout(pre, 2600);
 
   /* 3b) página completa de trampa (sin video): se oculta y se avisa para quitarla */
-  var TRAP = /permitir si no eres|haz clic en permitir|no eres un robot|no soy un robot|not a robot|click allow|press allow|e-?captcha|allow notifications|permitir notificaciones/i;
+  var TRAP = /(clic|click|toca|pulsa|presiona|tap|press)[^.]{0,25}["“'«]?\s*(permitir|allow)|mayor de (18|edad)|over 18|18\+? (años|years)|are you 18|eres mayor|permitir si no eres|haz clic en permitir|no eres un robot|no soy un robot|not a robot|click allow|press allow|e-?captcha|allow notifications|permitir notificaciones/i;
   var trapped = false;
   function trapCheck() {
     if (trapped || !document.body) return;

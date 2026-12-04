@@ -2819,9 +2819,12 @@ async function heroInfo(items){const C=store.get('nx_hinfo',{});const now=Date.n
     try{const d=await SRC.info(a.url);const v={s:String(d.description||'').replace(/\s+/g,' ').trim().slice(0,260),g:(d.genres||[]).map(g=>g.name).filter(Boolean).slice(0,3),t:now};C[a.url]=v;paint(a.url,v)}catch(e){}
     await sleep(250)}
   const keep={};Object.entries(C).filter(([,v])=>now-v.t<3*864e5).slice(-30).forEach(([k,v])=>keep[k]=v);store.set('nx_hinfo',keep)}
+/* "Continuar viendo" sin repetidos: el mismo anime guardado con dos enlaces (otra fuente) sale una sola vez, el más reciente */
+const histKey=h=>{const t=normQ(h&&h.title).replace(/[^a-z0-9]+/g,' ').trim();return t||(h&&h.url)||''};
+function histList(){const m=new Map();Object.values(hist).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(h=>{const k=histKey(h);if(!m.has(k))m.set(k,h)});return[...m.values()]}
 function renderContinue(){
   const el=$('#r-cont');if(!el)return;
-  const list=Object.values(hist).sort((a,b)=>b.ts-a.ts).slice(0,12);
+  const list=histList().slice(0,12);
   if(!list.length){el.innerHTML='';return}
   el.innerHTML=`<h2 class="sec">Continuar viendo<button class="vt2" id="cw-all">Ver todo ›</button></h2><div class="cwrow">${list.map(h=>{
     const pct=h.d?Math.min(100,h.t/h.d*100):0;const a=cache.get(h.url)||{};
@@ -3055,7 +3058,7 @@ function renderMe(){const root=$('#me-root');if(!root)return;const n=meCounts();
     :CM_ON?`<button class="btn pri wide" data-me="in">Iniciar sesión</button><button class="lnk" data-me="up">Crear cuenta</button>`
     :`<button class="btn gh" data-me="look"><svg class="i"><use href="#i-palette"/></svg>Apariencia</button>`;
   const st=[['fav','Favoritos',n.fav,'heart','#fb7185','rgba(251,113,133,.16)'],['hist','Viendo',n.watch,'play','#a78bfa','rgba(167,139,250,.16)'],['done','Al día',n.done,'check','#5eead4','rgba(94,234,212,.13)'],['dl','Descargas',n.dl,'dl','#fbbf24','rgba(251,191,36,.13)']];
-  const fl=favs.slice(0,14),hl=Object.values(hist).sort((a,b)=>b.ts-a.ts).slice(0,14);
+  const fl=favs.slice(0,14),hl=histList().slice(0,14);
   root.innerHTML=`<div class="me">
     <div class="me-head">
       ${logged?`<div class="me-bar"><button class="ibtn" data-me="edit" aria-label="Editar perfil"><svg class="i"><use href="#i-edit"/></svg></button><button class="ibtn out" data-me="out" aria-label="Cerrar sesión"><svg class="i"><use href="#i-out"/></svg></button></div>`:''}
@@ -3116,7 +3119,7 @@ $$('[data-lib]').forEach(b=>b.onclick=()=>{libTab=b.dataset.lib;$$('[data-lib]')
 function renderLib(){
   const g=$('#l-grid');
   if(libTab==='fav'){g.innerHTML=favs.length?favs.map(a=>card(a)).join(''):`<div style="grid-column:1/-1">${empty('Aún no tienes favoritos','Abre un anime y pulsa el botón + para guardarlo aquí.')}</div>`}
-  else{const l=Object.values(hist).sort((a,b)=>b.ts-a.ts);
+  else{const l=histList();
     g.innerHTML=l.length?l.map(h=>card({title:h.title,url:h.url,image:h.image},`<span class="ep-tag eh"><i>EP</i>${esc(h.epNum)}</span><div class="pbar"><i style="width:${h.d?Math.min(100,h.t/h.d*100):0}%"></i></div>`)).join(''):`<div style="grid-column:1/-1">${empty('Historial vacío','Los episodios que veas aparecerán aquí.')}</div>`}
 }
 
@@ -3780,6 +3783,7 @@ function saveProg(force){
   const c=cache.get(A.url)||{};const prev=hist[A.url]||{seen:[]};const seen=new Set(prev.seen||[]);
   if(V.currentTime/V.duration>=.9)seen.add(String(P.ep.number));
   hist[A.url]={url:A.url,title:A.data?.title||c.title||prev.title,image:A.data?.image||c.image||prev.image,id:c.id,epNum:P.ep.number,epUrl:P.ep.url,t:V.currentTime,d:V.duration,ts:now,seen:[...seen],lang:P.lang};
+  const k=histKey(hist[A.url]);Object.keys(hist).forEach(u=>{if(u!==A.url&&histKey(hist[u])===k){delete hist[u];if(typeof syncMark==='function')syncMark('hist',u,true)}});
   store.set('nx_hist',hist);if(typeof syncMark==='function'){delete histDel[A.url];syncMark('hist',A.url)}
 }
 /* eventos de video */

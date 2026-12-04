@@ -4,8 +4,6 @@ name: Lista de Latanime
 
 on:
   workflow_dispatch:
-  push:
-    branches: [diag-latino]
   schedule:
     - cron: '41 9 * * *'
 

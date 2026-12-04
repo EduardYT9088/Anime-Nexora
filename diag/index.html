@@ -2211,7 +2211,35 @@ async function njFind(d,count,key=D.url,fb=D.frBase){
     cands=res.map(r=>({...r,sc:skel(r.title)===skel(d.title)?4:score(r)})).filter(r=>r.sc>0).sort((a,b)=>b.sc-a.sc);
     if(cands.length)break}
   for(const pick of cands.slice(0,2)){const r=await tryPick(pick);if(r)return r}
+  /* 3) no está en AnimeOnline: se busca en Latanime */
+  try{const lt=await ltFind(d,count);if(lt){const r=save({eps:lt.eps,p:lt.p,lt:1});if(key===D.url)setTimeout(()=>njMark(r),0);return r}}catch(e){}
   return save({})}
+/* ===== Latanime (latanime.org): segunda fuente de Latino. Sin Cloudflare en sus páginas; cada servidor viene en data-player (base64) ===== */
+const LTB='https://latanime.org';const LTC={};
+const ltSlug=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+function ltEps(h){const all=[];const re=/href="(https:\/\/latanime\.org\/ver\/([^"]+?)-episodio-(\d+))"/g;let m;while((m=re.exec(h||'')))all.push([m[1],m[2],+m[3]]);
+  /* solo los episodios de ESTE anime (la página también enlaza episodios de otros en recomendados) */
+  const cnt={};all.forEach(x=>cnt[x[1]]=(cnt[x[1]]||0)+1);const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+  const eps=[];all.forEach(([u,sl,n])=>{if(sl===top&&n>0&&n<5000&&!eps[n-1])eps[n-1]=u});return eps}
+async function ltFind(d,count){if(!d||!d.title)return null;const key=skel(d.title);const c=LTC[key];if(c!==undefined)return c;
+  const sn=seasonN(d.title);const base=baseTitle(d.title);
+  const names=[...new Set([d.title,d.esTitle,...(d.alt||[]),sn<=1?base:''].filter(Boolean).map(ltSlug).filter(x=>x.length>=3))].slice(0,5);
+  const slugs=[];for(const n of names){slugs.push(n+'-latino');if(sn>1){const b=ltSlug(base);slugs.push(`${b}-s${sn}-latino`,`${b}-temporada-${sn}-latino`,`${b}-${sn}-latino`)}}
+  const ok=eps=>{const n=eps.filter(Boolean).length;return n>0&&(!count||n<=count+3)};
+  for(const sl of [...new Set(slugs)].slice(0,8)){try{const{data}=await get(`${LTB}/anime/${sl}`,{Referer:LTB+'/'});const eps=ltEps(data);if(ok(eps))return LTC[key]={eps,p:`${LTB}/anime/${sl}`}}catch(e){}}
+  /* búsqueda de la página (en algunas redes la bloquean; si falla no pasa nada) */
+  try{const{data:home}=await get(LTB+'/');const tok=(home.match(/csrf-token" content="([^"]+)"/)||[])[1];
+    if(tok&&NH){const want=[d.title,d.esTitle,...(d.alt||[])].filter(Boolean).map(skel);
+      const r=await NH.request({url:LTB+'/buscar_ajax',method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':tok,'X-Requested-With':'XMLHttpRequest','Referer':LTB+'/','User-Agent':UA,'Accept':'application/json'},data:{q:base},connectTimeout:10000,readTimeout:12000});
+      const arr=typeof r.data==='string'?JSON.parse(r.data):r.data;
+      const hit=(Array.isArray(arr)?arr:[]).find(x=>x&&/-latino$/.test(String(x.url||''))&&want.includes(skel(String(x.nombre||'').replace(/\s*latino\s*$/i,''))));
+      if(hit){const{data}=await get(hit.url,{Referer:LTB+'/'});const eps=ltEps(data);if(ok(eps))return LTC[key]={eps,p:hit.url}}}}catch(e){}
+  return LTC[key]=null}
+async function ltServers(u){const{data}=await get(u,{Referer:LTB+'/'});const out=[];const re=/data-player="([A-Za-z0-9+\/=]+)"[^>]*>\s*([^<]*)</g;let m;
+  while((m=re.exec(data||''))){let url='';try{url=atob(m[1]).trim()}catch(e){}if(/^https?:\/\//.test(url)&&!out.some(x=>x.url===url))out.push({server:(m[2]||'').trim()||hostOf(url),url})}
+  return out}
+/* Latino del mismo episodio en Latanime (más servidores cuando AnimeOnline tiene pocos o fallan) */
+async function ltDub(ep){if(!D.data)return[];const f=await ltFind(D.data,D.eps.length);if(!f)return[];const u=f.eps[+ep.number-1];return u?ltServers(u):[]}
 const njOpts=h=>[...parseDoc(h||'').querySelectorAll('li.dooplay_player_option,li[data-post][data-nume]')].map(li=>[null,li.getAttribute('data-type')||'tv',li.getAttribute('data-post'),li.getAttribute('data-nume'),(li.querySelector('.title')?.textContent||'').trim()]).filter(o=>o[2]&&o[3]);
 async function njEmbeds(epUrl,pg){const base=new URL(pg.url||epUrl).origin;const opts=njOpts(pg.data).slice(0,4);
   const emb=t=>{try{const j=typeof t==='string'?JSON.parse(t):t;return(j&&j.embed_url)||''}catch(e){return''}};
@@ -2235,8 +2263,13 @@ async function njServers(epUrl){let list=null,base='';
       parseDoc(ms).querySelectorAll('.OD_LAT li,[class*="OD_LAT"] li').forEach(li=>{const m=(li.getAttribute('onclick')||'').match(/go_to_player\(\s*['"]([^'"]+)['"]/);if(!m||dub.some(x=>x.url===m[1]))return;
         dub.push({server:(li.querySelector('span')?.textContent||'').trim()||hostOf(m[1]),url:m[1]})})}catch(e){}}
   return dub}
-async function njDub(ep){if(!D.data||!D.eps.length)return[];const eps=D.eps;const f=await njFind(D.data,eps.length,D.url,D.frBase);if(!f)return[];
-  const i=eps.findIndex(e=>e.url===ep.url);const n=+ep.number;const u=(f.eps[n-1])||(i>=0?f.eps[i]:null);return u?njServers(u):[]}
+async function njDub(ep,more){if(!D.data||!D.eps.length)return[];const eps=D.eps;
+  /* al ver un episodio también se piden los servidores de Latanime a la vez (no se espera de más: máx. 12 s) */
+  const extra=more?Promise.race([ltDub(ep).catch(()=>[]),sleep(12000).then(()=>[])]):null;
+  let f=null;try{f=await njFind(D.data,eps.length,D.url,D.frBase)}catch(e){if(!extra||/cancel/i.test(e.message||''))throw e}
+  let main=[];if(f){const i=eps.findIndex(e=>e.url===ep.url);const n=+ep.number;const u=(f.eps[n-1])||(i>=0?f.eps[i]:null);
+    if(u){try{main=/latanime\./i.test(u)?await ltServers(u):await njServers(u)}catch(e){if(!extra)throw e}}}
+  if(!extra||(f&&f.lt))return main;const ex=await extra;const have=new Set(main.map(x=>x.url));return main.concat(ex.filter(x=>!have.has(x.url)))}
 /* La fuente de Latino también sube episodios SUBTITULADOS: que un episodio exista allá no quiere decir que esté en Latino.
    Por eso cada episodio se comprueba de verdad (por detrás, 2 a la vez, solo los que se ven en pantalla) y solo entonces lleva LAT. */
 const NJV={},njvQ=[];let njvBusy=0;
@@ -2282,7 +2315,7 @@ function preResolve(ep,lang){if(!ep||!lang||P.off)return;const k=ep.url+'|'+lang
 async function epFull(url,wantDub){const s=await epMemo(url);if((s.dub||[]).length||!D.data||useApi())return s;
   const k=NJS[url];if(k&&Date.now()-k.t<15*60e3)return{sub:s.sub||[],dub:k.dub};
   if(!wantDub)return s;
-  const ep=D.eps.find(e=>e.url===url);if(!ep)return s;try{const d=await njDub(ep);if(d.length){NJS[url]={t:Date.now(),dub:d};njPrefetch(ep);return{sub:s.sub||[],dub:d}}}catch(e){}return s}
+  const ep=D.eps.find(e=>e.url===url);if(!ep)return s;try{const d=await njDub(ep,true);if(d.length){NJS[url]={t:Date.now(),dub:d};njPrefetch(ep);return{sub:s.sub||[],dub:d}}}catch(e){}return s}
 /* ===== Más servidores: si los de la fuente principal fallan, el MISMO episodio se busca en AnimeFLV, TioAnime y MonosChinos ===== */
 const seasonN=t=>{t=String(t||'').toLowerCase();const m=t.match(/(\d+)\s*(?:st|nd|rd|th)\s*season|season\s*(\d+)|temporada\s*(\d+)|part(?:e)?\s*(\d+)|\b(ii|iii|iv|v)\s*$|\s(\d)\s*$/);
   if(!m)return 1;const r={ii:2,iii:3,iv:4,v:5};return +(m[1]||m[2]||m[3]||m[4]||r[m[5]]||m[6])||1};

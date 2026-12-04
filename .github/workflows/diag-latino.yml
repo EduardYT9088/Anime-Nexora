@@ -13,7 +13,7 @@ jobs:
         with: { node-version: 20 }
       - run: |
           mkdir -p pages
-          npm i playwright@1.49.1 >/dev/null 2>&1 && timeout 3300 node diag/zo.js 2>&1 | tee pages/run.txt || true
+          npm i playwright@1.49.1 >/dev/null 2>&1 && timeout 3300 node diag/sk1.js 2>&1 | tee pages/run.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: diag, path: pages }

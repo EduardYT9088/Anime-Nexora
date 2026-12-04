@@ -16,6 +16,14 @@
     return w;
   };
   try { Object.defineProperty(window, 'open', { value: fake, writable: false, configurable: false }); } catch (e) { try { window.open = fake; } catch (x) { } }
+  /* truco de la publicidad: crear un cuadro vacío y abrir la ventana desde él; también se tapa ahí */
+  try {
+    var cwd = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow');
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { configurable: true, get: function () {
+      var w = cwd.get.call(this);
+      try { if (w && w.open !== fake) Object.defineProperty(w, 'open', { value: fake, writable: false, configurable: false }); } catch (e) { }
+      return w; } });
+  } catch (e) { }
   try { if (window.Notification) { Object.defineProperty(Notification, 'requestPermission', { value: function () { return Promise.resolve('denied'); } });
     Object.defineProperty(Notification, 'permission', { get: function () { return 'denied'; } }); } } catch (e) { }
   try { if (navigator.serviceWorker) Object.defineProperty(navigator.serviceWorker, 'register', { value: function () { return Promise.reject(new Error('no')); } }); } catch (e) { }
@@ -103,6 +111,9 @@
     soon(); var n = 0, iv = setInterval(function () { soon(); if (++n > 40) clearInterval(iv); }, 1500);
   }
   if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
+  /* muchas páginas gastan el primer toque en abrir publicidad: se les da un toque falso para que el del usuario vaya directo al video */
+  var pre = function () { try { if (document.body) document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })); } catch (e) { } };
+  setTimeout(pre, 900); setTimeout(pre, 2600);
 
   /* 3b) página completa de trampa (sin video): se oculta y se avisa para quitarla */
   var TRAP = /(clic|click|toca|pulsa|presiona|tap|press)[^.]{0,25}["“'«]?\s*(permitir|allow)|mayor de (18|edad)|over 18|18\+? (años|years)|are you 18|eres mayor|permitir si no eres|haz clic en permitir|no eres un robot|no soy un robot|not a robot|click allow|press allow|e-?captcha|allow notifications|permitir notificaciones/i;

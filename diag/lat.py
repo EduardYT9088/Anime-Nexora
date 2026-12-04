@@ -1,25 +1,31 @@
-import re,urllib.request,base64,json
+import re,urllib.request,http.cookiejar,json
 UA='Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36'
-def get(u,ref=None):
-    h={'User-Agent':UA,'Accept-Language':'es-ES,es;q=0.9'}
-    if ref:h['Referer']=ref
-    r=urllib.request.urlopen(urllib.request.Request(u,headers=h),timeout=30);return r.status,r.geturl(),r.read().decode('utf8','ignore')
-for u in ['https://latanime.org/anime/one-piece-latino','https://latanime.org/buscar?q=one+piece','https://latanime.org/animes']:
+cj=http.cookiejar.CookieJar();op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+def get(u,h2={},data=None):
+    h={'User-Agent':UA,'Accept-Language':'es-ES,es;q=0.9','Accept':'text/html,application/xhtml+xml,*/*'};h.update(h2)
+    r=op.open(urllib.request.Request(u,headers=h,data=data),timeout=30);return r.status,r.geturl(),r.read().decode('utf8','ignore')
+st,_,home=get('https://latanime.org/');print('home',st,len(home))
+tok=(re.search(r'csrf-token" content="([^"]+)"',home) or [None,''])[1]
+for js in ['https://latanime.org/js/app.js?v=2.7','https://latanime.org/js/index.js?v=3.1']:
     try:
-        st,fu,t=get(u);print('==',u,st,fu,len(t));open('pages/lat-'+u.split('/')[-1].split('?')[0]+'.html','w').write(t)
-        if 'one-piece-latino' in u:
-            eps=list(dict.fromkeys(re.findall(r'href="(https://latanime\.org/ver/[^"]+)"',t)));print('episodios',len(eps),eps[:3],eps[-3:])
-        else:
-            print([x for x in dict.fromkeys(re.findall(r'href="(https://latanime\.org/anime/[^"]+)"',t))][:8])
+        st,_,t=get(js);print('==',js,len(t))
+        for m in re.finditer(r'.{0,250}(buscar|search|ajax|\$\.post|\$\.get|fetch\(|url\s*:).{0,250}',t):print('  >',m.group(0).replace('\n',' ')[:500])
+    except Exception as e:print('ERR',js,e)
+tests=[('GET','https://latanime.org/buscar?q=one+piece',{'Referer':'https://latanime.org/'}),
+       ('GET','https://latanime.org/buscar?q=one%20piece',{'Referer':'https://latanime.org/','X-Requested-With':'XMLHttpRequest'}),
+       ('GET','https://latanime.org/animes?q=one+piece',{'Referer':'https://latanime.org/'}),
+       ('GET','https://latanime.org/animes?fecha=false&genero=false&letra=false&q=naruto',{})]
+for m,u,h in tests:
+    try:st,fu,t=get(u,h);print('==',u,st,len(t),[x for x in dict.fromkeys(re.findall(r'href="(https://latanime\.org/anime/[^"]+)"',t))][:10])
     except Exception as e:print('ERR',u,e)
-for eu in ['https://latanime.org/ver/one-piece-latino-episodio-801','https://latanime.org/ver/one-piece-latino-episodio-1']:
-    try:
-        st,fu,t=get(eu,'https://latanime.org/');print('== ep',eu,st,len(t));open('pages/lat-ep-'+eu.split('-')[-1]+'.html','w').write(t)
-        for m in re.finditer(r'<[^>]*(data-player|data-src|data-video|data-url|data-embed)="([^"]+)"[^>]*>([^<]{0,60})',t):
-            v=m.group(2);d=''
-            try:d=base64.b64decode(v+'==').decode('utf8','ignore')
-            except Exception:pass
-            print(' srv',m.group(1),repr(m.group(3).strip()),v[:80],'->',d[:120])
-        for m in re.findall(r'<iframe[^>]+src="([^"]+)"',t):print(' iframe',m)
-        i=t.find('player');print(' trozo:',re.sub(r'\s+',' ',t[max(0,i-300):i+1500])[:1800])
-    except Exception as e:print('ERR',eu,e)
+for path in ['buscar_ajax','search_ajax','api/search','search']:
+    for meth in ['POST','GET']:
+        try:
+            u='https://latanime.org/'+path+('?q=one+piece' if meth=='GET' else '')
+            st,fu,t=get(u,{'X-Requested-With':'XMLHttpRequest','X-CSRF-TOKEN':tok,'Referer':'https://latanime.org/','Content-Type':'application/x-www-form-urlencoded; charset=UTF-8','Accept':'*/*'},data=(b'q=one+piece&_token='+tok.encode()) if meth=='POST' else None)
+            print('==',meth,u,st,len(t),t[:400].replace('\n',' '))
+        except Exception as e:print('ERR',meth,path,e)
+# otros animes: slug latino adivinado
+for s in ['naruto-shippuden-latino','dragon-ball-z-latino','black-clover-latino','jujutsu-kaisen-latino','demon-slayer-latino','kimetsu-no-yaiba-latino','solo-leveling-latino']:
+    try:st,fu,t=get('https://latanime.org/anime/'+s);print('slug',s,st,len(re.findall(r'href="https://latanime\.org/ver/',t)))
+    except Exception as e:print('slug',s,e)

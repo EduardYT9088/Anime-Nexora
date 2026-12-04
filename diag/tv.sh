@@ -15,7 +15,12 @@ k(){ for c in "$@"; do adb shell input keyevent "$c"; sleep 1.2; done; }
 shot inicio
 k DPAD_LEFT; shot menu
 k DPAD_DOWN; shot menu-buscar
-k DPAD_CENTER; sleep 2; shot buscar-teclado
+k DPAD_CENTER; sleep 2; shot buscar-sin-teclado
+k DPAD_CENTER; sleep 2; shot ok-abre-teclado
+adb shell input text "naru"; sleep 1; shot escribiendo
+k BACK; sleep 2; shot atras-cierra-solo-teclado
+k DPAD_CENTER; sleep 2; shot ok-reabre-teclado
+adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4; do adb shell input keyevent DEL; done
 adb shell input text "one%spiece"; sleep 1; shot texto
 k ENTER; sleep 10; shot resultados-sin-teclado
 k DPAD_CENTER; sleep 9; shot ficha

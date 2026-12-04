@@ -2644,7 +2644,7 @@ function go(t){
 }
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
-  const c=e.target.closest('[data-url]');if(c){openDetail(c.dataset.url)}
+  const c=e.target.closest('[data-url]');if(c){openDetail(c.dataset.url,c.dataset.ep&&/monoschinos|tioanime|animeflv/i.test(c.dataset.url)?{epHint:+c.dataset.ep}:undefined)}
 });
 
 /* ================= INICIO ================= */
@@ -3129,7 +3129,25 @@ const isFav=u=>favs.some(f=>f.url===u);
 const FLAG={sub:'🇯🇵',dub:'🇲🇽'},LNAME={sub:'Subtitulado',dub:'Latino'},LSHORT={sub:'SUB',dub:'LAT'};
 function paintFav(){const on=isFav(D.url);$('#d-fav').innerHTML=`<svg class="i"><use href="#i-${on?'check':'heart'}"/></svg>`;$('#d-fav').style.background=on?'var(--grad)':''}
 function prefLang(url){return(store.get('nx_alang',{})[url])||cfg.lang}
+/* Fuentes de respaldo (MonosChinos, TioAnime, AnimeFLV) numeran a veces la temporada 2 seguida de la 1 (Black Clover 179 = 2ª temporada ep 9).
+   Si la fuente principal tiene el mismo anime, se abre ese y el episodio se pasa a su temporada */
+const SEASONN=new Map();
+async function canonAV(url,opts){const b0=cache.get(url)||{};const t=String(b0.title||'').replace(/\s*\((tv|sub|latino)\)\s*$/i,'').replace(/\s+(sub español|latino|castellano)$/i,'').trim();if(t.length<3)return null;
+  const rs=await Promise.race([AVP.search(t),sleep(6000).then(()=>[])]);const k=normQ(t);const ex=rs.find(r=>normQ(r.title)===k);if(!ex)return null;
+  const n=+(opts.ep||opts.epHint);if(!(n>0))return{url:ex.url};
+  const d=await AVP.info(ex.url);let max=Math.max(0,...(d.episodes||[]).map(e=>+e.number||0));if(n<=max&&n<=max-1)return{url:ex.url,ep:n};
+  /* cuántos episodios tuvo de verdad esa temporada (AniList), por si la fuente principal metió uno de la siguiente */
+  if(d.malId){const ck='mx'+d.malId;let m=SEASONN.get(ck);
+    for(let t=0;t<2&&m===undefined;t++){try{const j=await postJSON(AL,{query:'query($m:Int){Media(idMal:$m,type:ANIME){episodes status}}',variables:{m:+d.malId}});m=(j&&j.data&&j.data.Media)||null;SEASONN.set(ck,m)}catch(e){await sleep(1500)}}
+    if(m&&m.status==='FINISHED'&&m.episodes>0&&m.episodes<max)max=m.episodes}
+  if(n<=max)return{url:ex.url,ep:n};
+  /* episodio más allá de la temporada: se busca en las siguientes temporadas del mismo nombre */
+  const base=baseTitle(ex.title);const seq=rs.filter(r=>r.url!==ex.url&&normQ(r.title).startsWith(normQ(base))).map(r=>({r,i:seasonInfo(r,base)})).filter(o=>o.i&&o.i.s>=2).sort((a,b)=>a.i.s-b.i.s||a.i.p-b.i.p);
+  let left=n-max;for(const o of seq){const dd=await AVP.info(o.r.url);const m=Math.max(0,...(dd.episodes||[]).map(e=>+e.number||0));if(left<=m){cache.set(o.r.url,{...o.r,...dd,url:o.r.url});return{url:o.r.url,ep:left}}left-=m}
+  return null}
 async function openDetail(url,opts){
+  if(/monoschinos|tioanime|animeflv/i.test(url)&&!(opts&&opts.keep)&&!useApi()){let c=null;try{c=await canonAV(url,opts||{})}catch(e){}
+    if(c&&c.url!==url){const o={...(opts||{}),keep:1};if(c.ep){if(o.ep)o.ep=c.ep;else o.epHint=c.ep}return openDetail(c.url,o)}}
   const base0=cache.get(url)||{title:'',image:''};
   D={url,data:null,eps:[],lang:prefLang(url),seq:D.seq+1,avail:null,desc:true,fr:null,opts:opts||{}};const my=D.seq;
   $('#d-hero').innerHTML=art(base0,'center')+`<button class="hp" id="d-hp" aria-label="Ver episodios"><svg class="i"><use href="#i-play"/></svg></button><span class="hpl">Ver episodios</span>`;
@@ -3822,7 +3840,9 @@ async function loadSkips(tk){
 function pickSkips(){const L=P.skipList,d=V.duration;if(!L||!(d>60)||!isFinite(d)||P.skipFor===Math.round(d))return;P.skipFor=Math.round(d);
   /* se prefiere el envío que mide casi igual que el video; si ninguno coincide se usa el más parecido (las copias suelen diferir al final, no en la intro) */
   const best=arr=>{let b=null,bd=1e9;arr.forEach(r=>{const dd=r.len?Math.abs(r.len-d):SK_TOL;if(dd<bd||(dd===bd&&b&&b.mixed&&!r.mixed)){bd=dd;b=r}});return b&&bd<=Math.max(90,d*.2)?b:null};
-  const op=best(L.op),ed=best(L.ed.filter(r=>!r.mixed));const sk={};
+  let op=best(L.op);const ed=best(L.ed.filter(r=>!r.mixed));const sk={};
+  /* copia más corta (p. ej. Latino de One Piece: 13 s menos, recortados dentro de la intro): el salto termina antes, así nunca se come parte del episodio */
+  if(op&&op.len&&d<op.len-3){const cut=op.len-d;op={...op,b:op.b-cut};if(op.b-op.a<20)op=null}
   if(op&&op.b<=d-30)sk.op=op;if(ed&&(!op||ed.a>op.b))sk.ed=ed;P.skips=sk}
 /* el ending se mide desde el final (las copias del video pueden durar unos segundos más o menos) */
 function edStart(d){const e=P.skips&&P.skips.ed;if(!e)return null;const fromEnd=e.len?e.len-e.a:null;const st=fromEnd!=null&&fromEnd>0?d-fromEnd:e.a;return st>60&&st<d-5?st:null}

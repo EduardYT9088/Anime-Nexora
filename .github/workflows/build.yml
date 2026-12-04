@@ -5,7 +5,7 @@ name: Compilar APK
 on:
   push:
     branches: [main, master]
-    paths: ['index.html', '.github/workflows/build.yml']
+    paths: ['index.html', 'antiads.js', 'marcos/**', 'pc/**', '.github/workflows/build.yml']
   workflow_dispatch:
   schedule:
     - cron: '*/14 * * * *'   # despierta tu servidor cada 14 min (no compila el APK)
@@ -15,7 +15,7 @@ permissions:
 
 env:
   APP_NAME: "Animes Nexora Plus"
-  APP_VERSION: "1.0.4"   # <- cambia aquí la versión del APK
+  APP_VERSION: "1.0.5"   # <- cambia aquí la versión del APK
   # Comentarios (Supabase): pega aquí la "Project URL" y la clave pública ("anon" o "publishable")
   NX_SB_URL: "https://lvnuolgcqttvlkvgagde.supabase.co"
   NX_SB_KEY: "sb_publishable_vvj-N9C2rbS-_rXPtxOHtg_iRBDuPaq"
@@ -62,6 +62,7 @@ jobs:
         run: |
           mkdir -p _build/www
           cp index.html _build/www/index.html
+          if [ -d marcos ]; then cp -r marcos _build/www/marcos; fi
           # la versión de la app sale de APP_VERSION (se usa para avisar actualizaciones)
           sed -i "s/__APP_VERSION__/${APP_VERSION}/g" _build/www/index.html
           sed -i "s|__SB_URL__|${NX_SB_URL}|g; s|__SB_KEY__|${NX_SB_KEY}|g" _build/www/index.html
@@ -110,8 +111,12 @@ jobs:
           for L in https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro.mini-onlydomains.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/popupads-onlydomains.txt; do
             curl -sfL --retry 3 -m 60 "$L" | grep -v '^#' | tr -d '\r' | grep -E '^[a-z0-9.-]+$' >> assets/adhosts.txt || true
           done
+          # filtro de AdGuard DNS (el mismo de dns.adguard-dns.com), convertido a lista de dominios
+          curl -sfL --retry 3 -m 60 https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt | tr -d '\r' | grep -E '^\|\|[a-z0-9.-]+\^$' | sed -E 's/^\|\|//; s/\^$//' >> assets/adhosts.txt || true
           sort -u -o assets/adhosts.txt assets/adhosts.txt || true
           echo "Dominios de publicidad: $(wc -l < assets/adhosts.txt)"
+          # limpieza de publicidad dentro de las páginas de los servidores (se inyecta en el reproductor web)
+          cp "$GITHUB_WORKSPACE/antiads.js" assets/antiads.js && echo "Antianuncios OK"
           # Pantalla completa: usa la zona de la cámara perforada y oculta las barras al ver un episodio
           JDIR=java/$(echo "$APP_ID" | tr . /)
           mkdir -p $JDIR
@@ -198,6 +203,13 @@ jobs:
                   try { getActivity().runOnUiThread(() -> { try { getBridge().getWebView().setWebViewClient(new AdClient(getBridge(), self));
                       /* se recuerda cuándo se tocó la pantalla: la publicidad salta justo después de un toque */
                       getBridge().getWebView().setOnTouchListener((tv0, me) -> { if (me.getAction() == android.view.MotionEvent.ACTION_DOWN) lastTap = System.currentTimeMillis(); return false; });
+                      /* limpieza de publicidad dentro de las páginas de los servidores: corre al empezar cada página del reproductor web */
+                      try {
+                          if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                              String aj = readAsset(getContext(), "antiads.js");
+                              if (aj != null && aj.length() > 0) androidx.webkit.WebViewCompat.addDocumentStartJavaScript(getBridge().getWebView(), aj, java.util.Collections.singleton("*"));
+                          }
+                      } catch (Throwable t0) { }
                   } catch (Exception e) { } }); } catch (Exception e) { }
                   try { fromNotification(getActivity().getIntent()); } catch (Exception e) { }
               }
@@ -389,7 +401,6 @@ jobs:
                           final boolean[] done = {false};
                           final boolean[] ran = {false};
                           final boolean[] shown = {false};
-                          final Window.Callback[] prevCb = {null};
                           final int[] cleanN = {0};
                           /* deja solo la casilla de verificación sobre el fondo de la app (oculta textos, logo y pie de página) */
                           final String clean = "(function(){try{var b=document.body;if(!b)return;if(!document.getElementById('nxcf')){var s=document.createElement('style');s.id='nxcf';"
@@ -411,7 +422,7 @@ jobs:
                               r.put("cookie", CookieManager.getInstance().getCookie(url));
                               if (res != null) r.put("result", res);
                               call.resolve(r);
-                              hd.post(() -> { try { if (prevCb[0] != null) { getActivity().getWindow().setCallback(prevCb[0]); prevCb[0] = null; } if (shown[0]) getBridge().getWebView().setOnKeyListener(null); root.removeView(box); w.stopLoading(); w.destroy(); } catch (Exception e) { } });
+                              hd.post(() -> { try { if (shown[0]) { View av = getBridge().getWebView(); av.setOnKeyListener(null); av.setFocusable(true); av.setFocusableInTouchMode(true); av.requestFocus(); } root.removeView(box); w.stopLoading(); w.destroy(); } catch (Exception e) { } });
                           };
                           bt.setOnClickListener(v -> finish.accept("ERR cancelado"));
                           /* TV: OK = toque real sobre la casilla de Cloudflare (se busca su posición en la página); flechas = Tab; Atrás = cancelar */
@@ -512,19 +523,8 @@ jobs:
                                           shown[0] = true; sel[0] = 0; paintSel.run();
                                           if (onTv) hd.postDelayed(() -> aimBox.accept(false), 600);
                                           try { getBridge().getWebView().setOnKeyListener(keys); } catch (Exception e) { }
-                                          /* el control se intercepta a nivel de toda la ventana: así llega aunque el foco del televisor esté en otra parte */
-                                          if (prevCb[0] == null) try {
-                                              final Window wnd = getActivity().getWindow();
-                                              prevCb[0] = wnd.getCallback();
-                                              final Window.Callback base = prevCb[0];
-                                              wnd.setCallback((Window.Callback) java.lang.reflect.Proxy.newProxyInstance(Window.Callback.class.getClassLoader(), new Class<?>[]{ Window.Callback.class }, (proxy, mth, args) -> {
-                                                  if ("dispatchKeyEvent".equals(mth.getName()) && args != null && args.length == 1 && args[0] instanceof KeyEvent) {
-                                                      KeyEvent kev = (KeyEvent) args[0];
-                                                      if (keys.onKey(w, kev.getKeyCode(), kev)) return Boolean.TRUE;
-                                                  }
-                                                  try { return mth.invoke(base, args); } catch (java.lang.reflect.InvocationTargetException ite) { throw ite.getCause(); }
-                                              }));
-                                          } catch (Exception e) { prevCb[0] = null; }
+                                          /* el control llega a la verificación: la pantalla de atrás deja de poder tomar el foco mientras tanto */
+                                          try { View av = getBridge().getWebView(); av.setFocusable(false); av.setFocusableInTouchMode(false); w.requestFocus(); } catch (Exception e) { }
                                           w.evaluateJavascript("(function(){try{var f=document.querySelector('iframe');if(f)f.focus()}catch(e){}})()", null);
                                       } else if (chal && bar.getVisibility() == View.VISIBLE) {
                                           tv.setText(onTv ? tvMsg : "Verificación rápida\nToca la casilla de abajo para ver en Latino");
@@ -725,7 +725,7 @@ jobs:
               static final String[] ADK = { "doubleclick", "googlesyndication", "googleadservices", "adservice", "adsystem", "adserver", "adnxs", "popads", "popcash", "propeller", "onclick", "onclkds",
                   "adsterra", "a-ads", "exoclick", "exosrv", "exdynsrv", "juicyads", "trafficjunky", "hilltopads", "clickadu", "adcash", "monetag", "realsrv", "admaven", "ad-maven", "bidgear",
                   "tsyndicate", "taboola", "outbrain", "yllix", "clickaine", "purpleads", "richads", "pushads", "notix", "galaksion", "mgid", "revcontent", "adskeeper", "pemsrv", "clicksgear",
-                  "pushnami", "zeroredirect", "adspyglass", "popmyads", "cpmrate", "gatecpm", "cpmgate", "displaynetwork", "performanceformat", "ratecpm", "adblockeroff", "pushnotif", "push-notif" };
+                  "pushnami", "zeroredirect", "adspyglass", "popmyads", "cpmrate", "gatecpm", "cpmgate", "displaynetwork", "performanceformat", "ratecpm", "adblockeroff", "pushnotif", "push-notif" , "aliexpress", "temu.com", "shein", "alibaba", "1xbet", "melbet", "mostbet", "betwinner", "bet365", "betano", "casino", "stake.com", "rushbet", "wplay", "codere", "imasdk", "adtrafficquality" };
               static String rootOf(String h) {
                   if (h == null) return "";
                   String[] p = h.toLowerCase().split("[.]");
@@ -734,6 +734,13 @@ jobs:
               /* lista grande de dominios de publicidad (se guarda como huellas de 64 bits ordenadas: poca memoria y búsqueda rápida) */
               static volatile long[] adHashes = new long[0];
               static long fnv(String x) { long hh = 0xcbf29ce484222325L; for (int i = 0; i < x.length(); i++) { hh ^= x.charAt(i); hh *= 0x100000001b3L; } return hh; }
+              static String readAsset(Context ctx, String name) {
+                  try (java.io.InputStream in = ctx.getAssets().open(name)) {
+                      java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] b = new byte[8192]; int n;
+                      while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+                      return bo.toString("UTF-8");
+                  } catch (Exception e) { return null; }
+              }
               static void loadAdList(Context ctx) {
                   new Thread(() -> {
                       try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(ctx.getAssets().open("adhosts.txt")))) {
@@ -764,25 +771,72 @@ jobs:
                   for (String lab : l.split("[.]")) if (lab.equals("ads") || lab.equals("ad") || lab.equals("adserver") || lab.equals("pop") || lab.equals("popup") || lab.equals("track") || lab.equals("tracking")) return true;
                   return learned.contains(rootOf(l));
               }
+              static android.webkit.WebResourceResponse adPage() {
+                  String hp = "<!doctype html><html><body style=\"background:#000\"><script>try{if(parent===top)top.postMessage({nxAd:1,u:'blocked'},'*');else parent.postMessage({nxKill:1},'*')}catch(e){}</script></body></html>";
+                  try { return new android.webkit.WebResourceResponse("text/html", "utf-8", new java.io.ByteArrayInputStream(hp.getBytes("UTF-8"))); } catch (Exception e) { return null; }
+              }
+              static android.webkit.WebResourceResponse fetchWithRef(android.webkit.WebResourceRequest req, String ref) {
+                  try {
+                      java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(req.getUrl().toString()).openConnection();
+                      c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
+                      java.util.Map<String, String> rq = req.getRequestHeaders();
+                      if (rq != null) for (java.util.Map.Entry<String, String> e : rq.entrySet()) {
+                          String k = e.getKey(); if (k == null) continue; String kl = k.toLowerCase();
+                          if (kl.equals("referer") || kl.equals("origin") || kl.equals("host") || kl.equals("accept-encoding")) continue;
+                          c.setRequestProperty(k, e.getValue());
+                      }
+                      c.setRequestProperty("Referer", ref);
+                      int code = c.getResponseCode();
+                      String ct = c.getContentType(); String mime = ct == null ? "video/mp4" : ct.split(";")[0].trim();
+                      if (mime.equals("application/octet-stream") || mime.isEmpty()) mime = "video/mp4";
+                      java.util.Map<String, String> hd = new java.util.HashMap<>();
+                      for (String k : new String[]{ "Content-Range", "Content-Length", "Accept-Ranges", "Last-Modified", "ETag", "Cache-Control" }) { String v = c.getHeaderField(k); if (v != null) hd.put(k, v); }
+                      hd.put("Access-Control-Allow-Origin", "*");
+                      java.io.InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                      if (in == null) in = new java.io.ByteArrayInputStream(new byte[0]);
+                      String reason = c.getResponseMessage(); if (reason == null || reason.isEmpty()) reason = code == 206 ? "Partial Content" : "OK";
+                      if (code < 100 || code > 599 || (code >= 300 && code < 400)) return null;
+                      return new android.webkit.WebResourceResponse(mime, null, code, reason, hd, in);
+                  } catch (Exception e) { return null; }
+              }
               static class AdClient extends com.getcapacitor.BridgeWebViewClient {
                   final NexoraScreen pl;
                   AdClient(com.getcapacitor.Bridge b, NexoraScreen p) { super(b); pl = p; }
                   @Override
                   public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest req) {
                       try {
+                          /* videos que solo se ven con el Referer de su página (MP4Upload): la app los pide con ese Referer */
+                          if (req != null && req.getUrl() != null && !req.isForMainFrame() && "GET".equalsIgnoreCase(req.getMethod())) {
+                              String rh0 = req.getUrl().getHost(), rp0 = String.valueOf(req.getUrl().getPath());
+                              /* YourUpload: su servidor de video (vidcache.net) solo entrega el archivo si se dice que vienes de yourupload.com */
+                              if (rh0 != null && rh0.toLowerCase().endsWith("vidcache.net")) {
+                                  android.webkit.WebResourceResponse wr = fetchWithRef(req, "https://www.yourupload.com/");
+                                  if (wr != null) return wr;
+                              }
+                              if (rh0 != null && rh0.toLowerCase().endsWith("mp4upload.com") && rp0.contains("/d/")) {
+                                  android.webkit.WebResourceResponse wr = fetchWithRef(req, "https://www.mp4upload.com/");
+                                  if (wr != null) return wr;
+                              }
+                              /* ZOPlayer: su servidor no da permiso (CORS) para que el reproductor de la app lea la lista y los trozos del video: la app los pide por su cuenta */
+                              if (rh0 != null && rh0.toLowerCase().endsWith("gupload.site") && rp0.contains("/data/e/hls/") && !rp0.contains("/thumb")) {
+                                  android.webkit.WebResourceResponse wr = fetchWithRef(req, "https://gupload.site/");
+                                  if (wr != null) return wr;
+                              }
+                          }
                           if (pl.blockNav && req != null && !req.isForMainFrame() && req.getUrl() != null) {
                               String h = req.getUrl().getHost();
                               String pth = String.valueOf(req.getUrl().getPath()).toLowerCase();
                               boolean media = pth.contains("/hls") || pth.endsWith(".m3u8") || pth.endsWith(".ts") || pth.endsWith(".mp4") || pth.endsWith(".m4s") || pth.endsWith(".key") || pth.endsWith(".vtt") || pth.endsWith(".mpd");
                               if (h != null && !media && !rootOf(h).equals(pl.frameRoot)) {
-                                  if (isAdHost(h)) return new android.webkit.WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
-                                  /* justo después de un toque, una página nueva de otro sitio que no es de video = anuncio (p. ej. "Confirm you're not a robot") */
                                   String acc = null;
                                   java.util.Map<String, String> hd0 = req.getRequestHeaders();
                                   if (hd0 != null) for (java.util.Map.Entry<String, String> en : hd0.entrySet()) if ("accept".equalsIgnoreCase(en.getKey())) acc = en.getValue();
-                                  if (acc != null && acc.contains("text/html") && System.currentTimeMillis() - pl.lastTap < 5000 && !isVideoHost(h)) {
+                                  boolean doc = acc != null && acc.contains("text/html");
+                                  if (isAdHost(h)) return doc ? adPage() : new android.webkit.WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+                                  /* justo después de un toque, una página nueva de otro sitio que no es de video = anuncio (p. ej. "Confirm you're not a robot") */
+                                  if (doc && System.currentTimeMillis() - pl.lastTap < 5000 && !isVideoHost(h)) {
                                       learned.add(rootOf(h));
-                                      return new android.webkit.WebResourceResponse("text/html", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+                                      return adPage();
                                   }
                               }
                           }
@@ -813,6 +867,76 @@ jobs:
               @PluginMethod
               public void openAppSettings(PluginCall call) { done(call, appDetails()); }
 
+              /* Puente local (solo dentro del teléfono, 127.0.0.1): el reproductor pide aquí los videos MP4 que exigen el Referer de su página
+                 (MP4Upload, YourUpload); la app los baja con ese Referer y se los pasa al reproductor, con saltos (Range) incluidos */
+              static java.net.ServerSocket pxSock; static int pxPort = 0;
+              static synchronized int pxStart() {
+                  if (pxPort > 0 && pxSock != null && !pxSock.isClosed()) return pxPort;
+                  try {
+                      pxSock = new java.net.ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"));
+                      pxPort = pxSock.getLocalPort();
+                      Thread t = new Thread(() -> {
+                          while (true) {
+                              try { final java.net.Socket so = pxSock.accept(); Thread w = new Thread(() -> pxServe(so)); w.setDaemon(true); w.start(); }
+                              catch (Exception e) { if (pxSock == null || pxSock.isClosed()) break; }
+                          }
+                      });
+                      t.setDaemon(true); t.start();
+                  } catch (Exception e) { pxPort = 0; }
+                  return pxPort;
+              }
+              static void pxServe(java.net.Socket so) {
+                  java.net.HttpURLConnection c = null;
+                  try {
+                      so.setSoTimeout(30000);
+                      java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(so.getInputStream(), "ISO-8859-1"));
+                      String first = br.readLine(); if (first == null) { so.close(); return; }
+                      String[] pr = first.split(" "); String method = pr[0]; String path = pr.length > 1 ? pr[1] : "/";
+                      String range = null, ua = null, l;
+                      while ((l = br.readLine()) != null && !l.isEmpty()) {
+                          int i = l.indexOf(':'); if (i <= 0) continue; String k = l.substring(0, i).trim().toLowerCase(); String v = l.substring(i + 1).trim();
+                          if (k.equals("range")) range = v; else if (k.equals("user-agent")) ua = v;
+                      }
+                      java.io.OutputStream out = so.getOutputStream();
+                      android.net.Uri u = android.net.Uri.parse("http://x" + path);
+                      String target = u.getQueryParameter("u"), ref = u.getQueryParameter("r");
+                      if (method.equals("OPTIONS")) { out.write("HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: *\r\nConnection: close\r\n\r\n".getBytes("ISO-8859-1")); out.flush(); so.close(); return; }
+                      if (target == null || !(target.startsWith("https://") || target.startsWith("http://"))) { out.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("ISO-8859-1")); out.flush(); so.close(); return; }
+                      c = (java.net.HttpURLConnection) new java.net.URL(target).openConnection();
+                      c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
+                      if (ua != null) c.setRequestProperty("User-Agent", ua);
+                      if (ref != null) c.setRequestProperty("Referer", ref);
+                      if (range != null) c.setRequestProperty("Range", range);
+                      c.setRequestProperty("Accept-Encoding", "identity");
+                      if (method.equals("HEAD")) c.setRequestMethod("HEAD");
+                      int code = c.getResponseCode();
+                      StringBuilder h = new StringBuilder("HTTP/1.1 " + code + " " + (code == 206 ? "Partial Content" : code < 400 ? "OK" : "Error") + "\r\n");
+                      for (String k : new String[]{ "Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified", "ETag" }) { String v = c.getHeaderField(k); if (v != null) h.append(k).append(": ").append(v).append("\r\n"); }
+                      if (c.getHeaderField("Accept-Ranges") == null) h.append("Accept-Ranges: bytes\r\n");
+                      h.append("Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n");
+                      out.write(h.toString().getBytes("ISO-8859-1"));
+                      if (!method.equals("HEAD")) {
+                          java.io.InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                          if (is != null) { byte[] buf = new byte[65536]; int n; while ((n = is.read(buf)) > 0) out.write(buf, 0, n); is.close(); }
+                      }
+                      out.flush();
+                  } catch (Exception e) { }
+                  finally { try { if (c != null) c.disconnect(); } catch (Exception x) { } try { so.close(); } catch (Exception x) { } }
+              }
+              @PluginMethod
+              public void proxyPort(PluginCall call) { JSObject r = new JSObject(); r.put("port", pxStart()); call.resolve(r); }
+              /* TV: esconde el teclado en pantalla cuando ya no se está escribiendo (si no, el botón Atrás lo cierra y además retrocede en la app) */
+              @PluginMethod
+              public void hideKb(PluginCall call) {
+                  getActivity().runOnUiThread(() -> {
+                      try {
+                          android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+                          android.view.View v = getBridge().getWebView();
+                          if (im != null && v != null) im.hideSoftInputFromWindow(v.getWindowToken(), 0);
+                      } catch (Exception e) { }
+                      call.resolve();
+                  });
+              }
               @PluginMethod
               public void isTV(PluginCall call) {
                   boolean tv = false;
@@ -847,7 +971,7 @@ jobs:
 
           # Logo oficial Nexora: se toma la imagen que va dentro de index.html y se generan los iconos
           rm -f $RES/drawable*/ic_launcher_foreground.xml $RES/drawable*/ic_launcher_background.xml
-          grep -o 'data:image/webp;base64,[A-Za-z0-9+/=]*' "$GITHUB_WORKSPACE/index.html" | head -1 | cut -d, -f2 | base64 -d > /tmp/nx_logo.webp
+          grep -o 'id="nx-logo"[^>]*href="data:image/webp;base64,[A-Za-z0-9+/=]*' "$GITHUB_WORKSPACE/index.html" | head -1 | sed 's/.*base64,//' | base64 -d > /tmp/nx_logo.webp
           pip install --quiet pillow
           python3 - "$RES" <<'PY'
           import os, sys
@@ -938,6 +1062,9 @@ jobs:
           # WorkManager: revisor nativo de episodios nuevos con la app cerrada
           sed -i 's/^dependencies {/dependencies {\n    implementation "androidx.work:work-runtime:2.9.1"/' build.gradle
           grep -q "work-runtime" build.gradle && echo "WorkManager OK" || { echo "No se pudo agregar WorkManager"; exit 1; }
+          # androidx.webkit: script antianuncios al iniciar cada página dentro del reproductor web
+          sed -i 's/^dependencies {/dependencies {\n    implementation "androidx.webkit:webkit:1.9.0"/' build.gradle
+          grep -q "androidx.webkit:webkit" build.gradle && echo "WebKit OK" || { echo "No se pudo agregar androidx.webkit"; exit 1; }
           sed -i "s/versionCode 1$/versionCode ${GITHUB_RUN_NUMBER}/" build.gradle
           sed -i "s/versionName \"1.0\"/versionName \"${APP_VERSION}\"/" build.gradle
 
@@ -1790,7 +1917,10 @@ jobs:
         run: |
           if [ -n "$NEXORA_KEYSTORE" ]; then
             echo "$NEXORA_KEYSTORE" | base64 -d > _build/android/app/nexora.keystore
-            sed -i "0,/^android {/s//android {\n    signingConfigs { debug { storeFile file('nexora.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }/" _build/android/app/build.gradle
+            sed -i "0,/^android {/s//android {\n    lint { checkReleaseBuilds false; abortOnError false }\n    signingConfigs { debug { storeFile file('nexora.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' }\n        release { storeFile file('nexora.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }/" _build/android/app/build.gradle
+            # versión final (no de prueba): misma llave, así se actualiza encima sin desinstalar; los antivirus desconfían menos
+            sed -i "0,/minifyEnabled false/s//minifyEnabled false\n            signingConfig signingConfigs.release/" _build/android/app/build.gradle
+            grep -q "signingConfig signingConfigs.release" _build/android/app/build.gradle && echo "Compilación final OK" || { echo "No se pudo configurar la compilación final"; exit 1; }
             grep -q "nexora.keystore" _build/android/app/build.gradle && echo "Firma Nexora OK" || { echo "No se pudo configurar la firma"; exit 1; }
           else
             echo "::warning::Falta el secreto NEXORA_KEYSTORE. El APK se firmará con una clave temporal y no se podrá instalar encima de la versión anterior."
@@ -1800,12 +1930,12 @@ jobs:
         run: |
           cd _build/android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          if [ -f app/nexora.keystore ]; then ./gradlew assembleRelease --no-daemon --stacktrace; APK=app/build/outputs/apk/release/app-release.apk; else ./gradlew assembleDebug --no-daemon --stacktrace; APK=app/build/outputs/apk/debug/app-debug.apk; fi
           mkdir -p ../../out
-          AS=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner; "$AS" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | grep -i "DN\|SHA-256" || true
-          cp app/build/outputs/apk/debug/app-debug.apk "../../out/AnimesNexoraPlus-v${APP_VERSION}.apk"
+          AS=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner; "$AS" verify --print-certs "$APK" | grep -i "DN\|SHA-256" || true
+          cp "$APK" "../../out/AnimesNexoraPlus-v${APP_VERSION}.apk"
           # Copia con nombre fijo: el enlace .../releases/latest/download/AnimesNexoraPlus.apk siempre da la última versión oficial
-          cp app/build/outputs/apk/debug/app-debug.apk "../../out/AnimesNexoraPlus.apk"
+          cp "$APK" "../../out/AnimesNexoraPlus.apk"
 
       - name: Subir APK (Artifacts)
         uses: actions/upload-artifact@v4
@@ -1832,3 +1962,85 @@ jobs:
           body: |
             ${{ (github.ref_name != 'main' && github.ref_name != 'master') && 'Versión de PRUEBA, solo para probar. No es la oficial y la app no la ofrece como actualización.' || (github.event.head_commit.message || 'Nueva versión de Animes Nexora Plus') }}
           files: out/*.apk
+
+  # Versión para PC (Windows): la misma app dentro de Electron, con instalador y versión portable
+  pc:
+    if: github.event_name != 'schedule'
+    needs: apk
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Preparar la app de PC
+        run: |
+          mkdir -p pc/app
+          cp index.html pc/app/index.html
+          if [ -d marcos ]; then cp -r marcos pc/app/marcos; fi
+          cp antiads.js pc/app/antiads.js
+          : > pc/app/adhosts.txt
+          for L in https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro.mini-onlydomains.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/popupads-onlydomains.txt; do
+            curl -sfL --retry 3 -m 60 "$L" | grep -v '^#' | tr -d '\r' | grep -E '^[a-z0-9.-]+$' >> pc/app/adhosts.txt || true
+          done
+          curl -sfL --retry 3 -m 60 https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt | tr -d '\r' | grep -E '^\|\|[a-z0-9.-]+\^$' | sed -E 's/^\|\|//; s/\^$//' >> pc/app/adhosts.txt || true
+          sort -u -o pc/app/adhosts.txt pc/app/adhosts.txt || true
+          echo "Dominios de publicidad (PC): $(wc -l < pc/app/adhosts.txt)"
+          sed -i "s/__APP_VERSION__/${APP_VERSION}/g" pc/app/index.html
+          sed -i "s|__SB_URL__|${NX_SB_URL}|g; s|__SB_KEY__|${NX_SB_KEY}|g" pc/app/index.html
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          import re,base64,io
+          from PIL import Image
+          s=open('index.html',encoding='utf-8').read()
+          m=re.search(r'id="nx-logo"[^>]*href="data:image/webp;base64,([A-Za-z0-9+/=]+)',s)
+          im=Image.open(io.BytesIO(base64.b64decode(m.group(1)))).convert('RGBA').resize((512,512),Image.LANCZOS)
+          im.save('pc/build/icon.png'); im.resize((256,256),Image.LANCZOS).save('pc/app/icon.png')
+          print('Ícono listo')
+          PY
+          cd pc && npm pkg set version="${APP_VERSION}"
+
+      - name: Compilar para Windows
+        working-directory: pc
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --publish never
+          ls -la dist
+
+      - name: Prueba rápida (abre la app y revisa el inicio)
+        shell: pwsh
+        working-directory: pc
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'smoke'; New-Item -ItemType Directory -Force -Path $d | Out-Null
+          $env:NX_SMOKE = $d
+          $exe = Get-ChildItem 'dist/win-unpacked' -Filter '*.exe' | Where-Object { $_.Name -notmatch 'Uninstall' } | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); Write-Output 'La prueba tardó demasiado' }
+          if (Test-Path "$d/smoke.json") { Get-Content "$d/smoke.json" } else { Write-Output '::warning::La prueba rápida no dejó resultado' }
+          Copy-Item "$d/*" -Destination 'dist' -ErrorAction SilentlyContinue
+
+      - name: Subir prueba (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimesNexoraPlus-PC-prueba
+          path: |
+            pc/dist/smoke.json
+            pc/dist/pc-inicio.png
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ env.APP_VERSION }}${{ (github.ref_name != 'main' && github.ref_name != 'master') && '-prueba' || '' }}
+        run: |
+          cd pc/dist
+          ls *.exe
+          gh release upload "$TAG" AnimesNexoraPlus-PC-*.exe --clobber --repo "${{ github.repository }}"

@@ -1,0 +1,48 @@
+# Lista de animes en Latino de Latanime (latanime.org) para que la app encuentre el Latino aunque el nombre no coincida
+# (p. ej. «Shuumatsu no Walküre II» = shuumatsu-no-valkyrie-s2-latino). Se actualiza cada 6 horas (desde las 12 AM de Colombia) en la rama "datos-latanime".
+# Los episodios nuevos NO dependen de esta lista: la app los lee directo de la página del anime cada vez que lo abres.
+name: Lista de Latanime
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 5,11,17,23 * * *'   # 12 AM, 6 AM, 12 PM y 6 PM hora de Colombia
+
+permissions:
+  contents: write
+
+jobs:
+  latanime:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Leer el catálogo de Latanime
+        run: |
+          mkdir out && cd out
+          python3 - <<'PY'
+          import re, json, time, urllib.request
+          UA = 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36'
+          def get(u):
+              err = None
+              for _ in range(3):
+                  try:
+                      r = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA, 'Referer': 'https://latanime.org/'}), timeout=40)
+                      return r.read().decode('utf8', 'ignore')
+                  except Exception as e:
+                      err = e; time.sleep(4)
+              raise err
+          seen = {}
+          for p in range(1, 400):
+              try: h = get(f'https://latanime.org/animes?p={p}')
+              except Exception as e: print('página', p, e); break
+              new = [s for s in dict.fromkeys(re.findall(r'href="https://latanime\.org/anime/([^"]+)"', h)) if s not in seen]
+              if not new: break
+              for s in new: seen[s] = 1
+              time.sleep(0.4)
+          lat = sorted(s for s in seen if s.endswith('-latino'))
+          print(len(seen), 'animes,', len(lat), 'en Latino')
+          if len(lat) < 200: raise SystemExit('Muy pocos resultados (¿bloqueo?): no se publica la lista')
+          json.dump({'v': 1, 'at': int(time.time()), 'i': lat}, open('latanime.json', 'w'), separators=(',', ':'))
+          PY
+          git init -q && git checkout -q -b datos-latanime && git add latanime.json
+          git -c user.name=nexora-bot -c user.email=nexora-bot@users.noreply.github.com commit -q -m "Lista de Latanime"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" datos-latanime

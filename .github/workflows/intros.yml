@@ -1,0 +1,61 @@
+# Intros que AniSkip no tiene: se miden comparando episodios vecinos del mismo anime (el mismo tramo de video repetido = la intro).
+# Se guardan en la rama "datos-intros" (i/<id de MyAnimeList>.json). La app las usa solo cuando AniSkip no tiene ese episodio.
+name: Intros medidas
+
+on:
+  push:
+    branches: [intros-run]   # mientras la versión nueva no esté en main: subir a esta rama la pone a medir
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: 'Animes a revisar primero (slugs de la fuente, separados por coma)'
+        required: false
+      minutes:
+        description: 'Minutos de trabajo'
+        required: false
+        default: '300'
+  schedule:
+    - cron: '20 5 * * *'   # 12:20 AM de Colombia
+
+permissions:
+  contents: write
+
+concurrency:
+  group: intros
+  cancel-in-progress: false
+
+jobs:
+  intros:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Herramientas
+        run: |
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          npm i --no-save playwright@1.49.1 >/dev/null 2>&1
+      - name: Lo medido antes
+        run: |
+          mkdir -p out
+          if git ls-remote --exit-code origin datos-intros >/dev/null 2>&1; then
+            git fetch -q --depth 1 origin datos-intros && git --work-tree=out checkout FETCH_HEAD -- . && git reset -q
+          fi
+          ls out | head
+      - name: Medir intros
+        env:
+          SLUGS: ${{ github.event.inputs.slugs }}
+          MINUTES: ${{ github.event.inputs.minutes }}
+          OUT: out
+        run: |
+          [ -z "$SLUGS" ] && [ -f .github/intros/slugs.txt ] && export SLUGS="$(cat .github/intros/slugs.txt)"
+          [ -z "$MINUTES" ] && export MINUTES="$(cat .github/intros/minutes.txt 2>/dev/null || echo 300)"
+          node .github/intros/run.js
+      - name: Publicar
+        if: always()
+        run: |
+          cd out && [ -f st.json ] || exit 0
+          git init -q && git checkout -q -b datos-intros && git add -A
+          git -c user.name=nexora-bot -c user.email=nexora-bot@users.noreply.github.com commit -q -m "Intros medidas"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" datos-intros

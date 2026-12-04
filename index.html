@@ -2395,8 +2395,17 @@ async function resolveDirect(urls){
     try{s=await fn(u)}catch(e){diag(lb+': '+((e&&e.message)||'error'));throw e}
     const arr=(Array.isArray(s)?s:[s]).filter(x=>x&&x!==u);if(!arr.length){diag(lb+': sin enlace de video');throw 0}
     return{streamUrl:arr[0],alts:arr.slice(1),mediaType:mtype(arr[0]),resolvedFrom:u}});
-  try{return await Promise.any(jobs)}catch(e){throw new Error('No se pudo extraer el video')}
+  /* cuando varios servidores responden casi a la vez, se elige el que en este teléfono suele empezar a reproducir más rápido */
+  return await new Promise((res,rej)=>{const ok=[];let left=jobs.length,timer=null,done=false;
+    const pick=()=>{if(done)return;done=true;clearTimeout(timer);ok.sort((a,b)=>spdOf(a.resolvedFrom)-spdOf(b.resolvedFrom));res(ok[0])};
+    jobs.forEach(j=>j.then(r=>{ok.push(r);if(!timer)timer=setTimeout(pick,ok.length&&left>1?700:0)},()=>{}).finally(()=>{left--;if(!left){if(ok.length)pick();else if(!done){done=true;rej(new Error('No se pudo extraer el video'))}}}))})
 }
+/* velocidad de arranque de cada servidor (segundos hasta que se ve la imagen), aprendida de lo que ves */
+const SPD=store.get('nx_spd',{});
+const spdKey=u=>{const h=hostOf(u||'').replace(/^(www|player|play|embed|cdn)\d*\./,'');return BYSEHOST.test(h)?'byse':h.split('.').slice(-2).join('.')};
+function spdOf(u){const v=SPD[spdKey(u)];return v&&v.n?v.ms:2500}
+function spdLearn(u,ms){const k=spdKey(u);if(!k)return;const v=SPD[k]||{ms,n:0};v.ms=Math.round(v.n?v.ms*0.7+ms*0.3:ms);v.n=Math.min(20,v.n+1);SPD[k]=v;
+  const ks=Object.keys(SPD);if(ks.length>60)delete SPD[ks[0]];store.set('nx_spd',SPD)}
 
 /* Nombres alternativos: "solo leveling" → "Ore dake Level Up na Ken" */
 async function postJSON(url,body){
@@ -3513,8 +3522,11 @@ async function attach(url,type,tk){
     h.on(Hls.Events.LEVEL_SWITCHED,()=>paintQ());
     h.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal){if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&!P._retry){P._retry=1;h.startLoad()}else{P._retry=0;fail('HLS '+(d.details||d.type))}}});
   }else{V.src=url;V.play().catch(()=>{})}
-  /* si en 35 s no llega ni un trozo del video, no se queda cargando para siempre: pasa a otro servidor */
-  clearTimeout(P.stT);P.stT=setTimeout(()=>{if(tk===P.tk&&P.mode==='video'&&!P.isLocal&&V.readyState<2&&!(V.currentTime>0)&&!V.paused)fail('no arrancó en 35 s')},35000);
+  /* si no llega ni un trozo del video, no se queda cargando para siempre: pasa a otro servidor (antes si hay más donde elegir) */
+  const sl=(P.servers[P.lang]||[]),more=sl.filter(x=>SRC.canResolve(x)&&!(P.skip||new Set()).has(x.url)).length>0;
+  clearTimeout(P.stT);P.stT=setTimeout(()=>{if(tk===P.tk&&P.mode==='video'&&!P.isLocal&&V.readyState<2&&!(V.currentTime>0)&&!V.paused){const it=sl[P.idx];if(it)spdLearn(it.url,30000);fail('no arrancó a tiempo')}},more?22000:35000);
+  /* se aprende cuánto tardó este servidor en mostrar la imagen */
+  if(!P.isLocal){const it=sl[P.idx],t0=performance.now();if(it)V.addEventListener('playing',()=>{if(tk===P.tk)spdLearn(it.url,performance.now()-t0)},{once:true})}
   updSrvName();
 }
 /* ¿el video de este servidor sigue existiendo? (evita abrir páginas que dicen "File is no longer available") */

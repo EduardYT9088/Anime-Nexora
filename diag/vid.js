@@ -1,6 +1,6 @@
 const UA='Mozilla/5.0 (Linux; Android 13; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36';
-const unpack=src=>{const m=src.match(/eval\((function\(p,a,c,k,e,d\)[\s\S]*?\.split\('\|'\)[^)]*\))\)/);if(!m)return'';try{return eval('('+m[1]+')')}catch(e){return''}};
-const dur=async(u,h)=>{const r=await fetch(u,{headers:{'User-Agent':UA,...h}});let t=await r.text();if(/EXT-X-STREAM-INF/.test(t)){const v=t.split('\n').find(l=>l&&!l.startsWith('#'));const r2=await fetch(new URL(v,r.url).href,{headers:{'User-Agent':UA,...h}});t=await r2.text()}
-  const s=[...t.matchAll(/#EXTINF:([\d.]+)/g)].reduce((a,m)=>a+ +m[1],0);return `${Math.round(s)} s (${(t.match(/#EXTINF/g)||[]).length} trozos)`};
-(async()=>{const r=await fetch('https://uqload.cx/embed-se3c7fae0ars.html',{headers:{'User-Agent':UA,Referer:'https://latanime.org/'}});const raw=await r.text();const t=unpack(raw)+'\n'+raw;const m=t.match(/(https:\/\/[^"' ]+\.m3u8[^"' ]*)/);console.log('largo',raw.length,'packed',/eval\(function\(p,a,c,k/.test(raw),'m3u8',m&&m[1]);if(!m){console.log(raw.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,600));return}
- for(const [n,h] of [['sin nada',{}],['Referer uqload',{Referer:'https://uqload.vc/'}],['Referer+Origin uqload',{Referer:'https://uqload.vc/',Origin:'https://uqload.vc'}],['Origin localhost',{Origin:'http://localhost',Referer:'http://localhost/'}]])console.log(n+': '+await dur(m[1],h))})();
+(async()=>{const g=async u=>{const r=await fetch(u,{headers:{'User-Agent':UA,Referer:'https://latanime.org/'}});return [r.status,await r.text()]};
+ for(const s of ['black-clover-latino','black-clover-mahou-tei-no-ken-latino','black-clover-sword-of-the-wizard-king-latino']){const [st,t]=await g('https://latanime.org/anime/'+s);const n=[...new Set(t.match(/-episodio-(\d+)"/g)||[])].map(x=>+x.match(/\d+/)[0]).sort((a,b)=>a-b);console.log(s,st,n.length,n.slice(-3))}
+ const [st,t]=await g('https://animeav1.com/media/black-clover');const n=[...new Set(t.match(/\/media\/black-clover\/(\d+)/g)||[])].map(x=>+x.split('/').pop()).sort((a,b)=>a-b);console.log('animeav1',st,n.length,n.slice(-4));
+ const [s2,t2]=await g('https://animeav1.com/media/black-clover/171');console.log('av1 171',s2,(t2.match(/<title>[^<]*/)||[''])[0],/Latino|DUB|dub/i.test(t2)?'menciona dub':'', (t2.match(/"(?:DUB|SUB)"/g)||[]).join(','));
+})();

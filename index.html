@@ -3488,6 +3488,28 @@ function nxLoader(){if(NxLoader||!window.Hls)return NxLoader;const Base=Hls.Defa
         cb.onSuccess({url:r.url||ctx.url,data:d},st,ctx,null)})
       .catch(e=>{if(!this._nxab)cb.onError({code:0,text:String(e&&e.message||e)},ctx,null,st)})}
     abort(){this._nxab=true;try{super.abort()}catch(e){}}};return NxLoader}
+/* Trozos por adelantado: los servidores gratis limitan la velocidad de CADA conexión y a veces un trozo tarda 3 s y otro 30 s.
+   Mientras ves un trozo, la app ya baja los siguientes a la vez (2 en TV, 3 en teléfono/PC): un trozo lento no congela el video */
+const PF=new Map();let PFrun=0;
+function pfGet(url){if(NXL.test(url)&&NH&&!window.NX_PC)return NH.request({url,method:'GET',headers:{'User-Agent':UA,'Referer':'https://gupload.site/','Accept':'*/*'},responseType:'arraybuffer',connectTimeout:15000,readTimeout:60000})
+    .then(r=>{if(r.status>=400)throw new Error('HTTP '+r.status);const d=r.data;return typeof d==='string'?b64ab(d):(d instanceof ArrayBuffer?d:new Uint8Array(d).buffer)});
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),60000);
+  return fetch(url,{credentials:'omit',signal:ac.signal}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()}).finally(()=>clearTimeout(tm))}
+function pfStart(url){let e=PF.get(url);if(e)return e;const t0=performance.now();PFrun++;
+  e={t0,p:pfGet(url).then(buf=>({buf,t0,t1:performance.now()})).finally(()=>{PFrun--})};e.p.catch(()=>PF.delete(url));PF.set(url,e);return e}
+function pfAhead(h,f){try{const lv=h.levels[f.level],d=lv&&lv.details;if(!d||!d.fragments)return;const i=f.sn-d.startSN,max=isTV?2:3;
+    /* se borran los trozos ya vistos o de otra calidad: poca memoria (importante en TV) */
+    const keep=new Set(d.fragments.slice(Math.max(0,i),i+max+1).map(x=>x.url));for(const k of PF.keys())if(!keep.has(k))PF.delete(k);
+    for(let j=i+1;j<=i+max&&j<d.fragments.length;j++){const x=d.fragments[j];if(PFrun>=max)break;if(x&&x.url&&!x.byteRange?.length&&!PF.has(x.url))pfStart(x.url)}}catch(e){}}
+let PfLoader=null;
+function pfLoader(){if(PfLoader||!window.Hls)return PfLoader;const Base=nxLoader()||Hls.DefaultConfig.loader;
+  PfLoader=class extends Base{load(ctx,cfg,cb){const f=ctx.frag,h=P.hls;
+    if(!f||!h||ctx.rangeStart||ctx.rangeEnd||(f.byteRange&&f.byteRange.length)||ctx.responseType!=='arraybuffer')return super.load(ctx,cfg,cb);
+    const st=this.stats;this._pfab=false;const e=pfStart(ctx.url);st.loading.start=Math.min(e.t0,performance.now());pfAhead(h,f);
+    e.p.then(({buf,t0,t1})=>{if(this._pfab)return;PF.delete(ctx.url);st.loading.start=t0;st.loading.first=t0+Math.max(1,(t1-t0)*0.1);st.loading.end=t1;st.loaded=st.total=buf.byteLength;
+        cb.onSuccess({url:ctx.url,data:buf},st,ctx,null);pfAhead(h,f)})
+      .catch(()=>{if(this._pfab)return;PF.delete(ctx.url);st.loading.start=0;try{super.load(ctx,cfg,cb)}catch(x){cb.onError({code:0,text:'trozo'},ctx,null,st)}})}
+    abort(){this._pfab=true;try{super.abort()}catch(e){}}};return PfLoader}
 async function attach(url,type,tk){
   await loadHls();if(tk!==P.tk)return;
   if(P.hls){try{P.hls.destroy()}catch(e){}P.hls=null}
@@ -3506,12 +3528,13 @@ async function attach(url,type,tk){
   /* videos falsos o recortados: algunos servidores dan un aviso corto ("usa Premium", "your own player") en vez del episodio */
   if(P.lenH)V.removeEventListener('durationchange',P.lenH);
   P.lenH=()=>{if(tk!==P.tk||P.isLocal)return;const d=V.duration;if(!(d>0)||!isFinite(d)||d>=75)return;
-    V.removeEventListener('durationchange',P.lenH);P.lenH=null;toast('Este servidor no dio el episodio completo: probando otro…');fail('video de '+Math.round(d)+' s, no es el episodio')};
+    V.removeEventListener('durationchange',P.lenH);P.lenH=null;loader(true,`${FLAG[P.lang]} Cambiando de servidor…`);fail('video de '+Math.round(d)+' s, no es el episodio')};
   V.addEventListener('durationchange',P.lenH);
   if(type==='hls'&&window.Hls&&Hls.isSupported()){
     /* empieza con la calidad que aguanta TU internet (velocidad medida en los videos anteriores), no siempre alta ni siempre baja */
     const bw0=Math.min(6e6,Math.max(4e5,+store.get('nx_bw',0)||9e5));
-    const h=new Hls({maxBufferLength:90,maxMaxBufferLength:150,maxBufferSize:120*1000*1000,backBufferLength:90,maxBufferHole:1,startFragPrefetch:true,enableWorker:true,fragLoadingMaxRetry:4,manifestLoadingMaxRetry:3,abrEwmaDefaultEstimate:bw0,testBandwidth:true,...(NXL.test(url)&&nxLoader()?{loader:nxLoader()}:{})});P.hls=h;h.loadSource(url);h.attachMedia(V);
+    const h=new Hls({maxBufferLength:90,maxMaxBufferLength:150,maxBufferSize:120*1000*1000,backBufferLength:90,maxBufferHole:1,startFragPrefetch:true,enableWorker:true,fragLoadingMaxRetry:6,manifestLoadingMaxRetry:3,abrEwmaDefaultEstimate:bw0,testBandwidth:true,...(NXL.test(url)&&nxLoader()?{loader:nxLoader()}:{}),...(pfLoader()?{fLoader:pfLoader()}:{}),
+      /* TV: menos memoria para que no se trabe */...(isTV?{maxBufferSize:60*1000*1000,backBufferLength:30}:{})});PF.clear();P.hls=h;h.loadSource(url);h.attachMedia(V);
     let bwT=0;h.on(Hls.Events.FRAG_LOADED,()=>{const now=Date.now();if(now-bwT<8000)return;bwT=now;const b=h.bandwidthEstimate;if(b>0&&isFinite(b))store.set('nx_bw',Math.round(b))});
     h.on(Hls.Events.MANIFEST_PARSED,()=>{applyQ(h);V.playbackRate=P.speed;V.play().catch(()=>{});
       /* si a los 6 s todavía no arranca en automático, baja a la calidad más ligera para empezar ya (luego vuelve a subir sola) */
@@ -3525,6 +3548,9 @@ async function attach(url,type,tk){
   /* si no llega ni un trozo del video, no se queda cargando para siempre: pasa a otro servidor (antes si hay más donde elegir) */
   const sl=(P.servers[P.lang]||[]),more=sl.filter(x=>SRC.canResolve(x)&&!(P.skip||new Set()).has(x.url)).length>0;
   clearTimeout(P.stT);P.stT=setTimeout(()=>{if(tk===P.tk&&P.mode==='video'&&!P.isLocal&&V.readyState<2&&!(V.currentTime>0)&&!V.paused){const it=sl[P.idx];if(it)spdLearn(it.url,30000);fail('no arrancó a tiempo')}},more?22000:35000);
+  /* a mitad del episodio: si se queda cargando más de 30 s y hay otro servidor, se cambia sin avisos y sigue en el mismo minuto */
+  clearTimeout(P.wT);V.onwaiting=()=>{clearTimeout(P.wT);if(tk!==P.tk||P.isLocal||!(V.currentTime>5))return;P.wT=setTimeout(()=>{if(tk===P.tk&&P.mode==='video'&&V.readyState<3&&!V.paused&&more){const it=sl[P.idx];if(it)spdLearn(it.url,20000);fail('se quedó cargando')}},30000)};
+  V.onplaying=()=>clearTimeout(P.wT);
   /* se aprende cuánto tardó este servidor en mostrar la imagen */
   if(!P.isLocal){const it=sl[P.idx],t0=performance.now();if(it)V.addEventListener('playing',()=>{if(tk===P.tk)spdLearn(it.url,performance.now()-t0)},{once:true})}
   updSrvName();
@@ -3561,7 +3587,7 @@ async function frameNext(tk){if(tk!==P.tk)return;const q=P.fq||[];
 /* la página del servidor avisa "File is no longer available": la app pasa sola al siguiente servidor */
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.nxDead!==1||P.mode!=='frame'||!stack.includes('player'))return;
   const now=Date.now();if(now-(P.deadT||0)<4000)return;P.deadT=now;try{ALIVE.set(String(F.src)+'|r',false)}catch(x){}
-  toast('Este servidor ya no tiene el video: probando otro…');const tk=++P.tk;resetMedia();frameNext(tk)});
+  const tk=++P.tk;resetMedia();frameNext(tk)});
 /* el reproductor web se fue a otro sitio sin video (p. ej. AliExpress, apuestas): es publicidad -> se vuelve al video */
 const VIDRX=/filemoon|moon|voe|wish|dood|d000d|ok\.ru|mp4upload|yourupload|vidcache|tape|mixdrop|vidhide|lions|lulu|byse|uqload|mega|upstream|vidguard|streamvid|dropload|zilla|vidmoly|vidoza|sendvid|netu|hqq|waaw|embed|player|stream|video|vid|play|cdn|hls|jwp|animeav1|animeflv|tioanime|monoschinos|pixeldrain|maru|fembed|gupload|hexload|savefiles|p2p|upnshare|ninja/i;
 const SHOPRX=/aliexpress|temu|shein|alibaba|amazon\.|1xbet|melbet|mostbet|betwinner|bet365|betano|casino|stake\.|rushbet|wplay|codere|tinder|badoo/i;
@@ -3573,7 +3599,7 @@ window.addEventListener('message',e=>{const d=e.data;if(!d||d.nxHere!==1||P.mode
 window.addEventListener('message',e=>{const d=e.data;if(!d||d.nxAd!==1||P.mode!=='frame'||!stack.includes('player'))return;
   const now=Date.now();if(now-(P.adT||0)<2500)return;P.adT=now;P.adN=(P.adN||0)+1;
   if(P.adN<=2&&P.fUrl){toast('Se quitó una página de publicidad');F.src='about:blank';setTimeout(()=>{if(P.mode==='frame')F.src=P.fUrl},120);return}
-  toast('Este servidor insiste con publicidad: probando otro…');const tk=++P.tk;resetMedia();frameNext(tk)});
+  const tk=++P.tk;resetMedia();frameNext(tk)});
 const RJS="(function(){var n=0;function t(){n++;var b=document.body?document.body.innerText:'';var v=document.querySelector('video,iframe,canvas,object,embed');if(n>=16||(n>=5&&(b.length>15||v))){window.__nxr=JSON.stringify({t:b.slice(0,3000),ti:document.title||'',v:!!v})}else setTimeout(t,500)}t()})()";
 async function renderAlive(u){const key=u+'|r';if(ALIVE.has(key))return ALIVE.get(key);if(!NXS||!NXS.webGet)return true;let ok=true;
   try{const w=await Promise.race([NXS.webGet({url:u,timeout:10000,quiet:99999999,js:RJS}),sleep(13000).then(()=>null)]);

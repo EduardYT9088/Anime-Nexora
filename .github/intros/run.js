@@ -6,7 +6,9 @@ const OUT=process.env.OUT||'out',BUDGET=(+process.env.MINUTES||300)*60e3,T0=Date
 const lg=(...a)=>console.log(((Date.now()-T0)/1000|0)+'s',...a);const left=()=>BUDGET-(Date.now()-T0);
 fs.mkdirSync(OUT+'/i',{recursive:true});
 const rd=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){return d}};
-const ST=rd(OUT+'/st.json',{cur:1,done:{},stats:{det:0,no:0,ak:0,chk:0,chkOk:0}});ST.stats=ST.stats||{det:0,no:0,ak:0,chk:0,chkOk:0};
+let ST=rd(OUT+'/st.json',{cur:1,done:{},stats:{det:0,no:0,ak:0,chk:0,chkOk:0}});
+/* v2: cada intro tiene que aparecer igual contra DOS episodios vecinos; lo medido con la regla anterior se vuelve a medir */
+if(ST.ver!==2){ST={ver:2,cur:1,done:{},stats:{det:0,no:0,ak:0,chk:0,chkOk:0}};try{for(const f of fs.readdirSync(OUT+'/i'))fs.unlinkSync(OUT+'/i/'+f)}catch(e){}}ST.stats=ST.stats||{det:0,no:0,ak:0,chk:0,chkOk:0};
 const save=()=>{fs.writeFileSync(OUT+'/st.json',JSON.stringify(ST))};
 http.createServer((q,s)=>{const p0=decodeURIComponent(q.url.split('?')[0]);const f=p0==='/'?'index.html':path.join('.',p0);if(!fs.existsSync(f)){s.statusCode=404;return s.end()}s.setHeader('Content-Type',f.endsWith('.html')?'text/html':'application/javascript');s.end(fs.readFileSync(f))}).listen(8126);
 const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
@@ -39,11 +41,14 @@ function probe(url,ref){return new Promise(r=>{const p=spawn('ffprobe',['-v','er
    const miss=[];for(const n of todo){const r=await aniskip(a.malId,n);if(r===null)continue;if(r.some(x=>x.t==='op')){ST.done[a.malId+'|'+n]={r:'ak',t:Date.now()};ST.stats.ak++}else miss.push(n)}
    for(const n of miss){if(left()<8*60e3)break;const i=a.eps.indexOf(n);const nb=[a.eps[i+1],a.eps[i-1],a.eps[i+2],a.eps[i-2]].filter(x=>x!=null);
      const A=await sigOf(slug,n);if(!A){ST.done[a.malId+'|'+n]={r:'no',t:Date.now(),w:'sin video'};continue}
-     let hit=null;for(const m of nb){const B=await sigOf(slug,m);if(!B)continue;const c=det.common(A.f,B.f,40,165);
-       if(c&&c.a1<WIN-2&&c.b1<WIN-2){hit={a:c.a0,b:c.a1,len:A.dur,with:m};
+     const hits=[];let tried=0;
+     for(const m of nb){if(hits.length>=2)break;const B=await sigOf(slug,m);if(!B)continue;tried++;const c=det.common(A.f,B.f,40,165);
+       if(c&&c.a1<WIN-2&&c.b1<WIN-2){hits.push({a:c.a0,b:c.a1,with:m});
          /* el vecino con AniSkip sirve de control: si nuestro tramo cae donde AniSkip dice, el método está midiendo bien */
-         const ak=await aniskip(a.malId,m);const op=ak&&ak.find(x=>x.t==='op');if(op){ST.stats.chk++;if(Math.abs(op.a-c.b0)<=4&&Math.abs(op.b-c.b1)<=6)ST.stats.chkOk++}
-         break}}
+         const ak=await aniskip(a.malId,m);const op=ak&&ak.find(x=>x.t==='op');if(op){ST.stats.chk++;const ok=Math.abs(op.a-c.b0)<=4&&Math.abs(op.b-c.b1)<=6;if(ok)ST.stats.chkOk++;(ST.checks=ST.checks||[]).push({t:a.title,ep:m,nuestro:[c.b0,c.b1],aniskip:[+op.a.toFixed(1),+op.b.toFixed(1)],ok});if(ST.checks.length>400)ST.checks.shift()}}}
+     let hit=null;
+     if(hits.length>=2){const[x,y]=hits;if(Math.abs(x.a-y.a)<=3&&Math.abs(x.b-y.b)<=4)hit={a:Math.max(x.a,y.a),b:Math.min(x.b,y.b),len:A.dur,with:x.with+' y ep'+y.with}}
+     else if(hits.length===1&&tried===1&&a.eps.length<=2)hit={...hits[0],len:A.dur};
      if(hit){data.e[String(n)]={a:hit.a,b:hit.b,len:hit.len};changed=true;ST.done[a.malId+'|'+n]={r:'det',t:Date.now()};ST.stats.det++;lg(`   ep${n}: intro ${hit.a}–${hit.b} s (comparado con ep${hit.with})`)}
      else{ST.done[a.malId+'|'+n]={r:'no',t:Date.now()};ST.stats.no++}}
    if(changed){data.t=Date.now();fs.writeFileSync(F,JSON.stringify(data))}save();

@@ -867,6 +867,64 @@ jobs:
               @PluginMethod
               public void openAppSettings(PluginCall call) { done(call, appDetails()); }
 
+              /* Puente local (solo dentro del teléfono, 127.0.0.1): el reproductor pide aquí los videos MP4 que exigen el Referer de su página
+                 (MP4Upload, YourUpload); la app los baja con ese Referer y se los pasa al reproductor, con saltos (Range) incluidos */
+              static java.net.ServerSocket pxSock; static int pxPort = 0;
+              static synchronized int pxStart() {
+                  if (pxPort > 0 && pxSock != null && !pxSock.isClosed()) return pxPort;
+                  try {
+                      pxSock = new java.net.ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"));
+                      pxPort = pxSock.getLocalPort();
+                      Thread t = new Thread(() -> {
+                          while (true) {
+                              try { final java.net.Socket so = pxSock.accept(); Thread w = new Thread(() -> pxServe(so)); w.setDaemon(true); w.start(); }
+                              catch (Exception e) { if (pxSock == null || pxSock.isClosed()) break; }
+                          }
+                      });
+                      t.setDaemon(true); t.start();
+                  } catch (Exception e) { pxPort = 0; }
+                  return pxPort;
+              }
+              static void pxServe(java.net.Socket so) {
+                  java.net.HttpURLConnection c = null;
+                  try {
+                      so.setSoTimeout(30000);
+                      java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(so.getInputStream(), "ISO-8859-1"));
+                      String first = br.readLine(); if (first == null) { so.close(); return; }
+                      String[] pr = first.split(" "); String method = pr[0]; String path = pr.length > 1 ? pr[1] : "/";
+                      String range = null, ua = null, l;
+                      while ((l = br.readLine()) != null && !l.isEmpty()) {
+                          int i = l.indexOf(':'); if (i <= 0) continue; String k = l.substring(0, i).trim().toLowerCase(); String v = l.substring(i + 1).trim();
+                          if (k.equals("range")) range = v; else if (k.equals("user-agent")) ua = v;
+                      }
+                      java.io.OutputStream out = so.getOutputStream();
+                      android.net.Uri u = android.net.Uri.parse("http://x" + path);
+                      String target = u.getQueryParameter("u"), ref = u.getQueryParameter("r");
+                      if (method.equals("OPTIONS")) { out.write("HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: *\r\nConnection: close\r\n\r\n".getBytes("ISO-8859-1")); out.flush(); so.close(); return; }
+                      if (target == null || !(target.startsWith("https://") || target.startsWith("http://"))) { out.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("ISO-8859-1")); out.flush(); so.close(); return; }
+                      c = (java.net.HttpURLConnection) new java.net.URL(target).openConnection();
+                      c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
+                      if (ua != null) c.setRequestProperty("User-Agent", ua);
+                      if (ref != null) c.setRequestProperty("Referer", ref);
+                      if (range != null) c.setRequestProperty("Range", range);
+                      c.setRequestProperty("Accept-Encoding", "identity");
+                      if (method.equals("HEAD")) c.setRequestMethod("HEAD");
+                      int code = c.getResponseCode();
+                      StringBuilder h = new StringBuilder("HTTP/1.1 " + code + " " + (code == 206 ? "Partial Content" : code < 400 ? "OK" : "Error") + "\r\n");
+                      for (String k : new String[]{ "Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified", "ETag" }) { String v = c.getHeaderField(k); if (v != null) h.append(k).append(": ").append(v).append("\r\n"); }
+                      if (c.getHeaderField("Accept-Ranges") == null) h.append("Accept-Ranges: bytes\r\n");
+                      h.append("Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n");
+                      out.write(h.toString().getBytes("ISO-8859-1"));
+                      if (!method.equals("HEAD")) {
+                          java.io.InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                          if (is != null) { byte[] buf = new byte[65536]; int n; while ((n = is.read(buf)) > 0) out.write(buf, 0, n); is.close(); }
+                      }
+                      out.flush();
+                  } catch (Exception e) { }
+                  finally { try { if (c != null) c.disconnect(); } catch (Exception x) { } try { so.close(); } catch (Exception x) { } }
+              }
+              @PluginMethod
+              public void proxyPort(PluginCall call) { JSObject r = new JSObject(); r.put("port", pxStart()); call.resolve(r); }
               /* TV: esconde el teclado en pantalla cuando ya no se está escribiendo (si no, el botón Atrás lo cierra y además retrocede en la app) */
               @PluginMethod
               public void hideKb(PluginCall call) {

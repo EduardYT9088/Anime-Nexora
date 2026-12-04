@@ -929,7 +929,12 @@ h2.sec .vt2{font-size:13px;font-weight:700;color:#a78bfa}
 .tv .fnext{top:28px;right:28px;font-size:18px;padding:14px 22px}
 .fother{position:absolute;left:18px;bottom:calc(var(--bot,0px) + 22px);z-index:6;display:none;align-items:center;gap:7px;padding:10px 15px;border-radius:13px;background:rgba(20,17,44,.9);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:13.5px}
 .fother.on{display:flex}.fother .i{width:17px;height:17px}
-.tv .fother{left:28px;bottom:28px;font-size:16px;padding:12px 18px}
+.tv .fother{font-size:16px;padding:12px 18px}
+#fbar{position:absolute;left:18px;top:calc(var(--top,0px) + 14px);z-index:6;display:flex;gap:10px;align-items:center;pointer-events:none}
+#fbar .fother{position:static;pointer-events:auto}
+.tv #fbar{left:28px;top:28px}
+#player:has(#ctl:not(.off)) #fbar{opacity:0;pointer-events:none}
+#player:has(#ctl:not(.off)) #fbar .fother{pointer-events:none}
 
 /* ===================== NAVIDAD ===================== */
 .xmas{--grad:linear-gradient(135deg,#e11d48 0%,#c026d3 52%,#7c5cff 100%);--ac2:#fbbf24}
@@ -1791,7 +1796,7 @@ input[type=range].seek::-webkit-slider-thumb{width:17px;height:17px;margin-top:-
     </div>
   </div>
   <div id="lockui"><button id="p-unlock" aria-label="Desbloquear"><svg class="i"><use href="#i-lock"/></svg></button><div id="lockmsg"><svg class="i" style="width:16px;height:16px"><use href="#i-lock"/></svg><span id="lockt">Mantén presionada la pantalla para desbloquear</span><i id="lockbar"></i></div></div>
-  <button id="fother" class="fother"><svg class="i"><use href="#i-srv"/></svg><span>Otro servidor</span></button>
+  <div id="fbar"><button id="fother" class="fother"><svg class="i"><use href="#i-srv"/></svg><span>Otro servidor</span></button><button id="fmenu" class="fother"><svg class="i"><use href="#i-list"/></svg><span>Opciones</span></button><button id="fnx" class="fother"><span>Siguiente</span><svg class="i"><use href="#i-next"/></svg></button></div>
   <button id="fnext" class="fnext"><span>Siguiente episodio</span><svg class="i"><use href="#i-next"/></svg></button>
   <button id="skipop" class="skipop" aria-label="Saltar intro"><svg class="i"><use href="#i-next"/></svg>Saltar intro</button>
   <div id="next"><p>Siguiente episodio en <b id="n-sec">8</b> s</p>
@@ -3448,7 +3453,7 @@ function noDirect(tk){
 let NAVB=false;function navBlock(on,host){if(NAVB===on&&!host)return;NAVB=on;try{if(NXS&&NXS.navBlock)NXS.navBlock({on,host:host||''}).catch(()=>{})}catch(e){}}
 /* la publicidad se bloquea en silencio (sin avisos que tapen el video); en TV el control vuelve a la app */
 if(NXS&&NXS.addListener)try{NXS.addListener('nxBlocked',()=>{if(isTV&&P.mode==='frame')setTimeout(()=>{try{if(document.activeElement===F)F.blur();$('#player').focus({preventScroll:true});vcur()}catch(e){}},150)}).catch?.(()=>{})}catch(e){}
-function resetMedia(){navBlock(false);if($('#vcur'))vcur(false);clearTimeout(P.fnT);$('#fnext').classList.remove('on');$('#fother').classList.remove('on');
+function resetMedia(){navBlock(false);if($('#vcur'))vcur(false);clearTimeout(P.fnT);$('#fnext').classList.remove('on');$$('#fbar .fother').forEach(x=>x.classList.remove('on'));
   if(P.hls){try{P.hls.destroy()}catch(e){}P.hls=null}
   V.pause();V.removeAttribute('src');V.load();F.src='about:blank';F.classList.add('hide');V.classList.remove('hide');P.mode='video';
   $$('#p-mid,#p-seek,#p-cur,#p-dur,#p-fit,#p-speed,#p-op,#p-q').forEach(x=>x.classList.remove('hide'));setSeek(0,0);$('#p-seek').style.setProperty('--b','0%');paintQ()
@@ -3546,7 +3551,9 @@ function useFrame(it,tk){
   if(P.hls){try{P.hls.destroy()}catch(e){}P.hls=null}V.pause();V.removeAttribute('src');V.classList.add('hide');
   P.mode='frame';P.fUrl=it.url;P.adN=0;navBlock(true,hostOf(it.url));F.classList.remove('hide');F.src=it.url;loader(false);
   /* el reproductor web no avisa cuando termina: a los 15 min aparece "Siguiente episodio" (se pulsa con el cursor o el dedo) */
-  $('#fother').classList.add('on');clearTimeout(P.fnT);$('#fnext').classList.remove('on');const i0=P.list.findIndex(e=>e.url===P.ep.url);
+  $('#fother').classList.add('on');$('#fmenu').classList.add('on');clearTimeout(P.fnT);$('#fnext').classList.remove('on');const i0=P.list.findIndex(e=>e.url===P.ep.url);
+  /* el reproductor web se queda con los toques: estos botones siempre visibles dan acceso a los controles de la app */
+  $('#fnx').classList.toggle('on',!!epAt(1));
   if(i0>=0&&i0<P.list.length-1)P.fnT=setTimeout(()=>{if(P.mode==='frame'&&tk===P.tk)$('#fnext').classList.add('on')},15*60e3);
   $$('#p-mid,#p-seek,#p-cur,#p-dur,#p-fit,#p-speed,#p-op,#p-q').forEach(x=>x.classList.add('hide'));updSrvName();
   $('#ctl').classList.remove('off');clearTimeout(P.hideT);P.hideT=setTimeout(()=>$('#ctl').classList.add('off'),4000);
@@ -3728,7 +3735,7 @@ function onEnded(early){
 }
 function cancelNext(byUser){clearInterval(P.cdT);$('#next').classList.remove('on');if(byUser===true)P.endCancel=true}
 function goEp(d){const n=epAt(d);if(!n)return toast(d>0?'Es el último episodio':'Es el primer episodio');saveProg(true);P.noLocal='';P.ep=n;P.resume=0;P.endShown=false;P.endCancel=false;paintEpLabel();cancelNext();loadEpisode()}
-$('#p-nx').onclick=stop(()=>goEp(1));$('#fnext').onclick=stop(()=>goEp(1));$('#fother').onclick=stop(()=>{const tk=++P.tk;resetMedia();frameNext(tk)});$('#p-prev').onclick=stop(()=>goEp(-1));
+$('#p-nx').onclick=stop(()=>goEp(1));$('#fnext').onclick=stop(()=>goEp(1));$('#fnx').onclick=stop(()=>goEp(1));$('#fmenu').onclick=e=>{e.stopPropagation();if(P.locked)return;const c=$('#ctl');c.classList.remove('off');clearTimeout(P.hideT);P.hideT=setTimeout(()=>{if(P.mode==='frame')c.classList.add('off')},7000)};$('#fother').onclick=stop(()=>{const tk=++P.tk;resetMedia();frameNext(tk)});$('#p-prev').onclick=stop(()=>goEp(-1));
 $('#n-go').onclick=()=>{cancelNext();goEp(1)};$('#n-cancel').onclick=()=>cancelNext(true);
 /* hojas */
 function sheet(html){$('#sheet').classList.remove('lgfull','stpage');const b=$('#sheet-box');b.innerHTML=html;b.scrollTop=0;

@@ -10,10 +10,10 @@ http.createServer((q,s)=>{const p0=decodeURIComponent(q.url.split('?')[0]);const
  const out=await p.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));const res=[];while(stack.length){try{UPD.must=false}catch(e){}closeTop()}
    const q=[...(await SRC.search('shuumatsu no valkyrie')),...(await SRC.search('Shuumatsu no Walküre II'))];res.push('resultados: '+q.map(x=>x.title).join(' | '));
    const seen=new Set();for(const t of q.filter(x=>/^shuumatsu no (walk|valk)/i.test(x.title)&&!seen.has(x.url)&&seen.add(x.url)).slice(0,3)){cache.set(t.url,t);await openDetail(t.url);for(let i=0;i<40&&!(D.eps&&D.eps.length);i++)await W(500);await W(3000);
-     const f=await ltFind(D.data,D.eps.length);res.push(`${t.title} (${D.eps.length} eps): Latanime ${f?f.p+' · '+f.eps.filter(Boolean).length+' eps':'no'}`);
-     const ep=D.eps.find(e=>+e.number===1);if(ep){const d=await ltDub(ep).catch(e=>'ERR '+e.message);res.push('   ep 1 Latino: '+(Array.isArray(d)?d.map(x=>x.server).join(', '):d));
+     await ltLoad();const f=await ltFind(D.data,D.eps.length);res.push(`${t.title} (${D.eps.length} eps): Latanime ${f?f.p+' · '+f.eps.filter(Boolean).length+' eps · ep13='+(f.eps[12]||'').split('/').pop():'no'}`);
+     for(const en of [1,13,27]){const ep=D.eps.find(e=>+e.number===en);if(ep){const d=await ltDub(ep).catch(e=>'ERR '+e.message);res.push('   ep '+en+' Latino: '+(Array.isArray(d)?d.map(x=>x.server).join(', '):d));
        let played=0;const t0=performance.now();const onp=()=>{if(!played)played=Math.round(performance.now()-t0)};V.addEventListener('playing',onp);startPlay(ep,'dub');for(let i=0;i<60&&!played;i++)await W(500);
-       res.push(`   reproduce en ${P.lang}: ${played||'NO'} ms · ${(P.servers[P.lang]||[])[P.idx]?.server}`);V.removeEventListener('playing',onp);closeTop();await W(1000)}
+       res.push(`   reproduce en ${P.lang}: ${played||'NO'} ms · ${(P.servers[P.lang]||[])[P.idx]?.server}`);V.removeEventListener('playing',onp);closeTop();await W(1000)}}
      closeTop();await W(800)}
    return res});
  log.push(...out);fs.writeFileSync('pages/app.txt',log.join('\n'));console.log(log.join('\n'));await b.close();process.exit(0)})();

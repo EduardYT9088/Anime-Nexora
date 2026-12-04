@@ -2254,7 +2254,11 @@ async function ltFind(d,count){if(!d||!d.title)return null;const key=String(d.ti
   let fromIdx=[];try{fromIdx=await ltFromIndex(d,sn)}catch(e){}
   for(const sl of [...new Set([...fromIdx,...slugs])].slice(0,10)){try{const{data,url}=await get(`${LTB}/anime/${sl}`,{Referer:LTB+'/'});
     /* si la página redirige a otro anime (p. ej. a la 1.ª temporada) no vale */
-    if(url&&!new RegExp('/anime/'+sl+'/?$').test(url.split('?')[0]))continue;const eps=ltEps(data);if(ok(eps))return LTC[key]={eps,p:`${LTB}/anime/${sl}`}}catch(e){}}
+    if(url&&!new RegExp('/anime/'+sl+'/?$').test(url.split('?')[0]))continue;let eps=ltEps(data);if(!ok(eps))continue;
+    /* la app junta varias temporadas en una sola lista (p. ej. Record of Ragnarok: 27 episodios = T1 + T2): se añaden las temporadas siguientes de Latanime */
+    if(count&&eps.length<count-3&&LTX&&LTX.length){const me=ltParse(sl);for(let n2=me.n+1;n2<=me.n+4&&eps.length<count-3;n2++){const nx=LTX.find(e=>e.k===me.k&&e.n===n2);if(!nx)break;
+      try{const r2=await get(`${LTB}/anime/${nx.sl}`,{Referer:LTB+'/'});const e2=ltEps(r2.data).filter(Boolean);if(!e2.length||eps.length+e2.length>count+3)break;eps=eps.slice(0,eps.length).concat(e2)}catch(e){break}}}
+    return LTC[key]={eps,p:`${LTB}/anime/${sl}`}}catch(e){}}
   /* búsqueda de la página (en algunas redes la bloquean; si falla no pasa nada) */
   try{const{data:home}=await get(LTB+'/');const tok=(home.match(/csrf-token" content="([^"]+)"/)||[])[1];
     if(tok&&NH){const want=[d.title,d.esTitle,...(d.alt||[])].filter(Boolean).map(skel);

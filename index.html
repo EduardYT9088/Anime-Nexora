@@ -4890,7 +4890,12 @@ const PREFK=new Set(['nx_cfg','nx_alang','nx_srec','nx_epview','nx_liked']);cons
 let XQUIET=false,XOK=store.get('nx_xok',0);
 const xTouch=kind=>{if(XQUIET)return;store.set('nx_'+kind+'_ts',Date.now());if(CM_ON&&SESS){SQ.set(kind+'|me',{kind,url:'me'});clearTimeout(sqT);sqT=setTimeout(syncPush,4000)}};
 {const _set=store.set;store.set=(k,v)=>{_set(k,v);if(k==='nx_inbox')xTouch('inbox');else if(PREFK.has(k))xTouch('prefs')}}
-function prefsData(){const c={};CFGK.forEach(k=>{if(cfg[k]!==undefined)c[k]=cfg[k]});return{cfg:c,alang:store.get('nx_alang',{}),srec:store.get('nx_srec',[]),epview:store.get('nx_epview','grid'),liked:(store.get('nx_liked',[])||[]).slice(-300)}}
+const XMAX=4800;/* la base guarda como máximo ~6000 bytes por fila */
+function prefsData(){const c={};CFGK.forEach(k=>{if(cfg[k]!==undefined)c[k]=cfg[k]});const al=Object.entries(store.get('nx_alang',{})||{});
+  const d={cfg:c,alang:Object.fromEntries(al.slice(-60)),srec:store.get('nx_srec',[]),epview:store.get('nx_epview','grid'),liked:(store.get('nx_liked',[])||[]).slice(-120)};
+  while(JSON.stringify(d).length>XMAX&&(d.liked.length||Object.keys(d.alang).length)){if(d.liked.length)d.liked=d.liked.slice(Math.ceil(d.liked.length/3));else d.alang=Object.fromEntries(Object.entries(d.alang).slice(10))}return d}
+function inboxData(){const out=[];let n=40;for(const x of INBOX){const it={url:x.url,ep:x.ep,title:String(x.title||'').slice(0,80),image:x.image&&String(x.image).length<160?x.image:undefined,ts:x.ts,read:!!x.read,test:x.test||undefined};
+  n+=JSON.stringify(it).length+1;if(n>XMAX)break;out.push(it)}return out}
 function prefsApply(d){if(!d||typeof d!=='object')return;XQUIET=true;try{
   if(d.cfg&&typeof d.cfg==='object'){CFGK.forEach(k=>{if(d.cfg[k]!==undefined)cfg[k]=d.cfg[k]});saveCfg();try{paintSettings();$('#s-ntf').checked=cfg.notify;$('#s-nall').checked=cfg.notifyAll!==false}catch(e){}}
   if(d.alang&&typeof d.alang==='object')store.set('nx_alang',{...store.get('nx_alang',{}),...d.alang});
@@ -4904,7 +4909,7 @@ function inboxMerge(rd){const clr=Math.max(+store.get('nx_ibclr',0)||0,+(rd&&rd.
   store.set('nx_ibclr',clr);if(!same){XQUIET=true;INBOX=out;try{saveInbox();if($('#inbox').classList.contains('on'))renderInbox()}finally{XQUIET=false}}
   return !same}
 function localRow(kind,url){
-  if(kind==='inbox')return{data:{items:INBOX.slice(0,100),clr:+store.get('nx_ibclr',0)||0},deleted:false,ts:+store.get('nx_inbox_ts',0)||Date.now()};
+  if(kind==='inbox')return{data:{items:inboxData(),clr:+store.get('nx_ibclr',0)||0},deleted:false,ts:+store.get('nx_inbox_ts',0)||Date.now()};
   if(kind==='prefs')return{data:prefsData(),deleted:false,ts:+store.get('nx_prefs_ts',0)||Date.now()};
   if(kind==='fav'){const f=favs.find(x=>x.url===url);return f?{data:f,deleted:false,ts:f.ts||0}:{data:{},deleted:true,ts:favDel[url]||0}}
   const h=hist[url];return h?{data:h,deleted:false,ts:h.ts||0}:{data:{},deleted:true,ts:histDel[url]||0}}
@@ -4924,7 +4929,7 @@ async function syncAll(force){
     const inCloud=new Set();
     let gotIb=false,gotPf=false;
     for(const x of remote){if(x&&x.url==='me'&&(x.kind==='inbox'||x.kind==='prefs')){const rt=Date.parse(x.updated_at)||0;
-        if(x.kind==='inbox'){gotIb=true;if(inboxMerge(x.data))changed++;if(JSON.stringify((x.data&&x.data.items)||[])!==JSON.stringify(INBOX)||+((x.data&&x.data.clr)||0)!==(+store.get('nx_ibclr',0)||0))SQ.set('inbox|me',{kind:'inbox',url:'me'})}
+        if(x.kind==='inbox'){gotIb=true;if(inboxMerge(x.data))changed++;if(JSON.stringify((x.data&&x.data.items)||[])!==JSON.stringify(inboxData())||+((x.data&&x.data.clr)||0)!==(+store.get('nx_ibclr',0)||0))SQ.set('inbox|me',{kind:'inbox',url:'me'})}
         else{gotPf=true;const lt=+store.get('nx_prefs_ts',0)||0;if(rt>lt){prefsApply(x.data);store.set('nx_prefs_ts',rt);changed++}else if(lt>rt)SQ.set('prefs|me',{kind:'prefs',url:'me'})}
         continue}
       if(!x||!x.url||(x.kind!=='fav'&&x.kind!=='hist'))continue;const key=x.kind+'|'+x.url;inCloud.add(key);

@@ -46,3 +46,12 @@ jobs:
           git init -q && git checkout -q -b datos-latanime && git add latanime.json
           git -c user.name=nexora-bot -c user.email=nexora-bot@users.noreply.github.com commit -q -m "Lista de Latanime"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" datos-latanime
+      # Lista nueva (app 1.0.6 o más nueva): con el nombre japonés, año y episodios de cada anime, y también los de Castellano (España)
+      - uses: actions/checkout@v4
+        with: { path: repo }
+      - name: Lista con nombres (Latino y Castellano)
+        run: |
+          mkdir out2 && cd out2 && python3 ../repo/.github/latanime2.py
+          git init -q && git checkout -q -b datos-latanime2 && git add latanime2.json
+          git -c user.name=nexora-bot -c user.email=nexora-bot@users.noreply.github.com commit -q -m "Lista de Latanime con nombres"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" datos-latanime2

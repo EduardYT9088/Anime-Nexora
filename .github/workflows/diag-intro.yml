@@ -5,20 +5,14 @@ on:
 jobs:
   d:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - shell: bash {0}
-        run: |
-          mkdir -p pages; cd pages
-          UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36"
-          g(){ curl -s -L -m 25 -A "$UA" -H "Accept-Language: es-ES,es;q=0.9" -o "$1" -w "$1 %{http_code} %{url_effective}\n" "$2"; }
-          g home.html https://www.anime-jl.net/
-          g s-haite.html "https://www.anime-jl.net/animes?q=haite"
-          g s-kimetsu.html "https://www.anime-jl.net/animes?q=kimetsu"
-          a=$(grep -o 'href="https://www.anime-jl.net/anime/[^"]*"' s-haite.html | head -1 | cut -d'"' -f2); echo "anime haite: $a"; [ -n "$a" ] && g a-haite.html "$a"
-          b=$(grep -o 'href="https://www.anime-jl.net/anime/[^"]*"' s-kimetsu.html | head -1 | cut -d'"' -f2); echo "anime kimetsu: $b"; [ -n "$b" ] && g a-kimetsu.html "$b"
-          e=$(grep -o 'href="https://www.anime-jl.net/anime/[^"]*/[^"]*"' a-kimetsu.html 2>/dev/null | head -3); echo "eps kimetsu: $e"
-          e1=$(echo "$e" | head -1 | cut -d'"' -f2); [ -n "$e1" ] && g ep1.html "$e1"
-          ls -la
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: |
+          mkdir -p pages
+          npm i playwright@1.49.1 >/dev/null 2>&1 && timeout 900 node diag/sk6.js 2>&1 | tee pages/run.txt || true
       - uses: actions/upload-artifact@v4
-        with: { name: jl, path: pages }
+        if: always()
+        with: { name: diag, path: pages }

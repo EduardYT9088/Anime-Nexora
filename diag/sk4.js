@@ -7,9 +7,9 @@ http.createServer((q,s)=>{const p0=decodeURIComponent(q.url.split('?')[0]);const
  const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto('http://localhost:8126/');await p.waitForTimeout(6000);
  const out=await p.evaluate(async()=>{const o=[];while(stack.length){try{UPD.must=false}catch(e){}closeTop()}
-   for(const q of ['isekai de cheat skill','kimetsu no yaiba','black clover']){const rs=await SRC.search(q);const a=rs.find(r=>/av1/.test(r.url));if(!a){o.push(q+': sin resultado');continue}
+   for(const q of ['isekai de cheat skill']){const rs=await SRC.search(q);o.push('resultados: '+rs.map(r=>r.title+' '+r.url).join(' | '));for(const a of rs.slice(0,4)){
      const d=await SRC.info(a.url);const t0=Date.now();const r=await ltFind(d,d.episodes.length).catch(e=>({err:e.message}));
-     o.push(`${d.title} (mal ${d.malId}, ${d.episodes.length} eps) → ${r&&r.p?r.p+' · '+r.eps.filter(Boolean).length+' eps en Latino':'NO '+JSON.stringify(r)} (${Date.now()-t0} ms)`)}
+     o.push(`${d.title} (mal ${d.malId}, ${d.episodes.length} eps) → ${r&&r.p?r.p+' · '+r.eps.filter(Boolean).length+' eps en Latino':'NO '+JSON.stringify(r)} (${Date.now()-t0} ms)`)}}
    return o});
  out.push('errores: '+(errs.join(' | ')||0));
  fs.writeFileSync('pages/sk4.txt',out.join('\n'));console.log(out.join('\n'));await b.close();process.exit(0)})();

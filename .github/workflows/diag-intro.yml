@@ -7,6 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - run: |
-          for h in ww4 ww3 ww5 ww2 ver2 www; do echo "== $h"; getent hosts $h.animeonline.ninja || echo "sin DNS"; curl -s -m 20 -o /tmp/o.html -w "%{http_code} %{url_effective} %{redirect_url}\n" -A "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36" https://$h.animeonline.ninja/ ; grep -o '<title>[^<]*' /tmp/o.html | head -1; done
+      - shell: bash {0}
+        run: |
+          getent hosts animeonline.ninja || echo "raiz sin DNS"; for h in ww4 ww3 ww5 ww6 ww2 ww1 ver2 ver3 www; do echo "== $h"; getent hosts $h.animeonline.ninja || echo "sin DNS"; curl -s -m 20 -o /tmp/o.html -w "%{http_code} %{url_effective} %{redirect_url}\n" -A "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36" https://$h.animeonline.ninja/ ; grep -o '<title>[^<]*' /tmp/o.html | head -1; done
           echo "== takemine"; curl -s -m 25 -A "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36" https://ww4.animeonline.ninja/online/haite-kudasai-takemine-san/ -o t.html -w "%{http_code}\n"; grep -o 'numerando">[^<]*' t.html | tr '\n' ' '; grep -o '<title>[^<]*' t.html

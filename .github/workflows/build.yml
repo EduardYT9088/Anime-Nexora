@@ -126,13 +126,22 @@ jobs:
           import android.os.Build;
           import android.os.Bundle;
           import android.view.WindowManager;
+          import android.graphics.drawable.ColorDrawable;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
               @Override
+              public void onResume() {
+                  super.onResume();
+                  try { getWindow().getDecorView().setBackgroundColor(0xFF070611); getBridge().getWebView().setBackgroundColor(0xFF070611); } catch (Exception e) {}
+              }
+              @Override
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(NexoraScreen.class);
+                  // fondo oscuro de la ventana: sin pantalla gris al abrir o al volver a la app
+                  getWindow().setBackgroundDrawable(new ColorDrawable(0xFF070611));
                   super.onCreate(savedInstanceState);
+                  try { getBridge().getWebView().setBackgroundColor(0xFF070611); } catch (Exception e) {}
                   NexoraCheck.schedule(this);
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                       WindowManager.LayoutParams lp = getWindow().getAttributes();
@@ -957,6 +966,13 @@ jobs:
           }
           EOF
           ls $JDIR
+          # Sin pantalla gris: la ventana y la pantalla de inicio de Android en el color oscuro de la app
+          ST=res/values/styles.xml
+          if [ -f $ST ]; then
+            sed -i 's|<item name="android:background">@drawable/splash</item>|<item name="android:background">#FF070611</item><item name="windowSplashScreenBackground">#FF070611</item>|' $ST
+            sed -i 's|\(<style name="AppTheme.NoActionBar"[^>]*>\)|\1<item name="android:windowBackground">#FF070611</item>|' $ST
+            grep -n "070611" $ST || echo "aviso: no se cambió el tema"
+          fi
           # Permitir APIs http:// y pantalla completa de video
           sed -i 's/<application/<application android:usesCleartextTraffic="true" android:banner="@drawable\/nx_banner"/' AndroidManifest.xml
           # Android TV: aparece en el menú del televisor y no exige pantalla táctil

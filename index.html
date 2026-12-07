@@ -546,36 +546,67 @@ input[type=range].seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;
 .lrows .lrow.on{box-shadow:0 10px 26px -14px rgba(232,121,249,.7)}
 .lrow.dis .lflag{filter:grayscale(1);opacity:.55}
 .tv .lrow .lflag{width:58px;height:58px;font-size:31px}
-/* ventana de idioma v3: fondo con la portada del anime, tres tarjetas grandes (una por idioma) y explicación del elegido */
-#langdlg .dcard{position:relative;overflow:hidden}
-#langdlg .l-bg{position:absolute;left:0;right:0;top:0;height:170px;background-size:cover;background-position:center 30%;filter:blur(22px) saturate(1.3);opacity:.55;transform:scale(1.25);pointer-events:none}
-#langdlg .l-bg:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,10,26,.15),var(--s1) 92%)}
-#langdlg .dch,#langdlg .dq,#langdlg .lrows,#langdlg .l-desc,#langdlg .lrem,#langdlg #l-go,#langdlg .ldl{position:relative}
-#langdlg .dch{border-bottom:0;padding-bottom:4px}
-#langdlg .mini{width:64px;height:90px;border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.55);outline:2px solid rgba(255,255,255,.12)}
-#langdlg .dct b{font-size:17px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-#langdlg .dq{margin:16px 2px 10px;text-align:center;font-size:14px}
-#l-opts.lrows{grid-template-columns:repeat(3,1fr);gap:10px}
-#l-opts .lrow{position:relative;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:8px;padding:16px 8px 14px;border-radius:22px;min-height:146px}
-#l-opts .lrow .lflag{width:58px;height:58px;border-radius:50%;font-size:32px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
-#l-opts .lrow .ltx{flex:none;width:100%}
-#l-opts .lrow .ltx b{font-size:15.5px}
-#l-opts .lrow .ltx small{font-size:11.5px;margin-top:4px}
-#l-opts .lrow .lrd{display:none}
-#l-opts .lrow .lspin{position:absolute;top:10px;right:10px}
-#l-opts .lrow .lbtn{margin-top:2px;padding:6px 14px;font-size:12px}
-#l-opts .lrow .lck{position:absolute;top:9px;right:9px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:#fff;transform:scale(0);transition:transform .18s}
-#l-opts .lrow .lck svg{width:14px;height:14px;stroke-width:3}
-#l-opts .lrow.on .lck{transform:scale(1)}
-#l-opts .lrow.on{border-color:transparent;background:linear-gradient(var(--s2),var(--s2)) padding-box,linear-gradient(135deg,#7c5cff,#e879f9) border-box;border:2px solid transparent;box-shadow:0 14px 30px -16px rgba(232,121,249,.85)}
-#l-opts .lrow.on .ltx small{color:#86efac}
-#l-opts .lrow.dis .ltx small{color:var(--mu)}
-.l-desc{margin:12px 4px 0;padding:11px 13px;border-radius:14px;background:rgba(255,255,255,.04);font-size:13px;line-height:1.4;color:#cfc6ea;min-height:20px}
-.l-desc b{color:#fff}
-.l-desc:empty{display:none}
-.tv #l-opts .lrow{min-height:170px}.tv #l-opts .lrow .lflag{width:68px;height:68px;font-size:38px}
-@media(max-width:350px){#l-opts .lrow{min-height:132px;padding:12px 4px}#l-opts .lrow .lflag{width:48px;height:48px;font-size:27px}}
-@media(prefers-reduced-motion:reduce){#l-opts .lrow .lck{transition:none}}
+/* Selector de idioma (panel propio de Nexora): cabecera con la ilustración, selector compacto, aviso de Latino y ficha del idioma elegido */
+#langdlg .dcard.lx{padding:0;overflow:hidden;max-width:460px;border-radius:28px;background:#100d24;border:1px solid rgba(167,139,250,.22)}
+.lx-hero{position:relative;height:156px;display:flex;align-items:flex-end;padding:16px 16px 14px}
+.lx-art{position:absolute;inset:0;overflow:hidden;background:#1a1538}
+.lx-art img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.lx-art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,13,36,.05) 0%,rgba(16,13,36,.35) 45%,#100d24 100%)}
+.lx-ht{position:relative;flex:1;min-width:0;padding-right:46px}
+.lx-ht small{display:inline-block;font-size:12px;font-weight:800;color:#f0abfc;background:rgba(16,13,36,.65);padding:3px 9px;border-radius:99px;margin-bottom:6px}
+.lx-ht b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-family:var(--fd);font-size:19px;line-height:1.2;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+.lx-hero .dclose{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:13px;background:rgba(10,8,24,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.lx-hero.noart{height:auto;padding:20px 16px 4px}
+.lx-hero.noart .lx-art{display:none}
+.lx-hero.noart .lx-ht small{background:rgba(192,38,211,.14)}
+.lx-hero.noart .lx-ht b{-webkit-line-clamp:3;text-shadow:none;font-size:20px}
+.lx-hero.noart .dclose{background:rgba(255,255,255,.07)}
+.lx-body{padding:12px 16px 16px}
+.lx-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:18px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07)}
+.lx-opt{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;border-radius:14px;color:#d9d2f2;min-width:0;transition:background .18s,color .18s}
+.lx-opt .fl{font-size:23px;line-height:1.1}
+.lx-opt b{font-size:13.5px;font-weight:800;line-height:1.2}
+.lx-opt small{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#a99fc6;white-space:nowrap}
+.lx-opt small i{width:7px;height:7px;border-radius:50%;background:#6b6585;flex:none}
+.lx-opt small.ok i{background:#4ade80}.lx-opt small.warn i{background:#fbbf24}.lx-opt small.err i{background:#f87171}
+.lx-opt small.busy i{background:#a78bfa;animation:lxp 1s ease-in-out infinite}
+@keyframes lxp{50%{opacity:.25}}
+.lx-opt.on{background:linear-gradient(135deg,#7c3aed,#c026d3);color:#fff;box-shadow:0 10px 22px -12px rgba(192,38,211,.95)}
+.lx-opt.on small{color:#fde7ff}
+.lx-lat{display:none}
+.lx-lat.missing,.lx-lat.busy,.lx-lat.found,.lx-lat.none,.lx-lat.err{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 10px 9px 12px;border-radius:16px;font-size:13.5px;line-height:1.3;color:#f1ecff}
+.lx-lat.missing,.lx-lat.err{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.32)}
+.lx-lat.busy{background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.3)}
+.lx-lat.found{background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.35)}
+.lx-lat.none{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);color:#a99fc6}
+.lx-lat .fl{font-size:20px;flex:none}
+.lx-lat .lspin{width:20px;height:20px;flex:none;margin-right:6px}
+.lx-lt{flex:1;min-width:0}.lx-lt b{color:#fff}
+.lx-lb{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:12px;background:linear-gradient(135deg,#7c3aed,#c026d3);color:#fff;font-weight:800;font-size:13px}
+.lx-lb svg{width:15px;height:15px}
+.lx-lat.found .lx-lb{background:#16a34a}
+.lx-card{margin-top:10px;padding:13px 14px;border-radius:18px;background:linear-gradient(160deg,rgba(124,58,237,.16),rgba(192,38,211,.05));border:1px solid rgba(167,139,250,.22)}
+.lx-ch{display:flex;align-items:center;gap:10px}
+.lx-ch .fl{font-size:24px}.lx-ch>b{flex:1;font-size:16.5px;min-width:0}
+.lx-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800;white-space:nowrap}
+.lx-pill.ok{background:rgba(74,222,128,.14);color:#86efac}.lx-pill.warn{background:rgba(251,191,36,.14);color:#fcd34d}
+.lx-pill.busy{background:rgba(167,139,250,.16);color:#ddd6fe}.lx-pill.no{background:rgba(255,255,255,.07);color:#a99fc6}.lx-pill.err{background:rgba(248,113,113,.14);color:#fca5a5}
+.lx-pill .lspin{width:12px;height:12px;border-width:2px}
+.lx-facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.lx-facts span{padding:8px 10px;border-radius:12px;background:rgba(10,8,24,.45);font-size:13px;font-weight:700;color:#f1ecff;line-height:1.3}
+.lx-facts small{display:block;font-size:11px;font-weight:700;color:#a99fc6;margin-bottom:2px}
+.lx-card p{margin-top:10px;font-size:13px;line-height:1.45;color:#cfc6ea}
+#langdlg #l-go{width:100%;height:52px;margin-top:12px;border-radius:16px;font-size:15.5px;background:linear-gradient(135deg,#7c3aed,#c026d3);box-shadow:0 14px 28px -14px rgba(192,38,211,.9)}
+#langdlg #l-go:disabled{opacity:.6;box-shadow:none}
+.lx-foot{display:grid;gap:8px;margin-top:10px}
+.lx-foot .lrem{margin:0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.035)}
+.lx-foot .ldl{margin:0;width:100%}
+.kbd .lx-opt:focus-visible,.kbd .lx-lb:focus-visible,.kbd #langdlg #l-go:focus-visible,.kbd #langdlg .lrem:focus-visible,.kbd #langdlg .ldl:focus-visible,.kbd #langdlg .dclose:focus-visible{outline:3px solid #22d3ee;outline-offset:3px}
+.kbd .lx-opt:focus-visible:not(.on){background:rgba(34,211,238,.1)}
+@media(min-width:700px){#langdlg{align-items:center}#langdlg .dcard.lx{max-width:480px}}
+.tv #langdlg{align-items:center}.tv #langdlg .dcard.lx{max-width:560px}.tv .lx-hero{height:180px}.tv .lx-ht b{font-size:22px}.tv .lx-opt b{font-size:15px}.tv .lx-opt small{font-size:12.5px}.tv .lx-card p,.tv .lx-lat{font-size:15px}
+@media(max-width:360px){.lx-hero{height:128px}.lx-ht b{font-size:17px}.lx-opt b{font-size:12.5px}.lx-opt small{font-size:10px}.lx-facts{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.lx-opt small.busy i{animation:none}.lx-opt{transition:none}}
 
 .lrow[data-l=dub] .lic{background:rgba(232,121,249,.15);color:#f0abfc}
 .lrow .lic svg{width:24px;height:24px}
@@ -2018,16 +2049,22 @@ section.lb{--nv:#a855f7;--ncy:#22d3ee;position:relative;margin:26px 16px 0;paddi
 
 <!-- ¿CÓMO QUIERES VERLO? -->
 <div class="dlg" id="langdlg">
-  <div class="dcard">
-    <div class="l-bg" id="l-bg" aria-hidden="true"></div>
-    <div class="dch"><div class="mini" id="l-mini"></div><div class="dct"><small id="l-ep"></small><b id="l-title"></b></div>
-      <button class="dclose" id="l-close" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button></div>
-    <p class="dq">¿En qué idioma lo quieres ver?</p>
-    <div class="lrows" id="l-opts"></div>
-    <p class="l-desc" id="l-desc"></p>
-    <label class="remember lrem" id="l-remrow" tabindex="0"><span class="lrem-ic"><svg class="i"><use href="#i-check"/></svg></span><span class="lrem-tx"><b>Recordar idioma</b><small>No volver a preguntar en este anime</small></span><span class="sw"><input type="checkbox" id="l-rem" checked><span></span></span></label>
-    <button class="btn pri" id="l-go" style="width:100%;margin-top:14px"><svg class="i"><use href="#i-play"/></svg><span id="l-gotx">Reproducir</span></button>
-    <button class="ldl" id="l-dl"><svg class="i"><use href="#i-dl"/></svg><span id="l-dltx">Descargar este episodio</span></button>
+  <div class="dcard lx" role="dialog" aria-modal="true" aria-labelledby="l-title">
+    <div class="lx-hero noart" id="l-hero">
+      <div class="lx-art" id="l-art" aria-hidden="true"></div>
+      <div class="lx-ht"><small id="l-ep"></small><b id="l-title"></b></div>
+      <button class="dclose" id="l-close" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="lx-body">
+      <div class="lx-seg" id="l-opts" role="radiogroup" aria-label="Idioma"></div>
+      <div class="lx-lat" id="l-lat"></div>
+      <div class="lx-card" id="l-card" aria-live="polite"></div>
+      <button class="btn pri" id="l-go"><svg class="i" id="l-goic"><use href="#i-play"/></svg><span id="l-gotx">Reproducir</span></button>
+      <div class="lx-foot">
+        <label class="remember lrem" id="l-remrow" tabindex="0"><span class="lrem-tx"><b>Recordar idioma</b><small>No volver a preguntar en este anime</small></span><span class="sw"><input type="checkbox" id="l-rem" checked><span></span></span></label>
+        <button class="ldl" id="l-dl"><svg class="i"><use href="#i-dl"/></svg><span id="l-dltx">Descargar este episodio</span></button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -3843,29 +3880,51 @@ $('#e-back').onclick=()=>closeTop();
 /* ================= ¿CÓMO QUIERES VERLO? ================= */
 let LP=null,LSEL='dub',LAV=null,LBUSY=false,LTOUCH=false;const LNF={};
 let LQ=0;
-const LT={dub:['mic','Latino','Doblado en Latinoamérica'],cas:['mic','España','Doblado en España (castellano)'],sub:['cc','Subtitulado','Audio japonés con subtítulos en español']};
-let LCAS=null;
-const LGO={dub:'Reproducir en Latino',cas:'Reproducir en Español (España)',sub:'Reproducir subtitulado'};
+const LT={dub:['mic','Latino','Audio en español latino','Sin subtítulos'],cas:['mic','España','Audio en español de España (castellano)','Sin subtítulos'],sub:['cc','Subtitulado','Audio japonés','Subtítulos en español']};
+let LCAS=null,LATF=false;const LST={};
+const LGO={dub:'Reproducir en Latino',cas:'Reproducir en Español (España)',sub:'Ver subtitulado'};
 const canLat=()=>!!(D.data&&!useApi());
-function paintLangTiles(av){LAV=av;const ep=LP;if(av&&ep)setTimeout(()=>{if(LP===ep&&LAV&&LAV[LSEL]&&LSEL!=='cas')preResolve(ep,LSEL)},0);
-  /* tarjeta por idioma: bandera, nombre y estado corto; la explicación larga del idioma elegido va debajo (#l-desc) */
-  const SHORT=x=>/Buscando|Comprobando/.test(x)?'Buscando…':/^No hay doblaje de España/.test(x)?'No disponible':/^(No está|No disponible|Este episodio aún|Este episodio no|Verificación|No se pudo)/.test(x)?'No disponible':'Disponible';
-  const row=(l,cls,sub,right)=>`<button class="tile lrow ${cls}" data-l="${l}" data-d="${esc(sub)}" aria-label="${LT[l][1]}: ${esc(sub)}"><span class="lflag" aria-hidden="true">${FLAG[l]}</span><span class="ltx"><b>${LT[l][1]}</b><small>${/lbtn/.test(right)?'':SHORT(sub)}</small></span>${right}<span class="lck" aria-hidden="true"><svg class="i"><use href="#i-check"/></svg></span></button>`;
-  if(!av){$('#l-opts').innerHTML=['dub','cas','sub'].map(l=>row(l,'dis wait','Comprobando…','<span class="lspin"></span>')).join('');$('#l-go').disabled=true;$('#l-gotx').textContent='Reproducir';return}
-  if(!av.sub&&!av.dub)av={sub:true,dub:true};
-  av={...av,cas:LCAS===true};
-  LSEL=av[LSEL]?LSEL:av[D.lang]?D.lang:(av.dub?'dub':'sub');
-  const casRow=()=>LCAS===null?row('cas','dis wait','Buscando doblaje de España…','<span class="lspin"></span>'):LCAS?row('cas',LSEL==='cas'?'on':'',LT.cas[2],'<span class="lrd"></span>'):row('cas','dis','No hay doblaje de España para este anime','');
-  const dubRow=()=>{
-    if(av.dub)return row('dub',LSEL==='dub'?'on':'',LT.dub[2],'<span class="lrd"></span>');
-    if(LBUSY)return row('dub','dis can','Buscando en la fuente de Latino…','<span class="lspin"></span>');
-    const nf=ep&&LNF[ep.url];
-    if(canLat())return row('dub','dis can',nf?esc(nf):(D.avail&&D.avail.dub?'Este episodio aún no sale en Latino':'No está en la fuente principal'),nf?'<span class="lbtn gh">Detalles</span>':'<span class="lbtn">Buscar</span>');
-    return row('dub','dis',D.avail&&D.avail.dub?'Este episodio aún no sale en Latino':'No disponible en este episodio','')};
-  const subRow=()=>row('sub',(av.sub?'':'dis ')+(LSEL==='sub'?'on':''),av.sub?LT.sub[2]:'No disponible en este episodio',av.sub?'<span class="lrd"></span>':'');
-  $('#l-opts').innerHTML=dubRow()+casRow()+subRow();lDesc();
-  $('#l-go').disabled=false;$('#l-gotx').textContent=LGO[LSEL]||'Reproducir';paintLdl();
-  if(KBD&&$('#langdlg').classList.contains('on')){const t=$('#l-opts .lrow.on');if(t&&!t.contains(document.activeElement))setTimeout(()=>t.focus({preventScroll:true}),30)}}
+/* estado del Latino de este episodio: ok (la fuente lo confirma) · found (lo encontró la búsqueda) · missing (no está en la fuente principal)
+   busy (buscando) · none (no hay) · err (falló la conexión) · chk (comprobando) · no (no se puede buscar) */
+function dubSt(){const av=LAV,ep=LP;if(!av)return'chk';if(av.err)return'cerr';if(LBUSY)return'busy';const r=ep&&LST[ep.url];if(av.dub)return r==='found'?'found':'ok';
+  if(!canLat())return'no';if(r==='none'||r==='err'||r==='cancel')return r==='cancel'?'err':r;return'missing'}
+function langSt(l){const av=LAV;if(l==='dub')return dubSt();if(!av)return'chk';if(av.err)return'cerr';
+  if(l==='cas')return LCAS===null?'chk':LCAS?'ok':'no';return av.sub?'ok':'no'}
+const STX={ok:['ok','Disponible'],found:['ok','Encontrado'],missing:['warn','No está en la fuente principal'],busy:['busy','Buscando…'],none:['no','No se encontró'],err:['err','Sin conexión'],chk:['busy','Comprobando…'],cerr:['err','No se pudo comprobar'],no:['no','No disponible']};
+const SSH={ok:'Disponible',found:'Encontrado',missing:'Falta',busy:'Buscando…',none:'No hay',err:'Sin conexión',chk:'…',cerr:'Error',no:'No hay'};
+function paintLangTiles(av){LAV=av;const ep=LP;if(av&&ep&&!av.err)setTimeout(()=>{if(LP===ep&&LAV&&LAV[LSEL]&&LSEL!=='cas')preResolve(ep,LSEL)},0);
+  if(av&&!av.err&&!LTOUCH){const pref=av[LSEL]?LSEL:av[D.lang]?D.lang:(av.dub?'dub':av.sub?'sub':LSEL);if(pref!==LSEL)LSEL=pref}
+  const fa=document.activeElement,wasLat=!!(fa&&fa.closest&&fa.closest('#l-lat'))||LATF;
+  /* selector compacto: bandera, nombre y un punto de estado */
+  $('#l-opts').innerHTML=['dub','cas','sub'].map(l=>{const st=langSt(l),k=STX[st][0];
+    return`<button class="lx-opt ${LSEL===l?'on':''}" data-l="${l}" role="radio" aria-checked="${LSEL===l}" aria-label="${LT[l][1]}: ${STX[st][1]}"><span class="fl" aria-hidden="true">${FLAG[l]}</span><b>${LT[l][1]}</b><small class="${k}"><i></i>${SSH[st]}</small></button>`}).join('');
+  /* aviso de Latino: se ve aunque esté elegido Subtitulado */
+  const ds=dubSt(),la=$('#l-lat');
+  if(LSEL!=='dub'&&canLat()&&['missing','busy','found','none','err'].includes(ds)){
+    const txt={missing:'No está en la fuente principal',busy:'Buscando…',found:'Encontrado',none:'No se encontró en otras fuentes',err:'No se pudo buscar'}[ds];
+    const btn={missing:'<button class="lx-lb" data-la="search"><svg class="i"><use href="#i-search"/></svg>Buscar</button>',busy:'<span class="lspin"></span>',found:'<button class="lx-lb" data-la="play"><svg class="i"><use href="#i-play"/></svg>Reproducir en latino</button>',none:'',err:'<button class="lx-lb" data-la="search">Reintentar</button>'}[ds];
+    la.className='lx-lat '+ds;la.innerHTML=`<span class="fl" aria-hidden="true">${FLAG.dub}</span><span class="lx-lt"><b>Latino</b> · ${txt}</span>${btn}`}
+  else{la.className='lx-lat';la.innerHTML=''}
+  /* ficha del idioma elegido: qué audio tiene, si está y qué se puede hacer */
+  const st=langSt(LSEL),[k,lab]=STX[st];
+  const why={dub:{missing:'La fuente principal no tiene este episodio en Latino. Nexora puede buscarlo en otras fuentes.',busy:'Buscando este episodio en otras fuentes de Latino…',none:'No encontramos este episodio en Latino. Puedes verlo subtitulado.',err:'No pudimos conectar con las fuentes de Latino. Revisa tu internet y vuelve a intentarlo.',found:'Lo encontramos en otra fuente de Latino.',no:'Este episodio no está en Latino.'},
+    cas:{no:'Este episodio no tiene doblaje de España.',chk:'Comprobando si hay doblaje de España…'},sub:{no:'Este episodio no está subtitulado.'}}[LSEL][st]||(st==='chk'?'Comprobando qué idiomas tiene este episodio…':st==='cerr'?'No pudimos comprobar los idiomas. Revisa tu internet.':'');
+  $('#l-card').innerHTML=`<div class="lx-ch"><span class="fl" aria-hidden="true">${FLAG[LSEL]}</span><b>${LNAME[LSEL]}</b><span class="lx-pill ${k}">${st==='busy'||st==='chk'?'<span class="lspin"></span>':''}${lab}</span></div>
+    <div class="lx-facts"><span><small>Audio</small>${esc(LT[LSEL][2].replace(/^Audio (en )?/,'').replace(/^./,c=>c.toUpperCase()))}</span><span><small>Subtítulos</small>${esc(LT[LSEL][3].replace(/^Sin subtítulos$/,'No').replace(/^Subtítulos en /,'').replace(/^./,c=>c.toUpperCase()))}</span></div>
+    ${why?`<p>${why}</p>`:''}`;
+  /* acción principal según el estado */
+  let act='play',tx=LGO[LSEL],ic='play',dis=false;
+  if(st==='chk'||st==='busy'){act='';tx=st==='busy'?'Buscando…':'Comprobando…';dis=true}
+  else if(st==='cerr'){act='recheck';tx='Reintentar';ic='rot'}
+  else if(LSEL==='dub'&&st==='missing'){act='search';tx='Buscar Latino';ic='search'}
+  else if(LSEL==='dub'&&st==='err'){act='search';tx='Reintentar';ic='rot'}
+  else if(st==='none'||st==='no'){if(av&&av.sub&&LSEL!=='sub'){act='sub';tx='Ver subtitulado'}else{act='';tx='No disponible';dis=true}}
+  const g=$('#l-go');g.dataset.act=act;g.disabled=dis;$('#l-gotx').textContent=tx;$('#l-goic').innerHTML=`<use href="#i-${ic}"/>`;
+  paintLdl();
+  if(KBD&&$('#langdlg').classList.contains('on')){const a=document.activeElement;if(!a||!$('#langdlg').contains(a)||!document.contains(a)){
+    /* con el mando: si estabas en el aviso de Latino, la selección se queda ahí (Buscando… → Reproducir en latino) */
+    const t=(wasLat&&($('#l-lat button')||$('#l-go')))||$('#l-opts .lx-opt.on');if(t)setTimeout(()=>t.focus({preventScroll:true}),30)}
+    if(LATF&&!LBUSY){LATF=false;const b=$('#l-lat button');if(b)setTimeout(()=>b.focus({preventScroll:true}),40)}}}
 /* Apoyo con donación: sale UNA sola vez al abrir la app y UNA sola vez al entrar a «Ver episodios» (nunca más) */
 const DONURL='https://www.paypal.me/EdwardAlvarado285';
 function askDonate(k){if(store.get('nx_don_'+k,0))return;if($('#sheet').classList.contains('on')||$('#langdlg').classList.contains('on')||stack.includes('player')||(typeof UPD!=='undefined'&&UPD&&UPD.must))return;
@@ -3915,31 +3974,35 @@ async function showReports(){sheet('<h3>Reportes de usuarios</h3><div class="emp
     $('#rp-x').onclick=()=>$('#sheet').classList.remove('on')}
   catch(e){sheet(`<h3>Reportes de usuarios</h3><p class="lg-why">No se pudieron cargar: ${esc(e.message||'')}</p>`)}}
 if($('#s-social'))$('#s-social').onclick=askSocial;
-function lDesc(){const b=$('#l-opts .lrow.on');const el=$('#l-desc');if(el)el.innerHTML=b?`${FLAG[b.dataset.l]} <b>${LT[b.dataset.l][1]}:</b> ${esc(LT[b.dataset.l][2])}`:''}
 /* busca el Latino de este episodio sin salir de la ventana */
-async function latInline(ep){if(LBUSY)return;LBUSY=true;paintLangTiles(LAV);
-  let dub=[],err='';try{dub=await inter(()=>njDub(ep))}catch(e){err=e.message||''}
+async function latInline(ep){if(LBUSY)return;LBUSY=true;LST[ep.url]='busy';paintLangTiles(LAV);
+  let dub=[],err='';try{dub=await inter(()=>njDub(ep))}catch(e){err=e.message||'error'}
+  /* sin resultados: si las fuentes no responden es falta de conexión, no «no hay» */
+  if(!dub.length&&!err){const up=await get(LTB+'/',{Referer:LTB+'/'}).then(()=>true,()=>false);if(!up)err='sin conexión'}
   LBUSY=false;if(LP!==ep)return;
-  if(dub.length){NJS[ep.url]={t:Date.now(),dub};DUB[ep.url]={s:LAV&&LAV.sub?1:0,d:1,t:Date.now()};store.set('nx_dub',DUB);if(D.avail)D.avail.dub=true;if(!LTOUCH||D.lang==='dub')LSEL='dub';paintLangTiles({...LAV,dub:true});njPrefetch(ep)}
-  else{LNF[ep.url]=/cancel/i.test(err)?'Verificación cancelada':err&&/cloudflare|verific/i.test(err)?'No se pudo pasar la verificación':'Este episodio no tiene Latino';paintLangTiles(LAV)}}
+  if(dub.length){NJS[ep.url]={t:Date.now(),dub};DUB[ep.url]={s:LAV&&LAV.sub?1:0,d:1,t:Date.now()};store.set('nx_dub',DUB);if(D.avail){D.avail.dub=true;paintLangsChip()}LST[ep.url]='found';paintLangTiles({...LAV,dub:true});njPrefetch(ep)}
+  else{LST[ep.url]=/cancel/i.test(err)?'cancel':err?'err':'none';LNF[ep.url]=LST[ep.url]==='none'?'Este episodio no tiene Latino':'';if(!LNF[ep.url])delete LNF[ep.url];paintLangTiles(LAV)}}
 async function askLang(ep){
   const saved=store.get('nx_alang',{})[D.url];
   if(!cfg.askLang||saved){startPlay(ep,saved||D.lang);return}
   LP=ep;LBUSY=false;LTOUCH=false;const d=D.data||{title:''};const my=++LQ;
-  LCAS=D.avail&&D.avail.cas?true:(canLat()?null:false);if(LCAS===null)hasCas().then(c=>{if(my!==LQ||LP!==ep)return;LCAS=c;if(c&&D.avail){D.avail.cas=true;paintLangsChip()}if(LAV)paintLangTiles(LAV)});
-  $('#l-mini').innerHTML=imgTag(d,'ok');{const bg=$('#l-bg');if(bg)bg.style.backgroundImage=d.image?`url("${String(d.image).replace(/"/g,'%22')}")`:''}$('#l-title').innerHTML=ttSpan(d);$('#l-ep').textContent='EPISODIO '+ep.number;
+  /* España: solo «Disponible» si Latanime tiene ESTE episodio en castellano */
+  LCAS=canLat()?null:false;if(LCAS===null)(async()=>{if(!(await hasCas()))return false;const f=await ltFind(D.data,D.eps.length,'cas');return!!(f&&f.eps&&f.eps[+ep.number-1])})().catch(()=>false).then(c=>{if(my!==LQ||LP!==ep)return;LCAS=c;if(c&&D.avail){D.avail.cas=true;paintLangsChip()}paintLangTiles(LAV)});
+  /* cabecera: ilustración ancha del anime; si no hay o no carga, el título usa todo el ancho */
+  {const h=$('#l-hero'),src=imgSrc(d.backdrop||d.image||'');h.classList.toggle('noart',!src);$('#l-art').innerHTML=src?`<img alt="" src="${esc(src)}" onerror="this.closest('.lx-hero').classList.add('noart');this.remove()">`:''}
+  $('#l-title').innerHTML=ttSpan(d);$('#l-ep').textContent='Episodio '+ep.number;
   const c=langsOf(ep.url);let av=c?{sub:!!c.s,dub:!!c.d}:null;
-  paintLangTiles(av);paintLdl();$('#langdlg').classList.add('on');
-  if(KBD)setTimeout(()=>{const t=$('#l-opts .lrow.on')||$('#l-go');if(t)t.focus({preventScroll:true})},160);
+  LAV=null;paintLangTiles(av);$('#langdlg').classList.add('on');
+  if(KBD)setTimeout(()=>{const t=$('#l-opts .lx-opt.on')||$('#l-go');if(t)t.focus({preventScroll:true})},160);
   if(!av){
     try{const s2=await inter(()=>epFull(ep.url,false));av={sub:!!(s2.sub||[]).length,dub:!!(s2.dub||[]).length};
       DUB[ep.url]={s:av.sub?1:0,d:av.dub?1:0,t:Date.now()};store.set('nx_dub',DUB)}
-    catch(e){av={sub:true,dub:true}}
+    catch(e){av={sub:false,dub:false,err:true}}
     if(my!==LQ||LP!==ep)return;paintLangTiles(av)}
   /* la lista de episodios Latino ya dice que este episodio existe: se muestra al instante y los servidores cargan por detrás */
   {const nf0=NJC[D.url];if(av&&av.dub&&canLat()&&nf0&&nf0.eps&&nf0.eps[+ep.number-1])njServersBg(ep)}
   /* ya sabemos que este anime tiene Latino en la fuente de respaldo: buscarlo sin que toques nada */
-  if(av&&!av.dub&&canLat()&&!LNF[ep.url]&&(NJS[ep.url]||(NJC[D.url]&&NJC[D.url].eps)||latIdx(D.data))){
+  if(av&&!av.err&&!av.dub&&canLat()&&!LNF[ep.url]&&(NJS[ep.url]||(NJC[D.url]&&NJC[D.url].eps)||latIdx(D.data))){
     if(NJS[ep.url]){paintLangTiles({...av,dub:true});return}
     if(D.lang==='dub')latInline(ep);else njVerify(ep,true)}
 }
@@ -3972,14 +4035,15 @@ async function latTest0(ep){const d=D.data||{};const my={};latTest0.cur=my;
   if(found.length){NJS[ep.url]={t:Date.now(),dub:found};DUB[ep.url]={s:1,d:1,t:Date.now()};store.set('nx_dub',DUB);if(D.avail){D.avail.dub=true;paintLangsChip()}}
   else LNF[ep.url]='Este episodio no tiene Latino';
   paint()}
-$('#l-opts').onclick=e=>{const b=e.target.closest('.tile');if(!b)return;
-  if(b.classList.contains('wait')||LBUSY)return;
-  if(b.classList.contains('dis')&&b.dataset.l==='dub'&&LP&&canLat()){const ep=LP;if(LNF[ep.url]){closeLang();latTest(ep)}else latInline(ep);return}
-  if(b.classList.contains('dis')&&b.dataset.l==='cas')return toast(LCAS===null?'Buscando el doblaje de España…':'Este anime no tiene doblaje de España');
-  if(b.classList.contains('dis'))return toast(b.dataset.l==='dub'&&D.avail&&D.avail.dub?'El doblaje Latino todavía no llega a este episodio; mira los episodios con la etiqueta LAT':(b.dataset.l==='dub'?'Latino':'Subtitulado')+' no está disponible en este episodio');
-  LSEL=b.dataset.l;LTOUCH=true;$$('#l-opts .tile').forEach(x=>x.classList.toggle('on',x===b));lDesc();if(LAV&&LAV[LSEL]&&LSEL!=='cas')preResolve(LP,LSEL);$('#l-gotx').textContent=LGO[LSEL]||'Reproducir';paintLdl()};
+$('#l-opts').onclick=e=>{const b=e.target.closest('.lx-opt');if(!b)return;
+  LSEL=b.dataset.l;LTOUCH=true;if(LAV&&LAV[LSEL]&&LSEL!=='cas')preResolve(LP,LSEL);paintLangTiles(LAV);const n=$(`#l-opts [data-l=${LSEL}]`);if(n&&KBD)n.focus({preventScroll:true})};
+$('#l-lat').onclick=e=>{const b=e.target.closest('[data-la]');if(!b||!LP)return;if(b.dataset.la==='search'){LATF=KBD;latInline(LP)}else{LSEL='dub';LTOUCH=true;$('#l-go').dataset.act='play';$('#l-go').click()}};
 $('#l-remrow').addEventListener('keydown',e=>{if(e.target.id!=='l-remrow')return;if(e.key==='Enter'||e.key===' '||e.key==='NumpadEnter'){e.preventDefault();e.stopPropagation();const c=$('#l-rem');c.checked=!c.checked;toast(c.checked?'Se recordará el idioma para este anime':'No se recordará el idioma')}});
-$('#l-go').onclick=()=>{if($('#l-go').disabled)return;D.lang=LSEL;if($('#l-rem').checked){const m=store.get('nx_alang',{});m[D.url]=LSEL;store.set('nx_alang',m)}closeLang();startPlay(LP,LSEL)};
+$('#l-go').onclick=()=>{const g=$('#l-go');if(g.disabled)return;const act=g.dataset.act||'play';
+  if(act==='search'){if(LP)latInline(LP);return}
+  if(act==='recheck'){if(LP){const ep=LP;delete DUB[ep.url];closeLang();askLang(ep)}return}
+  if(act==='sub')LSEL='sub';
+  D.lang=LSEL;if($('#l-rem').checked){const m=store.get('nx_alang',{});m[D.url]=LSEL;store.set('nx_alang',m)}closeLang();startPlay(LP,LSEL)};
 $('#l-close').onclick=closeLang;
 $('#langdlg').onclick=e=>{if(e.target.id==='langdlg')closeLang()};
 
@@ -5113,7 +5177,7 @@ $('#dl-back').onclick=()=>closeTop();
 $('#dlb').onclick=openDownloads;
 $('#l-dlc').onclick=openDownloads;
 $('#l-dl').onclick=()=>{if(!LP||LBUSY)return;if(dlDone(LP.url,LSEL)||dlBusy(LP.url,LSEL)){closeLang();openDownloads();return}
-  const t=$('#l-opts .tile.on');if(!t||t.classList.contains('dis'))return toast('Elige primero un idioma disponible');
+  if(!LAV||LAV.err||!(LAV.dub||LAV.sub))return toast('Todavía no se sabe qué idiomas tiene este episodio');
   const ep=LP,av=LAV||{},l=LSEL==='cas'?(av.dub?'dub':'sub'):LSEL;closeLang();dlConfirm({eps:[ep],lang:l,langs:['dub','sub'].filter(x=>av[x]),inter:true})};
 $('#p-dl').onclick=e=>{e.stopPropagation();if(P.isLocal||dlLocal(P.ep,P.lang))return toast('Este episodio ya está descargado');if(dlBusy(P.ep.url,P.lang))return toast('Ya se está descargando');
   const ls=['dub','sub'].filter(l=>(P.servers[l]||[]).some(x=>SRC.canResolve(x)));dlConfirm({eps:[P.ep],lang:P.lang,langs:ls.length?ls:[P.lang],inter:true})};

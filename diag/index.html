@@ -2449,7 +2449,8 @@ function ltParse(sl,t){const lg=/-castellano$/.test(sl)?'cas':'lat';let b=String
   if((m=b.match(/-(?:s|temporada-|season-)(\d{1,2})$/))){n=+m[1];b=b.slice(0,m.index)}else if((m=b.match(/-(\d)(?:st|nd|rd|th)-season$/))){n=+m[1];b=b.slice(0,m.index)}else if((m=b.match(/-(ii|iii|iv)$/))){n={ii:2,iii:3,iv:4}[m[1]];b=b.slice(0,m.index)}
   const e={sl,k:b.replace(/-/g,''),n,lg,nm:[],y:0,ep:0,sp:ltSpecial(b.replace(/-/g,' '))};
   if(t){e.nm=[...new Set([t[0],t[1]].filter(Boolean).map(ltKey).filter(k=>k.length>=4))];e.y=+t[2]||0;e.ep=+t[3]||0;
-    if(n===1){const n2=seasonN(t[1]||'')||seasonN(t[0]||'');if(n2>1)e.n=n2}
+    /* la temporada del nombre solo cuenta si lo dice claro («Season 2», «2nd Season», «Temporada 3»): «Kaiju No. 8» no es la temporada 8 */
+    if(n===1){const sx=[t[1],t[0]].find(x=>/\b(season|temporada|\d+(st|nd|rd|th)\s+season|part|cour)\b/i.test(x||''));const n2=sx?seasonN(sx):0;if(n2>1)e.n=n2}
     e.sp=e.sp||ltSpecial(t[0])||ltSpecial(t[1])}
   return e}
 const ltBuild=c=>[...(c.i||[]),...(c.c||[])].map(sl=>ltParse(sl,c.t&&c.t[sl]));

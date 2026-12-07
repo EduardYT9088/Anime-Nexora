@@ -603,8 +603,24 @@ input[type=range].seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;
 .lx-foot .ldl{margin:0;width:100%}
 .kbd .lx-opt:focus-visible,.kbd .lx-lb:focus-visible,.kbd #langdlg #l-go:focus-visible,.kbd #langdlg .lrem:focus-visible,.kbd #langdlg .ldl:focus-visible,.kbd #langdlg .dclose:focus-visible{outline:3px solid #22d3ee;outline-offset:3px}
 .kbd .lx-opt:focus-visible:not(.on){background:rgba(34,211,238,.1)}
-@media(min-width:700px){#langdlg{align-items:center}#langdlg .dcard.lx{max-width:480px}}
-.tv #langdlg{align-items:center}.tv #langdlg .dcard.lx{max-width:560px}.tv .lx-hero{height:180px}.tv .lx-ht b{font-size:22px}.tv .lx-opt b{font-size:15px}.tv .lx-opt small{font-size:12.5px}.tv .lx-card p,.tv .lx-lat{font-size:15px}
+
+/* TV, PC y tablet: el panel ocupa casi todo el ancho; ilustración a la izquierda y el selector a la derecha (en celular sigue el panel de abajo) */
+#langdlg.lxw{align-items:center;padding:3vh 3vw}
+#langdlg.lxw .dcard.lx{max-width:none;width:min(94vw,1280px);max-height:94vh;overflow:auto;display:grid;grid-template-columns:38% 1fr;border-radius:30px}
+.lxw .lx-hero{height:auto;min-height:100%;align-items:flex-end;padding:24px}
+.lxw .lx-hero .lx-art:after{background:linear-gradient(90deg,rgba(16,13,36,.05) 0%,rgba(16,13,36,.3) 60%,#100d24 100%),linear-gradient(180deg,transparent 40%,rgba(16,13,36,.85) 100%)}
+.lxw .lx-hero.noart{min-height:100%;align-items:center;background:linear-gradient(160deg,rgba(124,58,237,.28),rgba(192,38,211,.12))}
+.lxw .lx-ht{padding-right:0}.lxw .lx-ht small{font-size:13.5px;padding:4px 11px}.lxw .lx-ht b{font-size:26px;-webkit-line-clamp:4}
+.lxw .lx-hero .dclose{left:18px;right:auto;top:18px;width:44px;height:44px}
+.lxw .lx-body{padding:22px 24px 22px 18px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.lxw .lx-opt{padding:11px 6px 10px}.lxw .lx-opt .fl{font-size:27px}.lxw .lx-opt b{font-size:16px}.lxw .lx-opt small{font-size:12.5px}
+.lxw .lx-foot{grid-template-columns:1fr 1fr}.lxw .lx-foot .lrem,.lxw .lx-foot .ldl{min-height:54px}
+/* solo TV: letras más grandes para verse de lejos */
+.tv .lxw .lx-ht b,.tv #langdlg.lxw .lx-ht b{font-size:30px}
+.tv #langdlg.lxw .lx-opt .fl{font-size:30px}.tv #langdlg.lxw .lx-opt b{font-size:18px}.tv #langdlg.lxw .lx-opt small{font-size:14px}
+.tv #langdlg .lx-lat{font-size:16px}.tv #langdlg .lx-lb{height:42px;font-size:15px;padding:0 18px}
+.tv #langdlg .lx-ch>b{font-size:20px}.tv #langdlg .lx-pill{font-size:14px}.tv #langdlg .lx-facts span{font-size:16px}.tv #langdlg .lx-facts small{font-size:13px}.tv #langdlg .lx-card p{font-size:16px}
+.tv #langdlg #l-go{height:58px;font-size:18px}
 @media(max-width:360px){.lx-hero{height:128px}.lx-ht b{font-size:17px}.lx-opt b{font-size:12.5px}.lx-opt small{font-size:10px}.lx-facts{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.lx-opt small.busy i{animation:none}.lx-opt{transition:none}}
 
@@ -4007,6 +4023,7 @@ async function askLang(ep){
     if(D.lang==='dub')latInline(ep);else njVerify(ep,true)}
 }
 const closeLang=()=>$('#langdlg').classList.remove('on');
+const lxWide=()=>{const d=$('#langdlg');let tv=false;try{tv=isTV}catch(e){}if(d)d.classList.toggle('lxw',tv||innerWidth>=700)};setTimeout(lxWide,0);addEventListener('resize',lxWide);
 /* Revisión paso a paso del Latino de respaldo (para saber en qué falla en cada teléfono) */
 function latAsk(ep){sheet(`<h3>¿Buscar en Latino?</h3><p class="lg-why">El episodio ${esc(ep.number)} no aparece en Latino aquí. La app puede buscarlo en las otras fuentes de Latino.</p>
   <div style="display:grid;gap:10px;margin-top:14px"><button class="btn pri" id="lt-go" style="width:100%">Buscar Latino</button><button class="btn" id="lt-no" style="width:100%;background:var(--s2)">Cancelar</button></div>`);

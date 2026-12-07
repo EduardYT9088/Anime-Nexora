@@ -2,24 +2,16 @@ name: Diagnostico Intro
 on:
   push:
     branches: [diag-intro]
+permissions:
+  contents: write
 jobs:
   d:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 90
     steps:
-      - shell: bash {0}
-        run: |
-          mkdir -p pages; cd pages
-          UA="Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
-          g(){ curl -s -L -m 30 -A "$UA" -e https://latanime.org/ -o "$1" -w "$1 %{http_code}\n" "$2"; }
-          g cat1.html "https://latanime.org/animes?p=1"
-          g a1.html "https://latanime.org/anime/i-got-a-cheat-skill-in-another-world-latino"
-          g s1.html "https://latanime.org/buscar?q=cheat+skill"
-          g s2.html "https://latanime.org/buscar?q=isekai+de+cheat"
-          g home.html "https://latanime.org/"
-          g cast.html "https://latanime.org/animes?p=1&categoria=castellano"
-          for p in $(seq 1 120); do curl -s -m 30 -A "$UA" -e https://latanime.org/ "https://latanime.org/animes?p=$p" > c$p.html; grep -q 'href="https://latanime.org/anime/' c$p.html || break; done; ls | wc -l
-          cat c*.html | grep -o 'href="https://latanime.org/anime/[^"]*"' | sort -u | wc -l
-          cat c*.html | grep -o 'href="https://latanime.org/anime/[^"]*"' | sort -u | grep -c castellano
-      - uses: actions/upload-artifact@v4
-        with: { name: lt, path: pages }
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir out && cd out && python3 ../diag/latanime2.py
+          git init -q && git checkout -q -b datos-latanime2 && git add latanime2.json
+          git -c user.name=nexora-bot -c user.email=nexora-bot@users.noreply.github.com commit -q -m "Lista de Latanime con nombres"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" datos-latanime2

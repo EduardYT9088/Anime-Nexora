@@ -2471,7 +2471,9 @@ async function ltFromIndex(d,sn,lg){lg=lg||'lat';const idx=await ltLoad();if(!id
       let best=0;for(const k of ks){
       /* nombre japonés o inglés de la página de Latanime igual al de la app: es ese anime */
       if(e.nm.includes(k)){best=1;break}
-      for(const nk of e.nm){if(k.length>=10&&nk.length>=10){const v0=ltSim(k,nk);if(v0>=.9&&v0>best)best=v0}}
+      for(const nk of e.nm){if(k.length>=10&&nk.length>=10){let v0=ltSim(k,nk);
+        /* nombre con subtítulo: «Kimi wa Kanata» = «Kimi wa Kanata: Over the Sky» */
+        if(v0<.9&&(nk.startsWith(k)||k.startsWith(nk)))v0=.9;if(v0>=.9&&v0>best)best=v0}}
       let v=k===e.k?1:(k.length>=8&&e.k.length>=8?ltSim(k,e.k):0);
       /* Latanime acorta los nombres largos en inglés: «i-got-a-cheat-skill-in-another-world» = «I Got a Cheat Skill in Another World and Became Unrivaled…» */
       if(v<.9&&e.k.length>=16&&k.length>=16&&(k.startsWith(e.k)||e.k.startsWith(k)))v=.9;if(v>best)best=v}

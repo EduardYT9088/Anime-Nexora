@@ -580,6 +580,9 @@ input[type=range].seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;
 .lx-lat.found{background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.35)}
 .lx-lat.none{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);color:#a99fc6}
 .lx-lat .fl{font-size:20px;flex:none}
+.flg{display:inline-flex;vertical-align:-.12em;width:1.45em;height:1em;border-radius:.2em;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 2px 6px rgba(0,0,0,.35);flex:none}
+.flg svg{width:100%;height:100%;display:block}
+.lx-opt .fl,.lx-ch .fl,.lx-lat .fl{display:inline-flex;line-height:1}
 .lx-lat .lspin{width:20px;height:20px;flex:none;margin-right:6px}
 .lx-lt{flex:1;min-width:0}.lx-lt b{color:#fff}
 .lx-lb{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:12px;background:linear-gradient(135deg,#7c3aed,#c026d3);color:#fff;font-weight:800;font-size:13px}
@@ -3648,7 +3651,15 @@ function libBack(){const f=LIBFROM;LIBFROM=null;LIBSEL=null;go('me');if(f&&KBD)s
 /* ================= FICHA ================= */
 let D={url:'',data:null,eps:[],lang:'dub',seq:0,avail:null,desc:true};
 const isFav=u=>favs.some(f=>f.url===u);
-const FLAG={sub:'🇯🇵',dub:'🇲🇽',cas:'🇪🇸'},LNAME={sub:'Subtitulado',dub:'Latino',cas:'Español (España)'},LSHORT={sub:'SUB',dub:'LAT',cas:'ESP'};
+/* Banderas dibujadas (SVG): Windows y muchos televisores no tienen banderas emoji y mostraban «MX», «ES», «JP» */
+const FLAGSVG={dub:'<svg viewBox="0 0 30 20"><rect width="10" height="20" fill="#006847"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#ce1126"/><circle cx="15" cy="10" r="2.6" fill="#8c6239"/><path d="M12.4 11.4q2.6 2.2 5.2 0" stroke="#2e7d32" stroke-width=".9" fill="none"/></svg>',
+  cas:'<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/><rect x="7" y="7.6" width="3.4" height="4.8" rx=".6" fill="#ad1519"/></svg>',
+  sub:'<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#bc002d"/></svg>'};
+const flg=l=>`<span class="flg" aria-hidden="true">${FLAGSVG[l]||''}</span>`;
+/* en textos simples (avisos) solo se usa el emoji si el equipo lo dibuja como bandera */
+const EMOJIFLAG=(()=>{try{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.textBaseline='top';x.font='18px sans-serif';x.fillText('\u{1F1F2}\u{1F1FD}',0,0);const d=x.getImageData(0,0,24,24).data;
+  for(let i=0;i<d.length;i+=4)if(d[i+3]>40&&(Math.abs(d[i]-d[i+1])>40||Math.abs(d[i+1]-d[i+2])>40))return true;return false}catch(e){return false}})();
+const FLAG=EMOJIFLAG?{sub:'🇯🇵',dub:'🇲🇽',cas:'🇪🇸'}:{sub:'',dub:'',cas:''},LNAME={sub:'Subtitulado',dub:'Latino',cas:'Español (España)'},LSHORT={sub:'SUB',dub:'LAT',cas:'ESP'};
 function paintFav(){try{paintLater()}catch(e){}const on=isFav(D.url);$('#d-fav').innerHTML=`<svg class="i"><use href="#i-${on?'check':'heart'}"/></svg>`;$('#d-fav').style.background=on?'var(--grad)':''}
 function prefLang(url){return(store.get('nx_alang',{})[url])||cfg.lang}
 /* Fuentes de respaldo (MonosChinos, TioAnime, AnimeFLV) numeran a veces la temporada 2 seguida de la 1 (Black Clover 179 = 2ª temporada ep 9).
@@ -3913,19 +3924,19 @@ function paintLangTiles(av){LAV=av;const ep=LP;if(av&&ep&&!av.err)setTimeout(()=
   const fa=document.activeElement,wasLat=!!(fa&&fa.closest&&fa.closest('#l-lat'))||LATF;
   /* selector compacto: bandera, nombre y un punto de estado */
   $('#l-opts').innerHTML=['dub','cas','sub'].map(l=>{const st=langSt(l),k=STX[st][0];
-    return`<button class="lx-opt ${LSEL===l?'on':''}" data-l="${l}" role="radio" aria-checked="${LSEL===l}" aria-label="${LT[l][1]}: ${STX[st][1]}"><span class="fl" aria-hidden="true">${FLAG[l]}</span><b>${LT[l][1]}</b><small class="${k}"><i></i>${SSH[st]}</small></button>`}).join('');
+    return`<button class="lx-opt ${LSEL===l?'on':''}" data-l="${l}" role="radio" aria-checked="${LSEL===l}" aria-label="${LT[l][1]}: ${STX[st][1]}"><span class="fl">${flg(l)}</span><b>${LT[l][1]}</b><small class="${k}"><i></i>${SSH[st]}</small></button>`}).join('');
   /* aviso de Latino: se ve aunque esté elegido Subtitulado */
   const ds=dubSt(),la=$('#l-lat');
   if(LSEL!=='dub'&&canLat()&&['missing','busy','found','none','err'].includes(ds)){
     const txt={missing:'No está en la fuente principal',busy:'Buscando…',found:'Encontrado',none:'No se encontró en otras fuentes',err:'No se pudo buscar'}[ds];
     const btn={missing:'<button class="lx-lb" data-la="search"><svg class="i"><use href="#i-search"/></svg>Buscar</button>',busy:'<span class="lspin"></span>',found:'<button class="lx-lb" data-la="play"><svg class="i"><use href="#i-play"/></svg>Reproducir en latino</button>',none:'',err:'<button class="lx-lb" data-la="search">Reintentar</button>'}[ds];
-    la.className='lx-lat '+ds;la.innerHTML=`<span class="fl" aria-hidden="true">${FLAG.dub}</span><span class="lx-lt"><b>Latino</b> · ${txt}</span>${btn}`}
+    la.className='lx-lat '+ds;la.innerHTML=`<span class="fl">${flg('dub')}</span><span class="lx-lt"><b>Latino</b> · ${txt}</span>${btn}`}
   else{la.className='lx-lat';la.innerHTML=''}
   /* ficha del idioma elegido: qué audio tiene, si está y qué se puede hacer */
   const st=langSt(LSEL),[k,lab]=STX[st];
   const why={dub:{missing:'La fuente principal no tiene este episodio en Latino. Nexora puede buscarlo en otras fuentes.',busy:'Buscando este episodio en otras fuentes de Latino…',none:'No encontramos este episodio en Latino. Puedes verlo subtitulado.',err:'No pudimos conectar con las fuentes de Latino. Revisa tu internet y vuelve a intentarlo.',found:'Lo encontramos en otra fuente de Latino.',no:'Este episodio no está en Latino.'},
     cas:{no:'Este episodio no tiene doblaje de España.',chk:'Comprobando si hay doblaje de España…'},sub:{no:'Este episodio no está subtitulado.'}}[LSEL][st]||(st==='chk'?'Comprobando qué idiomas tiene este episodio…':st==='cerr'?'No pudimos comprobar los idiomas. Revisa tu internet.':'');
-  $('#l-card').innerHTML=`<div class="lx-ch"><span class="fl" aria-hidden="true">${FLAG[LSEL]}</span><b>${LNAME[LSEL]}</b><span class="lx-pill ${k}">${st==='busy'||st==='chk'?'<span class="lspin"></span>':''}${lab}</span></div>
+  $('#l-card').innerHTML=`<div class="lx-ch"><span class="fl">${flg(LSEL)}</span><b>${LNAME[LSEL]}</b><span class="lx-pill ${k}">${st==='busy'||st==='chk'?'<span class="lspin"></span>':''}${lab}</span></div>
     <div class="lx-facts"><span><small>Audio</small>${esc(LT[LSEL][2].replace(/^Audio (en )?/,'').replace(/^./,c=>c.toUpperCase()))}</span><span><small>Subtítulos</small>${esc(LT[LSEL][3].replace(/^Sin subtítulos$/,'No').replace(/^Subtítulos en /,'').replace(/^./,c=>c.toUpperCase()))}</span></div>
     ${why?`<p>${why}</p>`:''}`;
   /* acción principal según el estado */
@@ -4148,7 +4159,7 @@ async function openPlayer(data){
 function paintEpLabel(){$('#p-sub').textContent=`Episodio ${P.ep.number}`;const nx=epAt(1);$('#p-nxl').textContent=nx?`Episodio ${nx.number}`:'Último';
   const i=P.list.findIndex(x=>String(x.number)===String(P.ep.number));
   $('#p-prev').classList.toggle('dim',i<=0);$('#p-nx').classList.toggle('dim',i<0||i>=P.list.length-1)}
-function paintLang(){$('#p-langn').textContent=FLAG[P.lang]+' '+LNAME[P.lang];$('#p-langf').textContent=FLAG[P.lang];$('#p-langb').textContent=LSHORT[P.lang]}
+function paintLang(){$('#p-langn').innerHTML=flg(P.lang)+' '+esc(LNAME[P.lang]);$('#p-langf').innerHTML=flg(P.lang);$('#p-langb').textContent=LSHORT[P.lang]}
 async function loadEpisode(){
   if(!P.resume&&P.ep&&P.lastEp===P.ep.url&&P.lastT>5)P.resume=P.lastT;
   const tk=++P.tk;P.diag=[];P.xTried=0;P.xweb=[];P.rfail=new Set();P.endShown=false;P.endCancel=false;P.nextPre=0;loadSkips(tk);resetMedia();paintLang();loader(true,`${FLAG[P.lang]} Cargando en ${LNAME[P.lang]}…`);
@@ -5075,7 +5086,7 @@ async function dlConfirm(o){
     $(box).innerHTML=`<div class="dkc">
       <div class="hd"><div class="mini">${imgTag(d,'ok')}</div><div style="min-width:0"><small><svg class="i"><use href="#i-dl"/></svg>${many?'DESCARGAR EPISODIOS':'¿DESCARGAR ESTE EPISODIO?'}</small><b>${esc(esTitle(d)||d.title||'')}</b><span>${many?`${o.eps.length} episodios · ${esc(epTx)}`:`Episodio ${esc(o.eps[0].number)}`}</span></div></div>
       <div class="lb">IDIOMA</div>
-      <div class="sg" id="dc-l">${['dub','sub'].map(l=>{const av=langs.includes(l);return`<button data-l="${l}" class="${l===lang?'on':''} ${av?'':'off'}">${FLAG[l]} ${LNAME[l]}<small>${av?(l==='dub'?'Doblado al español':'Japonés con subtítulos'):'No disponible'}</small></button>`}).join('')}</div>
+      <div class="sg" id="dc-l">${['dub','sub'].map(l=>{const av=langs.includes(l);return`<button data-l="${l}" class="${l===lang?'on':''} ${av?'':'off'}">${flg(l)} ${LNAME[l]}<small>${av?(l==='dub'?'Doblado al español':'Japonés con subtítulos'):'No disponible'}</small></button>`}).join('')}</div>
       <div class="lb">CALIDAD</div>
       <div class="sg" id="dc-q">${[480,720,1080].map(v=>`<button data-q="${v}" class="${v===q?'on':''}">${v}p<small>${v===480?'Ahorra espacio':v===720?'Recomendada':'Máxima'}</small></button>`).join('')}</div>
       <div class="sp ${low?'bad':''}"><span class="ic"><svg class="i"><use href="#i-${low?'x':'dl'}"/></svg></span><div><b>${low?'No hay espacio suficiente':'Ocupará unos '+fsz(size)}</b><span>${low?`Necesitas ~${fsz(size)} y quedan ${fsz(DLFREE)} libres`:DLFREE?`Te quedan ${fsz(DLFREE)} libres en el teléfono`:'El tamaño final depende del episodio'}</span></div></div>
@@ -5205,7 +5216,7 @@ $('#e-dl').onclick=()=>{if(!HAS_DL)return dlNeedApp();
   const hh=hist[D.url],seen=new Set(hh?.seen||[]);const sel=new Set();
   const have=u=>!!(dlDone(u,lang)||dlBusy(u,lang));
   sheet(`<h3>Descargar episodios</h3><p class="lg-why">Elige el idioma y los episodios. Se descargan uno tras otro y siguen aunque cierres la app.</p>
-    ${langs.length>1?`<div class="dkseg" id="dk-l">${langs.map(l=>`<button data-l="${l}">${FLAG[l]} ${LNAME[l]}</button>`).join('')}</div>`:`<div style="height:12px"></div>`}
+    ${langs.length>1?`<div class="dkseg" id="dk-l">${langs.map(l=>`<button data-l="${l}">${flg(l)} ${LNAME[l]}</button>`).join('')}</div>`:`<div style="height:12px"></div>`}
     <div class="dkqk" id="dk-q"><button data-k="new">No vistos</button><button data-k="all">Todos</button><button data-k="none">Ninguno</button></div>
     <div class="dkg" id="dk-g">${src.map(e=>`<button data-u="${esc(e.url)}" aria-label="Episodio ${esc(e.number)}">${esc(String(e.number))}</button>`).join('')}</div>
     <button class="btn pri" id="dk-go" style="width:100%;margin-top:14px"><svg class="i"><use href="#i-dl"/></svg><span id="dk-gotx"></span></button>`);

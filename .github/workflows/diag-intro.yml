@@ -2,16 +2,17 @@ name: Diagnostico Intro
 on:
   push:
     branches: [diag-intro]
-permissions:
-  contents: write
 jobs:
   d:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
       - run: |
-          mkdir out && cd out && python3 ../diag/latanime2.py
-          git init -q && git checkout -q -b datos-latanime2 && git add latanime2.json
-          git -c user.name=nexora-bot -c user.email=nexora-bot@users.noreply.github.com commit -q -m "Lista de Latanime con nombres"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" datos-latanime2
+          mkdir -p pages
+          npm i playwright@1.49.1 >/dev/null 2>&1 && timeout 2100 node diag/sk7.js 2>&1 | tee pages/run.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: diag, path: pages }

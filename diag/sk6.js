@@ -8,9 +8,9 @@ http.createServer((q,s)=>{const p0=decodeURIComponent(q.url.split('?')[0]);const
  await p.goto('http://localhost:8126/');await p.waitForTimeout(7000);
  const o=[];
  o.push('lista +18 cargada: '+await p.evaluate(()=>ADX&&ADX.sl.size));
- o.push('búsqueda «takamine» con +18 apagado: '+await p.evaluate(async()=>{while(stack.length){try{UPD.must=false}catch(e){}closeTop()}const r=await SRC.search('takamine');return r.length+' resultados de la fuente → '+r.filter(a=>!adHidden(a)).length+' visibles'}));
+ o.push('búsqueda «takamine» con +18 apagado: '+await p.evaluate(async()=>{while(stack.length){try{UPD.must=false}catch(e){}closeTop()}let r=[];for(let k=0;k<4&&!r.length;k++){try{r=await SRC.search('takamine')}catch(e){await new Promise(x=>setTimeout(x,8000))}}return r.length+' resultados de la fuente → '+r.filter(a=>!adHidden(a)).length+' visibles'}));
  await p.evaluate(()=>{store.set(pcK('nx_age18'),true);store.set(pcK('nx_ppin'),'x');store.set(pcK('nx_pc18'),true)});
- await p.evaluate(async()=>{const r=await SRC.search('haite kudasai');const a=r.find(x=>/haite-kudasai-takamine-san$/.test(x.url));cache.set(a.url,a);await openDetail(a.url)});await p.waitForTimeout(5000);
+ await p.evaluate(async()=>{let r=[];for(let k=0;k<4&&!r.length;k++){try{r=await SRC.search('haite kudasai')}catch(e){await new Promise(x=>setTimeout(x,8000))}}const a=r.find(x=>/haite-kudasai-takamine-san$/.test(x.url));cache.set(a.url,a);await openDetail(a.url)});await p.waitForTimeout(5000);
  o.push('ficha: '+await p.evaluate(()=>D.data.title+' · mal '+D.data.malId+' · idiomas '+JSON.stringify(D.avail)));
  o.push('enlaces oficiales: '+await p.evaluate(async()=>JSON.stringify(await officialLinks(D.data))));
  await p.evaluate(()=>latTest(D.eps.find(e=>+e.number===1)));await p.waitForTimeout(20000);

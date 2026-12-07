@@ -15,7 +15,7 @@ permissions:
 
 env:
   APP_NAME: "Animes Nexora Plus"
-  APP_VERSION: "1.0.5"   # <- cambia aquí la versión del APK
+  APP_VERSION: "1.0.6"   # <- cambia aquí la versión del APK
   # Comentarios (Supabase): pega aquí la "Project URL" y la clave pública ("anon" o "publishable")
   NX_SB_URL: "https://lvnuolgcqttvlkvgagde.supabase.co"
   NX_SB_KEY: "sb_publishable_vvj-N9C2rbS-_rXPtxOHtg_iRBDuPaq"
@@ -942,8 +942,13 @@ jobs:
                   boolean tv = false;
                   try {
                       UiModeManager u = (UiModeManager) getContext().getSystemService(Context.UI_MODE_SERVICE);
+                      android.content.pm.PackageManager pm = getContext().getPackageManager();
+                      /* TV de verdad, TV box o Android TV "genérico" (sin pantalla táctil): todas usan control remoto */
                       tv = (u != null && u.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION)
-                          || getContext().getPackageManager().hasSystemFeature("android.software.leanback");
+                          || pm.hasSystemFeature("android.software.leanback")
+                          || pm.hasSystemFeature("android.software.leanback_only")
+                          || pm.hasSystemFeature("android.hardware.type.television")
+                          || !pm.hasSystemFeature("android.hardware.touchscreen");
                   } catch (Exception e) { }
                   JSObject r = new JSObject();
                   r.put("tv", tv);
@@ -1360,9 +1365,30 @@ jobs:
                   JSONArray news = new JSONArray();
                   c.getSharedPreferences(PREFS, 0).edit().putLong("last_run", System.currentTimeMillis()).apply();
                   synchronized (LOCK) { scan(c, fast, news); }
+                  if (!fast) notices(c, news);
                   if (news.length() > 0) post(c, news, false);
                   if (fast) fast(c, 5, false); else fast(c, 5, true);
                   return Result.success();
+              }
+
+              /* avisos que el creador manda a todos desde la app (tabla nx_notices); la primera vez solo se marca dónde va */
+              static void notices(Context c, JSONArray news) {
+                  try {
+                      String base = "__SB_URL__", key = "__SB_KEY__"; if (base.startsWith("__") || key.startsWith("__")) return;
+                      SharedPreferences sp = c.getSharedPreferences(PREFS, 0); long last = sp.getLong("aviso_id", -1);
+                      String q = last < 0 ? "order=id.desc&limit=1" : "id=gt." + last + "&order=id.asc&limit=5";
+                      HttpURLConnection h = (HttpURLConnection) new URL(base + "/rest/v1/nx_notices?select=id,title,body&" + q).openConnection();
+                      h.setRequestProperty("apikey", key); h.setRequestProperty("Accept", "application/json");
+                      h.setConnectTimeout(12000); h.setReadTimeout(15000);
+                      if (h.getResponseCode() != 200) { h.disconnect(); return; }
+                      String body; try (InputStream in = h.getInputStream()) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); body = o.toString("UTF-8"); } finally { h.disconnect(); }
+                      JSONArray a = new JSONArray(body); long mx = last;
+                      for (int i = 0; i < a.length(); i++) {
+                          JSONObject o = a.getJSONObject(i); long id = o.optLong("id"); if (id > mx) mx = id; if (last < 0) continue;
+                          news.put(new JSONObject().put("key", "aviso#" + id).put("aviso", true).put("title", o.optString("title", "Animes Nexora Plus")).put("body", o.optString("body", "")));
+                      }
+                      if (mx != last) sp.edit().putLong("aviso_id", mx).apply();
+                  } catch (Exception e) { }
               }
 
               static void scan(Context c, boolean fast, JSONArray news) {
@@ -1515,6 +1541,7 @@ jobs:
                       for (int i = 0; i < items.length(); i++) {
                           JSONObject it = items.getJSONObject(i);
                           if (it.optBoolean("test")) { fresh.add(it); continue; }
+                          if (it.optBoolean("aviso")) { String ak = it.optString("key"); if (done.contains(ak)) continue; done.add(ak); fresh.add(it); continue; }
                           String k = it.optString("key"); if (k.isEmpty() || done.contains(k)) continue;
                           done.add(k); fresh.add(it);
                           if (!fromApp) pend.put(new JSONObject().put("url", it.optString("url")).put("title", it.optString("title"))
@@ -1529,7 +1556,7 @@ jobs:
                       ensureChannel(c);
                       if (fresh.size() <= 3) {
                           for (JSONObject it : fresh) {
-                              boolean test = it.optBoolean("test");
+                              boolean aviso = it.optBoolean("aviso"), test = it.optBoolean("test") || aviso;
                               int id = it.optString("key").hashCode() & 0x7fffffff;
                               String title = it.optString("title", "Animes Nexora Plus");
                               String text = test ? it.optString("body") : "Episodio " + it.optInt("ep") + " ya disponible · Toca para verlo";
@@ -1537,7 +1564,7 @@ jobs:
                                   .setSmallIcon(R.drawable.ic_stat_nexora).setColor(0xFF8B6BFF)
                                   .setContentTitle(title).setContentText(text)
                                   .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
-                                  .setSubText(test ? "Prueba" : "Nuevo episodio")
+                                  .setSubText(aviso ? "Aviso de Nexora" : test ? "Prueba" : "Nuevo episodio")
                                   .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true)
                                   .setDefaults(NotificationCompat.DEFAULT_ALL)
                                   .setContentIntent(open(c, id, it.optString("url"), it.optInt("ep"), false));
@@ -1566,6 +1593,7 @@ jobs:
           }
           JAVA
           sed -i "s/__PKG__/${APP_ID}/" $JDIR/NexoraCheck.java
+          sed -i "s|__SB_URL__|${NX_SB_URL}|g; s|__SB_KEY__|${NX_SB_KEY}|g" $JDIR/NexoraCheck.java
           # sonido propio de las notificaciones (campanita de dos tonos)
           mkdir -p res/raw
           python3 - res/raw/nx_chime.wav <<'PY'
@@ -1787,8 +1815,72 @@ jobs:
               static String abs(String base, String u) throws Exception { return new URL(new URL(base), u.trim()).toString(); }
 
               /* ---------- MP4 (con reanudación) ---------- */
+              /* tamaño total si el servidor acepta pedir trozos (Range); -1 si no */
+              long rangeLen(JSONObject it) {
+                  try {
+                      HttpURLConnection h = open(it.optString("url"), it, 0);
+                      h.setRequestProperty("Range", "bytes=0-0");
+                      int code = h.getResponseCode(); String cr = h.getHeaderField("Content-Range"); h.disconnect();
+                      if (code != 206 || cr == null) return -1;
+                      int k = cr.lastIndexOf('/'); return k > 0 ? Long.parseLong(cr.substring(k + 1).trim()) : -1;
+                  } catch (Exception e) { return -1; }
+              }
+              /* MP4 en 4 tramos a la vez, cada uno se puede reanudar (chunks.txt guarda cuánto lleva) */
+              String mp4Par(JSONObject it, File dir, long total) throws Exception {
+                  final int N = 4; final long cs = (total + N - 1) / N; final String did = it.optString("id");
+                  File f = new File(dir, "video.mp4"), pp = new File(dir, "video.mp4.pp"), meta = new File(dir, "chunks.txt");
+                  final long[] got = new long[N];
+                  try { String[] p = new String(java.nio.file.Files.readAllBytes(meta.toPath()), "UTF-8").trim().split(","); if (p.length == N && pp.length() == total) for (int i = 0; i < N; i++) got[i] = Long.parseLong(p[i]); } catch (Exception e) { }
+                  try (java.io.RandomAccessFile r0 = new java.io.RandomAccessFile(pp, "rw")) { if (r0.length() != total) r0.setLength(total); }
+                  final long[] last = {0};
+                  java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(N);
+                  List<java.util.concurrent.Future<Object>> futs = new ArrayList<>();
+                  for (int i = 0; i < N; i++) {
+                      final int ci = i;
+                      futs.add(pool.submit(() -> {
+                          long a0 = ci * cs, b0 = Math.min(total, (ci + 1) * cs) - 1;
+                          Exception lastE = null;
+                          for (int t = 0; t < 5 && a0 + got[ci] <= b0; t++) {
+                              try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(pp, "rw")) {
+                                  long from = a0 + got[ci];
+                                  HttpURLConnection h = open(it.optString("url"), it, 0);
+                                  h.setRequestProperty("Range", "bytes=" + from + "-" + b0);
+                                  int code = h.getResponseCode(); if (code != 206) { h.disconnect(); throw new Exception("el servidor respondió " + code); }
+                                  raf.seek(from);
+                                  try (InputStream in = h.getInputStream()) {
+                                      byte[] b = new byte[65536]; int r;
+                                      while ((r = in.read(b)) > 0) {
+                                          checkStop(did); raf.write(b, 0, r);
+                                          synchronized (got) {
+                                              got[ci] += r; long now = System.currentTimeMillis();
+                                              if (now - last[0] > 700) { last[0] = now; long sum = 0; for (long g : got) sum += g; progress(it, sum, total, sum);
+                                                  try (OutputStream mo = new FileOutputStream(meta)) { StringBuilder sb = new StringBuilder(); for (int k = 0; k < N; k++) { if (k > 0) sb.append(','); sb.append(got[k]); } mo.write(sb.toString().getBytes("UTF-8")); } }
+                                          }
+                                      }
+                                  } finally { h.disconnect(); }
+                                  lastE = null;
+                              } catch (Exception e) { lastE = e; if ("cancelado".equals(e.getMessage())) throw e; Thread.sleep(1500L * (t + 1)); }
+                          }
+                          if (a0 + got[ci] <= b0) throw (lastE != null ? lastE : new Exception("la descarga se cortó"));
+                          return null;
+                      }));
+                  }
+                  pool.shutdown();
+                  try {
+                      for (java.util.concurrent.Future<Object> fu : futs) {
+                          try { fu.get(); }
+                          catch (java.util.concurrent.ExecutionException ee) { Throwable c = ee.getCause(); pool.shutdownNow(); throw (c instanceof Exception) ? (Exception) c : new Exception(String.valueOf(c)); }
+                      }
+                  } finally { pool.shutdownNow(); }
+                  meta.delete();
+                  if (!pp.renameTo(f)) throw new Exception("no se pudo guardar");
+                  it.put("bytes", f.length());
+                  return f.getAbsolutePath();
+              }
               String mp4(JSONObject it, File dir) throws Exception {
                   File f = new File(dir, "video.mp4"), part = new File(dir, "video.mp4.part");
+                  /* archivo grande y servidor con trozos: 4 conexiones a la vez */
+                  if (!part.exists()) { long tl = new File(dir, "video.mp4.pp").exists() ? rangeLen(it) : rangeLen(it); if (tl > 12000000L) return mp4Par(it, dir, tl); }
                   long have = part.exists() ? part.length() : 0;
                   HttpURLConnection h = open(it.optString("url"), it, have);
                   int code = h.getResponseCode();
@@ -1844,18 +1936,32 @@ jobs:
                   }
                   if (n == 0) throw new Exception("la lista de video está vacía");
                   if (!out.contains("#EXT-X-ENDLIST")) out.add("#EXT-X-ENDLIST");
-                  long bytes = 0; int done = 0;
-                  for (String[] s : segs) {
-                      checkStop(it.optString("id"));
-                      File f = new File(dir, s[0]);
-                      if (!(f.exists() && f.length() > 0)) {
-                          Exception last = null;
-                          for (int t = 0; t < 3; t++) { try { fetch(s[1], f, it); last = null; break; } catch (Exception e) { last = e; if ("cancelado".equals(e.getMessage())) throw e; Thread.sleep(1500); } }
-                          if (last != null) throw last;
-                      }
-                      bytes += f.length(); done++;
-                      progress(it, done, segs.size(), bytes);
+                  /* se bajan 4 partes a la vez (antes de una en una): la descarga va mucho más rápido */
+                  final long[] acc = {0, 0}; final String did = it.optString("id"); final int nseg = segs.size();
+                  java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+                  List<java.util.concurrent.Future<Object>> futs = new ArrayList<>();
+                  for (String[] sg : segs) {
+                      final String[] s = sg;
+                      futs.add(pool.submit(() -> {
+                          checkStop(did);
+                          File f = new File(dir, s[0]);
+                          if (!(f.exists() && f.length() > 0)) {
+                              Exception last = null;
+                              for (int t = 0; t < 4; t++) { try { fetch(s[1], f, it); last = null; break; } catch (Exception e) { last = e; if ("cancelado".equals(e.getMessage())) throw e; Thread.sleep(1200L * (t + 1)); } }
+                              if (last != null) throw last;
+                          }
+                          synchronized (acc) { acc[0] += f.length(); acc[1]++; progress(it, acc[1], nseg, acc[0]); }
+                          return null;
+                      }));
                   }
+                  pool.shutdown();
+                  try {
+                      for (java.util.concurrent.Future<Object> fu : futs) {
+                          try { fu.get(); }
+                          catch (java.util.concurrent.ExecutionException ee) { Throwable c = ee.getCause(); pool.shutdownNow(); throw (c instanceof Exception) ? (Exception) c : new Exception(String.valueOf(c)); }
+                      }
+                  } finally { pool.shutdownNow(); }
+                  long bytes = acc[0];
                   File pl = new File(dir, "local.m3u8");
                   try (OutputStream o = new FileOutputStream(pl)) { o.write(String.join("\n", out).getBytes("UTF-8")); }
                   it.put("bytes", bytes);
@@ -2014,6 +2120,8 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx electron-builder --win --publish never
+          # Windows de 32 bits (PC viejas con Windows 10 de 32 bits): instalador aparte
+          npx electron-builder --win nsis --ia32 --publish never -c.nsis.artifactName='AnimesNexoraPlus-PC-32bits-v${version}.${ext}' || echo "::warning::No se pudo crear la versión de 32 bits"
           ls -la dist
 
       - name: Prueba rápida (abre la app y revisa el inicio)

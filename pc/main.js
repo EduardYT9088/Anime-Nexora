@@ -14,6 +14,14 @@ protocol.registerSchemesAsPrivileged([
 /* las páginas ven un Chrome normal (Cloudflare desconfía de "Electron" en el agente) */
 app.userAgentFallback = app.userAgentFallback.replace(/\s?(Electron|animes-nexora-plus|Animes Nexora Plus)\/\S+/gi, '');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+/* PC con tarjeta de video problemática: si el proceso de gráficos se cae, la app se vuelve a abrir sin aceleración (antes no se veía nada) */
+const NOGPU = (() => { try { return path.join(app.getPath('userData'), 'sin-aceleracion'); } catch (e) { return ''; } })();
+try { if (NOGPU && fs.existsSync(NOGPU)) { app.disableHardwareAcceleration(); app.commandLine.appendSwitch('disable-gpu'); } } catch (e) { }
+app.on('child-process-gone', (e, d) => {
+  if (d && d.type === 'GPU' && d.reason !== 'clean-exit' && NOGPU) {
+    try { if (!fs.existsSync(NOGPU)) { fs.writeFileSync(NOGPU, String(Date.now())); app.relaunch(); app.exit(0); } } catch (_) { }
+  }
+});
 
 const APPDIR = path.join(__dirname, 'app');
 const SMOKE = !!process.env.NX_SMOKE;
@@ -354,6 +362,8 @@ function createWindow() {
   });
   Menu.setApplicationMenu(null);
   win.once('ready-to-show', () => { win.show(); });
+  /* si la ventana no termina de prepararse (equipos lentos o gráficos raros), se muestra igual a los 8 s */
+  setTimeout(() => { try { if (win && !win.isDestroyed() && !win.isVisible()) win.show(); } catch (e) { } }, 8000);
   const mainId = win.webContents.id;
   const ses = session.defaultSession;
 

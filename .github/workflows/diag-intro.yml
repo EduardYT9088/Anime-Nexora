@@ -10,8 +10,6 @@ jobs:
       - shell: bash {0}
         run: |
           UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36"
-          for d in ww4.animeonline.ninja animeonline.ninja veranime.top www.veranime.top animeonline1.ninja ww3.animeonline1.ninja animeonline.lat; do
-            echo "== $d"; dig +short @1.1.1.1 $d | head -3; dig +short @8.8.8.8 $d | head -2; whois animeonline.ninja >/dev/null 2>&1
-            curl -s -m 20 -o /tmp/o.html -w "%{http_code} -> %{redirect_url}\n" -A "$UA" "https://$d/"; grep -o '<title>[^<]*' /tmp/o.html 2>/dev/null | head -1
+          for u in https://www.anime-jl.net/ "https://www.anime-jl.net/animes?q=haite" https://henaojara.com/ "https://henaojara.com/?s=haite" https://animelatinohd.com/ https://jkanime.net/ "https://jkanime.net/buscar/haite/" https://latanime.org/ "https://www3.animeflv.net/" https://animeyt.es/ https://monoschinos2.com/ "https://animeav1.com/catalogo?search=haite" https://www.animefenix.tv/ ; do
+            echo "== $u"; curl -s -L -m 20 -o /tmp/o.html -w "%{http_code} %{url_effective}\n" -A "$UA" "$u"; grep -o '<title>[^<]*' /tmp/o.html | head -1; grep -oi 'just a moment\|cf-chl\|latino' /tmp/o.html | sort | uniq -c | head -3
           done
-          echo "== whois"; (whois animeonline.ninja 2>/dev/null || curl -s -m 20 "https://rdap.org/domain/animeonline.ninja") | grep -iE "status|expir|updated|nameserver|ldhName" | head -20

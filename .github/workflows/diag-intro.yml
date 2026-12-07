@@ -5,14 +5,8 @@ on:
 jobs:
   d:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
       - run: |
-          mkdir -p pages
-          npm i playwright@1.49.1 pngjs >/dev/null 2>&1 && timeout 3000 node diag/sk5.js 2>&1 | tee pages/run.txt || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: diag, path: pages }
+          for h in ww4 ww3 ww5 ww2 ver2 www; do echo "== $h"; getent hosts $h.animeonline.ninja || echo "sin DNS"; curl -s -m 20 -o /tmp/o.html -w "%{http_code} %{url_effective} %{redirect_url}\n" -A "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36" https://$h.animeonline.ninja/ ; grep -o '<title>[^<]*' /tmp/o.html | head -1; done
+          echo "== takemine"; curl -s -m 25 -A "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36" https://ww4.animeonline.ninja/online/haite-kudasai-takemine-san/ -o t.html -w "%{http_code}\n"; grep -o 'numerando">[^<]*' t.html | tr '\n' ' '; grep -o '<title>[^<]*' t.html

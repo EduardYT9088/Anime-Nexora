@@ -1133,11 +1133,6 @@ html:not(.tv) .cat:active{transform:scale(.97)}
 .age-row{display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:8px;margin-top:14px}
 .age-row select{height:48px;border-radius:13px;background:var(--s2);border:1px solid var(--line);color:#f5f3ff;padding:0 10px;font-size:15px}
 .kbd .age-row select:focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
-/* Buscar Latino: plataforma oficial */
-.ofl{margin-top:14px;padding:12px;border-radius:16px;background:rgba(34,211,238,.06);border:1px solid rgba(34,211,238,.25)}
-.ofl>small{display:block;font-size:12px;font-weight:700;color:#67e8f9;margin-bottom:8px}
-.ofl .btn{width:100%;margin-top:6px;background:var(--s2)}
-.ofl p{font-size:12.5px;color:var(--mu);margin-top:8px;line-height:1.4}
 .ps-h{font-size:12.5px;font-weight:700;color:#cfc6ea;margin:6px 2px 8px}
 /* Explorar: título con resumen, tipo + Latino en una fila y géneros más ligeros */
 .ex-head{display:flex;flex-direction:column;gap:2px;padding-bottom:14px}
@@ -3811,32 +3806,19 @@ function latAsk(ep){sheet(`<h3>¿Buscar en Latino?</h3><p class="lg-why">El epis
   $('#lt-go').onclick=()=>latTest(ep);$('#lt-no').onclick=()=>$('#sheet').classList.remove('on')}
 const latTest=ep=>inter(()=>latTest0(ep));
 /* Buscar Latino: ventana sencilla (sin direcciones ni datos técnicos). Busca a la vez en las dos fuentes de Latino */
-/* plataformas oficiales que funcionan en Latinoamérica donde se puede ver el anime (datos de AniList); se guardan 7 días */
-async function officialLinks(d){const mal=+(d&&d.malId);if(!mal)return[];const C=store.get('nx_ofl',{})||{};const c=C[mal];if(c&&Date.now()-c.t<7*864e5)return c.l;
-  const j=await postJSON(AL,{query:'query($m:Int){Media(idMal:$m,type:ANIME){externalLinks{site url type}}}',variables:{m:mal}});
-  const L=(((j||{}).data||{}).Media||{}).externalLinks||[];const seen=new Set();
-  const l=L.filter(x=>x&&x.type==='STREAMING'&&/crunchyroll|netflix|prime|amazon|disney|hidive|max|apple/i.test(x.site||'')&&/^https:\/\//.test(x.url||'')&&!seen.has(x.site)&&seen.add(x.site)).sort((a,b)=>(/crunchyroll/i.test(b.site)?1:0)-(/crunchyroll/i.test(a.site)?1:0)).slice(0,3).map(x=>({site:x.site,url:x.url}));
-  C[mal]={t:Date.now(),l};const ks=Object.keys(C);if(ks.length>200)ks.sort((a,b)=>C[a].t-C[b].t).slice(0,ks.length-200).forEach(k=>delete C[k]);store.set('nx_ofl',C);return l}
 async function latTest0(ep){const d=D.data||{};const my={};latTest0.cur=my;
   const AO=aoOn();const src=AO?[{n:'Fuente Latino 1',st:'busy',m:'Buscando…'},{n:'Fuente Latino 2',st:'busy',m:'Buscando…'}]:[{n:'Fuente Latino',st:'busy',m:'Buscando…'}];let found=null,done=false;
   const ico=st=>st==='ok'?'<span class="lt-ic ok">✓</span>':st==='no'?'<span class="lt-ic no">–</span>':'<span class="lt-ic busy"></span>';
-  let ofl=null;
-  const paint=()=>{if(latTest0.cur!==my)return;const ok=!!(found&&found.length),err=src.some(x=>x.e);
-    const h3=!done?'Buscando Latino…':ok?'¡Encontramos el Latino!':err?'No pudimos comprobar el audio':'Audio japonés · Subtítulos en español latino';
-    const why=!done||ok?'':err?'Una fuente no respondió, así que no sabemos si este episodio tiene doblaje latino. Revisa tu internet y vuelve a intentarlo.':'No encontramos doblaje en español latino para este episodio en las fuentes que usa Nexora. Puedes verlo con audio japonés y subtítulos.';
-    /* plataforma oficial (Crunchyroll, Netflix…): Nexora no puede reproducir su audio, solo abrir su página */
-    const off=done&&!ok&&ofl&&ofl.length?`<div class="ofl"><small>Plataforma oficial</small>${ofl.map((l,k)=>`<button class="btn" data-ofl="${k}">Ver en ${esc(l.site)}</button>`).join('')}<p>Se abre fuera de Nexora. Allí puedes revisar si el episodio tiene audio en español latino en tu país; puede pedir una cuenta o suscripción.</p></div>`:'';
-    sheet(`<h3>${h3}</h3>
+  const paint=()=>{if(latTest0.cur!==my)return;sheet(`<h3>${done?(found&&found.length?'¡Encontramos el Latino!':'Aún no hay Latino'):'Buscando Latino…'}</h3>
     <p class="lg-why" style="margin-bottom:12px">${esc(esTitle(d))} · Episodio ${esc(ep.number)}</p>
     <div class="lt-list">${src.map(x=>`<div class="lt-row">${ico(x.st)}<div><b>${x.n}</b><small>${esc(x.m)}</small></div></div>`).join('')}</div>
-    ${done?(ok?`<button class="btn pri" id="lt-play" style="width:100%;margin-top:14px">Reproducir en Latino</button>`:
-      `<p class="lg-why" style="margin-top:12px">${why}</p>${off}
-       ${err?'<button class="btn pri" id="lt-again" style="width:100%;margin-top:12px">Reintentar</button><button class="btn" id="lt-sub" style="width:100%;margin-top:10px;background:var(--s2)">Ver subtitulado</button>':'<button class="btn pri" id="lt-sub" style="width:100%;margin-top:12px">Ver subtitulado</button>'}`)+`<button class="btn" id="lt-ok" style="width:100%;margin-top:10px;background:var(--s2)">Cerrar</button>`:''}`);
+    ${done?(found&&found.length?`<button class="btn pri" id="lt-play" style="width:100%;margin-top:14px">Reproducir en Latino</button>`:
+      `<p class="lg-why" style="margin-top:12px">${src.some(x=>x.e)?'Una fuente no se pudo revisar, así que puede que sí esté en Latino. Prueba otra vez en un momento o míralo subtitulado.':'Este episodio todavía no está doblado al español latino en ninguna fuente. Puedes verlo subtitulado mientras tanto.'}</p>
+       ${src.some(x=>x.e)?'<button class="btn" id="lt-again" style="width:100%;margin-top:12px;background:var(--s2)">Buscar otra vez</button>':''}
+       <button class="btn pri" id="lt-sub" style="width:100%;margin-top:12px">Ver subtitulado</button>`)+`<button class="btn" id="lt-ok" style="width:100%;margin-top:10px;background:var(--s2)">Cerrar</button>`:''}`);
     if(done){const c=()=>$('#sheet').classList.remove('on');$('#lt-ok').onclick=c;
       if($('#lt-play'))$('#lt-play').onclick=()=>{c();startPlay(ep,'dub')};if($('#lt-sub'))$('#lt-sub').onclick=()=>{c();startPlay(ep,'sub')};if($('#lt-again'))$('#lt-again').onclick=()=>latTest(ep);
-      $$('#sheet-box [data-ofl]').forEach(b=>b.onclick=()=>{const l=ofl[+b.dataset.ofl];if(l)window.open(l.url,'_system')});
-      if(KBD)setTimeout(()=>{const b=$('#lt-play')||$('#lt-again')||$('#lt-sub');if(b)b.focus({preventScroll:true})},60)}};
-  officialLinks(d).then(l=>{ofl=l;if(done&&!(found&&found.length))paint()}).catch(()=>{});
+      if(KBD)setTimeout(()=>{const b=$('#lt-play')||$('#lt-sub');if(b)b.focus({preventScroll:true})},60)}};
   paint();
   const key=String(d.title||'').toLowerCase().trim();delete LTC[key];delete NJC[D.url];delete LNF[ep.url];
   const tell=(i,list,err)=>{src[i].st=list&&list.length?'ok':'no';src[i].e=!!err&&!(list&&list.length)&&!/cancel/i.test(err);src[i].m=list&&list.length?`Disponible · ${list.length} servidor${list.length>1?'es':''}`:!err?'Este episodio no está en esta fuente':/cancel/i.test(err)?'Búsqueda cancelada':/cloudflare|verific/i.test(err)?'La página pidió verificación y no se pudo pasar':'No se pudo abrir la fuente';paint()};

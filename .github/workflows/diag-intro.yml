@@ -5,14 +5,21 @@ on:
 jobs:
   d:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: |
-          mkdir -p pages
-          npm i playwright@1.49.1 >/dev/null 2>&1 && timeout 900 node diag/sk6.js 2>&1 | tee pages/run.txt || true
+      - shell: bash {0}
+        run: |
+          mkdir -p pages; cd pages
+          UA="Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
+          g(){ curl -s -L -m 30 -A "$UA" -e https://latanime.org/ -o "$1" -w "$1 %{http_code}\n" "$2"; }
+          g cat1.html "https://latanime.org/animes?p=1"
+          g a1.html "https://latanime.org/anime/i-got-a-cheat-skill-in-another-world-latino"
+          g s1.html "https://latanime.org/buscar?q=cheat+skill"
+          g s2.html "https://latanime.org/buscar?q=isekai+de+cheat"
+          g home.html "https://latanime.org/"
+          g cast.html "https://latanime.org/animes?p=1&categoria=castellano"
+          for p in $(seq 1 120); do curl -s -m 30 -A "$UA" -e https://latanime.org/ "https://latanime.org/animes?p=$p" > c$p.html; grep -q 'href="https://latanime.org/anime/' c$p.html || break; done; ls | wc -l
+          cat c*.html | grep -o 'href="https://latanime.org/anime/[^"]*"' | sort -u | wc -l
+          cat c*.html | grep -o 'href="https://latanime.org/anime/[^"]*"' | sort -u | grep -c castellano
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: diag, path: pages }
+        with: { name: lt, path: pages }

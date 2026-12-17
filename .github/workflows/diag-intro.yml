@@ -3,11 +3,23 @@ on: { push: { branches: [diag-intro] } }
 jobs:
   t:
     runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { api: [34, 36] } }
     steps:
       - run: |
-          curl -sL -o a.apk https://github.com/EduardYT9088/Anime-Nexora/releases/download/v1.0.6-prueba/AnimesNexoraPlus-v1.0.6.apk
-          curl -sL -o b.apk https://github.com/EduardYT9088/Anime-Nexora/releases/download/v1.0.5/AnimesNexoraPlus-v1.0.5.apk || true
-          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); echo "$BT"
-          for f in a.apk b.apk; do echo "===== $f $(stat -c%s $f)"; $BT/apksigner verify -v --print-certs $f 2>&1 | head -14; $BT/aapt2 dump badging $f 2>&1 | head -4; done
-          echo "===== cert sha"; for f in a.apk b.apk; do $BT/apksigner verify --print-certs $f 2>/dev/null | grep SHA-256; done
-          $BT/aapt2 dump xmltree --file AndroidManifest.xml a.apk 2>&1 | grep -n -i -A3 "provider" | head -30
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          curl -sL -o old.apk https://github.com/EduardYT9088/Anime-Nexora/releases/download/v1.0.5/AnimesNexoraPlus-v1.0.5.apk
+          curl -sL -o new.apk https://github.com/EduardYT9088/Anime-Nexora/releases/download/v1.0.6-prueba/AnimesNexoraPlus-v1.0.6.apk
+          ls -l *.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            echo "== instalar 1.0.5"; adb install old.apk || true
+            echo "== actualizar a 1.0.6 prueba"; adb install -r new.apk || true
+            adb shell dumpsys package com.nexora.animesplus | grep -E "versionCode|versionName" | head -3
+            echo "== instalación limpia"; adb uninstall com.nexora.animesplus; adb install new.apk || true
+            adb shell am start -n com.nexora.animesplus/.MainActivity; sleep 12; adb logcat -d | grep -iE "AndroidRuntime|FATAL|nexora" | tail -15

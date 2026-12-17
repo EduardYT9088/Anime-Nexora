@@ -2452,7 +2452,9 @@ async function backupSearch(q){const r=await Promise.allSettled([TIOP.search(q),
 /* episodios recientes de todas las fuentes: primero la principal y luego lo que solo tienen las de respaldo */
 let LATEST={t:0,p:null};
 function latestAll(){if(LATEST.p&&Date.now()-LATEST.t<45e3)return LATEST.p;LATEST.t=Date.now();
-  LATEST.p=(async()=>{const[av,tio,mc]=await Promise.allSettled([AVP.latest(),TIOP.latest(),MCP.latest()]);
+  /* las fuentes de respaldo tienen 6 s: si una está lenta o pide verificación, no frena «Episodios recientes» */
+  const tmo=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw new Error('lenta')})]);
+  LATEST.p=(async()=>{const[av,tio,mc]=await Promise.allSettled([AVP.latest(),tmo(TIOP.latest(),6000),tmo(MCP.latest(),6000)]);
     /* cada anime una sola vez (si salieron dos episodios seguidos, queda el más nuevo) */
     const base=(av.status==='fulfilled'?av.value:[]).filter((a,i,arr)=>arr.findIndex(x=>x.url===a.url)===i);const sk=[];
     base.forEach(a=>{sk.push(skel(a.title));if(a.esTitle)sk.push(skel(a.esTitle));const m=a.url.match(/\/media\/([^/?#]+)/);if(m)sk.push(skel(m[1]))});
@@ -3101,6 +3103,9 @@ const latObs=new IntersectionObserver(en=>en.forEach(x=>{if(!x.isIntersecting)re
   hasLatino(a).then(ok=>{if(ok&&!c.querySelector('.lat-tag')){const p=c.querySelector('.poster');if(p)p.insertAdjacentHTML('beforeend','<span class="lat-tag">LAT</span>')}})}),{rootMargin:'150px'});
 let latT;function scheduleLat(){clearTimeout(latT);latT=setTimeout(()=>$$('.card[data-url]:not([data-lc])').forEach(c=>{c.dataset.lc=1;if(!c.querySelector('.lat-tag'))latObs.observe(c)}),350)}
 function epCard(a){return card(a,`<span class="ep-tag"><i>EP</i>${esc(a.epNum)}</span>`).replace('<button class="card"',`<button class="card" data-ep="${esc(a.epNum)}"`)}
+function homeSave(i,list){try{const c=store.get('nx_homec',null)||{};if(!c.r||c.n!==ROWS.length){c.r={};c.n=ROWS.length}
+  const L=list.slice(0,20).map(a=>{const o={};['url','title','image','type','year','epNum','epImg','esTitle','provider','dub','id'].forEach(k=>{if(a[k]!==undefined)o[k]=a[k]});return o});
+  if(i==='h')c.h=L;else c.r[i]=L;c.t=Date.now();store.set('nx_homec',c)}catch(e){}}
 async function loadHome(){
   homeLoaded=true;
   const sb=$('#setup');
@@ -3112,9 +3117,13 @@ async function loadHome(){
   $('#home-rows').innerHTML=`<div id="r-cont"></div>`+rows.map((r,i)=>`<div id="rs${i}" class="hk-${r.k}"><h2 class="sec">${r.t}${r.k==='cat'?`<button class="vt" data-vt="${i}">Ver todos ›</button>`:''}</h2><div class="row" id="r${i}">${skCards(6)}</div></div>`).join('');
   $('#home-rows').onclick=e=>{const b=e.target.closest('[data-vt]');if(!b)return;e.stopPropagation();const r=rows[+b.dataset.vt];openExplore(r.genre||'',r.order||'')};
   renderContinue();
+  /* inicio instantáneo: se muestra lo de la última vez mientras llega lo nuevo (se guarda hasta 12 h) */
+  const HC=store.get('nx_homec',null)||{};const hcOk=HC.t&&Date.now()-HC.t<12*3600e3&&HC.n===rows.length;
+  if(hcOk){rows.forEach((r,i)=>{const L=HC.r&&HC.r[i];if(L&&L.length&&$('#r'+i))$('#r'+i).innerHTML=L.map(a=>r.k==='eps'?epCard(a):card(a)).join('')});
+    if(HC.h&&HC.h.length)try{buildHero(HC.h)}catch(e){}}
   let heroDone=false;const fails=[],sigs=new Set();const hideRow=i=>{const el=$('#rs'+i);if(el)el.remove()};
   const show=(i,list,isEp)=>{list=list.filter((a,k,arr)=>arr.findIndex(x=>x.url===a.url)===k);const sig=list.slice(0,4).map(a=>a.url).join('|');if(!list.length||(!isEp&&sigs.has(sig))){hideRow(i);return false}if(!isEp)sigs.add(sig);
-    $('#r'+i).innerHTML=list.map(a=>isEp?epCard(a):card(a)).join('');scheduleLat();return true};
+    $('#r'+i).innerHTML=list.map(a=>isEp?epCard(a):card(a)).join('');scheduleLat();homeSave(i,list);return true};
   const load=async(r,i)=>{
     try{
       if(r.k==='eps'){show(i,await latestAll(),true);return}
@@ -3134,13 +3143,14 @@ async function loadHome(){
           list=list.map((a,i)=>({a,i,y:+(a.year||0)})).sort((x,y)=>(y.y-x.y)||(x.i-y.i)).map(x=>x.a)}}
       seenAll.push(...list);
       if(r.hero){const f=await feat;list=[...f,...list.filter(a=>!f.some(x=>x.url===a.url))]}
-      if(show(i,list)&&r.hero&&!heroDone&&list.some(a=>a.image)){heroDone=true;buildHero(list)}
+      if(show(i,list)&&r.hero&&!heroDone&&list.some(a=>a.image)){heroDone=true;buildHero(list);homeSave('h',list)}
     }catch(e){fails.push(e.message);hideRow(i)}
   };
   const seenAll=[];const feat=featured().then(f=>{seenAll.unshift(...f);return f});
   const hi=rows.findIndex(r=>r.hero);
-  await Promise.all([load(rows[hi],hi),load(rows[0],0)]);
-  await Promise.all(rows.map((r,i)=>i===hi||i===0?null:load(r,i)));
+  /* Tendencias primero (portada) y después todas las filas a la vez: una fila lenta ya no frena a las demás */
+  await load(rows[hi],hi);
+  await Promise.all(rows.map((r,i)=>i===hi?null:load(r,i)));
   /* Animes en Latino: revisa los títulos cargados y muestra los que tienen doblaje */
   const li=rows.findIndex(r=>r.k==='lat');if(li>=0){try{if(!LTK)await Promise.race([ltLoad().then(ltkBuild),sleep(2500)])}catch(e){}
     const cand=[],u=new Set();seenAll.forEach(a=>{if(!u.has(a.url)&&ep1(a)){u.add(a.url);cand.push(a)}});
@@ -3148,7 +3158,7 @@ async function loadHome(){
     const found=[];let shown=false;
     await Promise.all(cand.slice(0,72).map(a=>hasLatino(a).then(ok=>{if(!ok||!$('#r'+li))return;found.push(a);
       if(!shown){shown=true;$('#r'+li).innerHTML=''}$('#r'+li).insertAdjacentHTML('beforeend',card(a))})));
-    if(!found.length)hideRow(li)}
+    if(!found.length)hideRow(li);else homeSave(li,found)}
   if(!heroDone)$('#slides').innerHTML=`<div class="slide"><div class="sl" style="align-items:center;justify-content:center;text-align:center;padding:20px"><div class="in"><h1 style="font-size:18px">Sin conexión con el catálogo</h1><p style="color:var(--mu);font-size:13px;margin:-6px 0 14px">${esc(fails[0]||'')}</p><div class="btnrow" style="justify-content:center"><button class="btn pri" id="h-retry">Reintentar</button><button class="btn sec" onclick="openDownloads()">Descargas</button></div></div></div></div>`;
   const hr=$('#h-retry');if(hr)hr.onclick=()=>loadHome();
 }

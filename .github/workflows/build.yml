@@ -2105,7 +2105,7 @@ jobs:
         run: |
           if [ -n "$NEXORA_KEYSTORE" ]; then
             echo "$NEXORA_KEYSTORE" | base64 -d > _build/android/app/nexora.keystore
-            sed -i "0,/^android {/s//android {\n    lint { checkReleaseBuilds false; abortOnError false }\n    signingConfigs { debug { storeFile file('nexora.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' }\n        release { storeFile file('nexora.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }/" _build/android/app/build.gradle
+            sed -i "0,/^android {/s//android {\n    lint { checkReleaseBuilds false; abortOnError false }\n    signingConfigs { debug { storeFile file('nexora.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' }\n        release { storeFile file('nexora.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android'; enableV1Signing true; enableV2Signing true; enableV3Signing true } }/" _build/android/app/build.gradle
             # versión final (no de prueba): misma llave, así se actualiza encima sin desinstalar; los antivirus desconfían menos
             sed -i "0,/minifyEnabled false/s//minifyEnabled false\n            signingConfig signingConfigs.release/" _build/android/app/build.gradle
             grep -q "signingConfig signingConfigs.release" _build/android/app/build.gradle && echo "Compilación final OK" || { echo "No se pudo configurar la compilación final"; exit 1; }

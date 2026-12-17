@@ -1232,6 +1232,15 @@ html:not(.tv) .cat:active{transform:scale(.97)}
 .soc-h{font-size:13px;font-weight:700;color:#cfc6ea;margin:18px 2px 10px}
 .kbd .soc:focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
 .donate.bk{margin-bottom:14px}
+/* PC con estilo TV: el menú se abre al pasar el mouse y todo reacciona al mouse */
+.pctv #nav:hover{width:var(--railx);box-shadow:30px 0 70px rgba(0,0,0,.65)}
+.pctv #nav:hover .nlogo b{opacity:1}
+.pctv #nav button:hover{background:rgba(255,255,255,.07)}.pctv #nav button.on:hover{background:var(--grad)}
+.pctv .card:hover .poster{outline:3px solid var(--ac2);outline-offset:2px;transform:scale(1.05);transition:transform .15s}
+.pctv .card:hover .ct{color:#fff}
+.pctv .btn:hover,.pctv .ibtn:hover{filter:brightness(1.15)}
+.pctv .cwc:hover{outline:3px solid var(--ac2);outline-offset:2px}
+.pctv ::-webkit-scrollbar{width:10px;height:10px}.pctv ::-webkit-scrollbar-thumb{background:rgba(196,181,253,.22);border-radius:99px}.pctv ::-webkit-scrollbar-track{background:transparent}
 /* marco del perfil en los comentarios */
 .cm-fw{position:relative;flex:none;width:42px;height:42px;margin:4px 4px 0}.cm-fw.sm{width:34px;height:34px;margin:3px 3px 0}
 .cm-fw .cm-av{width:100%;height:100%}.cm-fw .fr-img{z-index:2}
@@ -3248,7 +3257,7 @@ function buildHero(list){
 }
 let HPAUSE=false,HPAUSE0=false;
 /* TV: el fondo de la página toma la imagen del destacado (suave, sin desenfoque para no dar lag) */
-function tvBg(a){if(!isTV||!a)return;const im=$('#tvbgi');if(!im)return;const u=imgSrc(a.image);if(im.dataset.u===u)return;im.dataset.u=u;im.classList.remove('ok');im.onload=()=>im.classList.add('ok');im.src=u}
+function tvBg(a){if((!isTV&&!document.documentElement.classList.contains('pctv'))||!a)return;const im=$('#tvbgi');if(!im)return;const u=imgSrc(a.image);if(im.dataset.u===u)return;im.dataset.u=u;im.classList.remove('ok');im.onload=()=>im.classList.add('ok');im.src=u}
 function tvNavMark(b){$$('#nav button').forEach(x=>x.classList.toggle('on',x===b))}
 /* control remoto: OK en una sección del menú lateral lleva la selección al contenido de esa sección */
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!KBD||b.dataset.go==='search')return;
@@ -4834,7 +4843,7 @@ function applyXmas(){const on=xmasOn();document.documentElement.classList.toggle
   if(!on){const s=$('#xsnow');if(s)s.remove();$$('.xlights').forEach(x=>x.remove());return}
   
   xmasLights($('#v-home .topbar'),isTV?18:11);if(isTV)xmasLights($('#nav'),7);xmasSnow();
-  if(isTV&&!$('#nav .xnavtree')){const t=document.createElement('img');t.className='xnavtree';t.alt='';t.src=XTREE;$('#nav').appendChild(t)}}
+  if((isTV||window.NX_PC)&&!$('#nav .xnavtree')){const t=document.createElement('img');t.className='xnavtree';t.alt='';t.src=XTREE;$('#nav').appendChild(t)}}
 applyXmas();
 if(!isTV&&NXS&&TVM!=='off'){try{NXS.isTV().then(r=>{if(r&&r.tv&&!isTV){isTV=true;setTimeout(()=>{try{tvSetup()}catch(e){}},0);document.documentElement.classList.add('tv','kbd');KBD=true;
   if(cfg.lite===undefined||!store.get('nx_litetv')){cfg.lite=true;store.set('nx_litetv',1);saveCfg();applyLite()}
@@ -5449,7 +5458,9 @@ $('#nb-bat').onclick=()=>call('openBattery','Búscalo en Ajustes del teléfono �
 };
 $('#s-nbg').onclick=()=>bgGuide(false);
 /* PC (Windows): sin opciones que solo existen en el teléfono */
-if(window.NX_PC){document.documentElement.classList.add('pc');const b=$('#s-nbg');if(b)b.style.display='none'}
+if(window.NX_PC){document.documentElement.classList.add('pc');
+  /* PC con el mismo estilo visual de la TV (menú lateral, banner grande, letras grandes), pero manejado con mouse y teclado */
+  const pcTv=()=>{const on=innerWidth>=760;document.documentElement.classList.toggle('tv',on);document.documentElement.classList.toggle('pctv',on)};pcTv();addEventListener('resize',pcTv);const b=$('#s-nbg');if(b)b.style.display='none'}
 /* Detecta si el teléfono apaga la app: si estuvo cerrada más de 70 min y el revisor no corrió ni una vez, se muestra el asistente (máx. cada 2 días) */
 async function bgCheck(){const since=+store.get('nx_bgat',0)||0;if(!since)return;store.set('nx_bgat',0);
   if(!HAS_NN||!cfg.notify||Date.now()-since<70*60000)return;

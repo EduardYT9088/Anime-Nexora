@@ -1232,6 +1232,49 @@ html:not(.tv) .cat:active{transform:scale(.97)}
 .soc-h{font-size:13px;font-weight:700;color:#cfc6ea;margin:18px 2px 10px}
 .kbd .soc:focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
 .donate.bk{margin-bottom:14px}
+/* marco del perfil en los comentarios */
+.cm-fw{position:relative;flex:none;width:42px;height:42px;margin:4px 4px 0}.cm-fw.sm{width:34px;height:34px;margin:3px 3px 0}
+.cm-fw .cm-av{width:100%;height:100%}.cm-fw .fr-img{z-index:2}
+.ca button.pop svg{animation:likepop .45s cubic-bezier(.3,1.6,.5,1)}@keyframes likepop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+/* ===== Descargas (rediseño) ===== */
+.dls{display:flex;gap:16px;align-items:center;padding:16px;border-radius:22px;background:linear-gradient(135deg,rgba(168,85,247,.16),rgba(34,211,238,.06)),var(--s1);border:1px solid rgba(196,181,253,.16)}
+.dls-ring{--p:0;width:92px;height:92px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#e879f9 0,#a855f7 calc(var(--p)*1%),rgba(255,255,255,.08) 0)}
+.dls-ring>span{width:74px;height:74px;border-radius:50%;background:var(--s1);display:grid;place-content:center;text-align:center}
+.dls-ring b{font-size:15px;font-weight:800;line-height:1.1}.dls-ring small{font-size:10.5px;color:var(--mu)}
+.dls-tx{flex:1;min-width:0}.dls-tx>b{display:block;font-size:16px;font-weight:700}.dls-tx>small{display:block;color:var(--mu);font-size:12.5px;margin-top:3px}
+.dls-free{display:inline-flex;align-items:center;gap:7px;margin-top:10px;min-height:36px;padding:6px 12px;border-radius:12px;background:rgba(255,92,122,.1);border:1px solid rgba(255,92,122,.28);color:#ffb3c1;font-size:12.5px;font-weight:700;text-align:left}
+.dls-free svg{width:16px;height:16px;flex:none}
+.dltip{margin-top:12px}
+.dltabs{display:flex;gap:6px;padding:5px;margin:18px 0 4px;border-radius:16px;background:var(--s1);border:1px solid var(--line)}
+.dltabs button{flex:1;height:38px;border-radius:12px;font-weight:700;font-size:13px;color:var(--mu);display:flex;align-items:center;justify-content:center;gap:6px}
+.dltabs button em{font-style:normal;font-size:11px;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:rgba(255,255,255,.08);display:grid;place-items:center}
+.dltabs button.on{background:var(--grad);color:#fff}.dltabs button.on em{background:rgba(0,0,0,.25)}
+.dlh{text-transform:none;letter-spacing:0;font-size:15px;font-family:var(--fd);color:#e3d9fb;margin:22px 2px 10px}
+.dlc .tx small.ep{color:#e9e1ff;font-weight:600;margin-top:2px}.dlc .tx small.ep .flg,.dlr .t small .flg,.lgs .flg{display:inline-flex;vertical-align:-2px;margin-right:5px}
+.dlc .pc{display:flex;gap:8px;align-items:center}.dlc .pc .eta{flex:1;color:var(--mu);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlgp{overflow:hidden;margin-bottom:16px}
+.dlgph{position:relative;overflow:hidden;padding:16px;isolation:isolate}
+.dlgph .bg{position:absolute;inset:-20px;z-index:-1;opacity:.35;filter:blur(22px) saturate(1.3)}.dlgph .bg img{width:100%;height:100%;object-fit:cover}
+.dlgph:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(14,10,24,.55),rgba(14,10,24,.85))}
+.dlgph .mini{width:62px;height:86px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.dlgph .tx b{font-size:16.5px}
+.lgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lgs .lg{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:99px;background:rgba(255,255,255,.08);font-size:11.5px;font-weight:700}
+.dlgpa{display:flex;gap:8px;padding:0 16px 14px}
+.dlgpa .gp-go{flex:1;height:44px;justify-content:center}
+.gp-ic{width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--s2);border:1px solid var(--line)}
+.gp-ic svg{width:18px;height:18px}.gp-ic.op svg{transform:rotate(180deg)}
+.gp-ic.del{color:#ff9db0}
+.dlr{display:flex;align-items:center;gap:6px;padding:0 10px 0 0;border-top:1px solid var(--line)}
+.dlr .pl{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:11px 6px 11px 16px;text-align:left}
+.dlr .t{flex:1;min-width:0}.dlr .t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlr .st{flex:none;font-size:11.5px;font-weight:800;color:var(--ac2);padding:4px 9px;border-radius:99px;background:rgba(217,70,239,.12);display:inline-flex;align-items:center;gap:4px}
+.dlr .st.ok{color:#6ee7b7;background:rgba(52,211,153,.12)}.dlr .st svg{width:13px;height:13px}
+.dlr .go{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--grad)}.dlr .go svg{width:16px;height:16px;color:#fff}
+.dlr.seen .go{background:var(--s2)}
+.dlr.nx{background:linear-gradient(90deg,rgba(217,70,239,.1),transparent)}
+.dlr .rm{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--mu)}.dlr .rm svg{width:17px;height:17px}
+.dlmore{display:block;width:100%;height:46px;border-top:1px solid var(--line);font-weight:700;font-size:13px;color:var(--ac2)}
+.kbd #dlv button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (max-width:759px){html:not(.tv) .setwrap .group{margin-bottom:22px}
   html:not(.tv) .set{padding:16px 18px;gap:14px}
   html:not(.tv) .set .l small{font-size:12px;margin-top:4px;line-height:1.4}
@@ -5214,44 +5257,86 @@ function dlStatus(x){const pct=x.total?Math.min(100,Math.floor(x.done/x.total*10
 function dlSizeTx(x){if(x.status!=='downloading')return'';const b=+x.bytes||0;
   if(x.kind==='hls'){const est=x.done>3?b/x.done*x.total:0;return fsz(b)+(est?' de ~'+fsz(est):'')}
   return fsz(b)+(x.total?' de '+fsz(x.total):'')}
+/* velocidad de cada descarga (se mide entre una actualización y otra) */
+const DLSP={};let DLTAB='all';const DLMORE=new Set();
+function dlSpeed(x){const b=+x.bytes||0,t=Date.now(),o=DLSP[x.id];
+  if(!o||b<o.b){DLSP[x.id]={b,t,v:0};return 0}
+  if(t-o.t>=1500){const v=(b-o.b)/((t-o.t)/1000);o.v=o.v?o.v*.6+v*.4:v;o.b=b;o.t=t}return o.v}
+function dlEta(x){if(x.status!=='downloading')return'';const v=dlSpeed(x);if(!v||v<2e4)return'';
+  const b=+x.bytes||0,tot=x.kind==='hls'?(x.done>3?b/x.done*x.total:0):(+x.total||0);
+  const sp=(v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' MB/s':Math.round(v/1e3)+' KB/s');if(!tot||tot<=b)return sp;
+  const r=(tot-b)/v;return sp+' · '+(r<60?'menos de 1 min':r<3600?'faltan '+Math.round(r/60)+' min':'faltan '+Math.floor(r/3600)+' h '+Math.round(r%3600/60)+' min')}
+/* el episodio para seguir: el que va a medias, o el primero sin ver */
+function dlNext(l,hh){const seen=new Set(hh?.seen||[]);
+  const cur=hh&&l.find(x=>String(x.ep)===String(hh.epNum)&&hh.d&&hh.t<hh.d-20&&!seen.has(String(x.ep)));if(cur)return{x:cur,t:'Seguir'};
+  const nx=l.find(x=>!seen.has(String(x.ep)));if(nx)return{x:nx,t:'Ver'};return{x:l[0],t:'Ver otra vez'}}
 function renderDl(force){
   const box=$('#dl-list');if(!box)return;
   const act=[...DLQ,...DLS.filter(x=>x.status!=='done')].sort((a,b)=>(a.added||0)-(b.added||0));
   const done=DLS.filter(x=>x.status==='done');
   const used=DLS.reduce((a,x)=>a+(+x.bytes||0),0);
+  const seenDl=done.filter(x=>{const h=hist[x.anime];return h&&(h.seen||[]).includes(String(x.ep))});const seenB=seenDl.reduce((a,x)=>a+(+x.bytes||0),0);
+  const nAn=new Set(done.map(x=>x.anime)).size;
   $('#dl-sub').textContent=done.length?`${done.length} episodio${done.length>1?'s':''} · ${fsz(used)}${act.length?` · ${act.length} en curso`:''}`:act.length?`${act.length} en curso`:'Mira sin internet';
-  const sig=act.map(x=>x.id+x.status).join()+'|'+done.map(x=>x.id).join()+'|'+(hist&&Object.values(hist).map(h=>h.ts).join(',').length);
+  if(DLTAB==='act'&&!act.length||DLTAB==='done'&&!done.length)DLTAB='all';
+  const sig=DLTAB+'|'+[...DLMORE].join()+'|'+act.map(x=>x.id+x.status).join()+'|'+done.map(x=>x.id).join()+'|'+(hist&&Object.values(hist).map(h=>h.ts).join(',').length);
   if(!force&&sig===renderDl.sig&&box.childElementCount){
     act.forEach(x=>{const c=box.querySelector(`.dlc[data-dl="${x.id}"]`);if(!c)return;const st=dlStatus(x);
       const s=c.querySelector('small.s');if(s)s.textContent=st.t;const p=c.querySelector('.dlp');if(p){p.classList.toggle('ind',!!st.ind);p.firstElementChild.style.width=(st.pct||0)+'%'}
-      const z=c.querySelector('.pc .sz');if(z)z.textContent=dlSizeTx(x);const b=c.querySelector('.pc b');if(b)b.textContent=st.ind?'':st.pct+'%'});
-    const u=box.querySelector('.dlsto .h b');if(u)u.textContent=fsz(used);const lg=box.querySelector('.dlleg .a');if(lg)lg.textContent='Descargas '+fsz(used);return}
+      const z=c.querySelector('.pc .sz');if(z)z.textContent=dlSizeTx(x);const b=c.querySelector('.pc b');if(b)b.textContent=st.ind?'':st.pct+'%';
+      const e=c.querySelector('.pc .eta');if(e)e.textContent=dlEta(x)});
+    const u=box.querySelector('.dls-used');if(u)u.textContent=fsz(used);return}
   renderDl.sig=sig;
   const fa=document.activeElement,fk=fa&&box.contains(fa)?(fa.dataset.act||'')+'|'+(fa.dataset.dl||fa.closest('[data-dl]')?.dataset.dl||fa.dataset.a||''):null;
   if(!HAS_DL&&!act.length&&!done.length){box.innerHTML=`<div class="dlempty"><div class="ic"><svg class="i"><use href="#i-dl"/></svg></div><b>Descargas</b><p>Para descargar episodios necesitas la app instalada (versión 1.0.4 o más nueva).</p></div>`;return}
   if(!act.length&&!done.length){box.innerHTML=`<div class="dlempty"><div class="ic"><svg class="i"><use href="#i-dl"/></svg></div><b>Aún no tienes descargas</b><p>Descarga episodios con internet y míralos después sin gastar datos, en el bus o donde no haya señal.</p>
     <ol><li>Abre un anime y elige un episodio</li><li>Toca «Descargar este episodio»</li><li>Míralo aquí, aunque no tengas internet</li></ol></div>`;return}
-  const tot=used+DLFREE,pct=tot?Math.max(1.5,used/tot*100):0;
-  let h=`<div class="dlsto"><div class="h"><b>${fsz(used)}</b><small>usados por Nexora</small></div>${DLFREE?`<div class="dlbar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="dlleg"><span class="a">Descargas ${fsz(used)}</span><span>Libre ${fsz(DLFREE)}</span></div>`:''}
-    ${act.length?`<div class="dltip"><svg class="i"><use href="#i-bell"/></svg><span>Puedes salir de la app: la descarga sigue y verás el progreso en la barra de notificaciones.</span></div>`:''}</div>`;
-  if(act.length){h+=`<div class="dlh">DESCARGANDO<em>${act.length}</em></div>`+act.map(x=>{const st=dlStatus(x);
+  const tot=used+DLFREE,pct=tot?Math.max(2,used/tot*100):0;
+  let h=`<div class="dls"><div class="dls-ring" style="--p:${pct.toFixed(1)}"><span><b class="dls-used">${fsz(used)}</b><small>en uso</small></span></div>
+    <div class="dls-tx"><b>${done.length?`${done.length} episodio${done.length>1?'s':''} de ${nAn} anime${nAn>1?'s':''}`:'Tus descargas'}</b>
+      <small>${DLFREE?`Libre en el equipo: ${fsz(DLFREE)}`:'Guardadas en este equipo'}</small>
+      ${seenDl.length?`<button class="dls-free" data-act="rmseen"><svg class="i"><use href="#i-trash"/></svg>Liberar ${fsz(seenB)} · borrar ${seenDl.length} ya visto${seenDl.length>1?'s':''}</button>`:''}</div></div>
+    ${act.length?`<div class="dltip"><svg class="i"><use href="#i-bell"/></svg><span>Puedes salir de la app: la descarga sigue y verás el progreso en la barra de notificaciones.</span></div>`:''}`;
+  if(act.length&&done.length)h+=`<div class="dltabs" role="tablist">${[['all','Todo',act.length+done.length],['act','Descargando',act.length],['done','Listos',done.length]].map(([k,t,n])=>`<button role="tab" data-act="tab" data-a="${k}" aria-selected="${DLTAB===k}" class="${DLTAB===k?'on':''}">${t}<em>${n}</em></button>`).join('')}</div>`;
+  if(act.length&&DLTAB!=='done'){h+=`<div class="dlh">Descargando<em>${act.length}</em></div>`+act.map(x=>{const st=dlStatus(x);
     return`<div class="dlc ${st.err?'err':''}" data-dl="${esc(x.id)}"><div class="mini">${imgTag({image:x.image},'ok')}</div>
-      <div class="tx"><b>${esc(x.title)} · Ep. ${esc(x.ep)}</b><small class="s">${esc(st.t)}</small>${st.err?'':`<div class="dlp ${st.ind?'ind':''}"><i style="width:${st.pct||0}%"></i></div><div class="pc"><span class="sz">${esc(dlSizeTx(x))}</span><b>${st.ind?'':st.pct+'%'}</b></div>`}</div>
+      <div class="tx"><b>${esc(x.title)}</b><small class="ep">Episodio ${esc(x.ep)}</small><small class="s">${esc(st.t)}</small>${st.err?'':`<div class="dlp ${st.ind?'ind':''}"><i style="width:${st.pct||0}%"></i></div><div class="pc"><span class="sz">${esc(dlSizeTx(x))}</span><span class="eta">${esc(dlEta(x))}</span><b>${st.ind?'':st.pct+'%'}</b></div>`}</div>
       <div class="dla">${st.err?`<button class="r" data-act="retry" data-dl="${esc(x.id)}" aria-label="Reintentar"><svg class="i"><use href="#i-rot"/></svg></button>`:''}<button data-act="rm" data-dl="${esc(x.id)}" aria-label="${st.err?'Quitar':'Cancelar descarga'}"><svg class="i"><use href="#i-x"/></svg></button></div></div>`}).join('')}
-  if(done.length){const g={};done.forEach(x=>{(g[x.anime]=g[x.anime]||[]).push(x)});
+  if(done.length&&DLTAB!=='act'){const g={};done.forEach(x=>{(g[x.anime]=g[x.anime]||[]).push(x)});
     const groups=Object.values(g).sort((a,b)=>Math.max(...b.map(x=>x.finished||0))-Math.max(...a.map(x=>x.finished||0)));
-    h+=`<div class="dlh">LISTO PARA VER SIN INTERNET<em>${done.length}</em></div>`+groups.map(l=>{l.sort((a,b)=>(+a.ep||0)-(+b.ep||0)||(a.lang<b.lang?-1:1));const a=l[0];const hh=hist[a.anime],seen=new Set(hh?.seen||[]);
-      return`<div class="dlgp"><div class="dlgph"><div class="mini">${imgTag({image:a.image},'ok')}</div><div class="tx"><b>${esc(a.title)}</b><small>${l.length} episodio${l.length>1?'s':''} · ${fsz(l.reduce((s,x)=>s+(+x.bytes||0),0))}</small></div><button class="op" data-act="open" data-a="${esc(a.anime)}" aria-label="Abrir anime"><svg class="i"><use href="#i-back"/></svg></button></div>`+
-      l.map(x=>{const n=String(x.ep),isSeen=seen.has(n),cur=hh&&String(hh.epNum)===n&&hh.d?Math.min(100,hh.t/hh.d*100):0;
-        return`<div class="dlr ${isSeen?'seen':''}"><button class="pl" data-act="play" data-dl="${esc(x.id)}"><span class="n">${esc(n.padStart(2,'0'))}${cur||isSeen?`<i style="width:${isSeen?100:cur}%"></i>`:''}</span><span class="t"><b>Episodio ${esc(n)}</b><small>${FLAG[x.lang]||''} ${LNAME[x.lang]||''}${x.q?' · '+esc(x.q):''} · ${fsz(x.bytes)}${isSeen?' · ✓ Visto':cur?' · '+Math.round(cur)+'% visto':''}</small></span><span class="go"><svg class="i"><use href="#i-play"/></svg></span></button><button class="x" data-act="rm" data-dl="${esc(x.id)}" aria-label="Borrar descarga"><svg class="i"><use href="#i-trash"/></svg></button></div>`}).join('')+`</div>`}).join('')}
+    h+=`<div class="dlh">Listo para ver sin internet<em>${done.length}</em></div>`+groups.map(l=>{l.sort((a,b)=>(+a.ep||0)-(+b.ep||0)||(a.lang<b.lang?-1:1));const a=l[0];const hh=hist[a.anime],seen=new Set(hh?.seen||[]);
+      const nx=dlNext(l,hh),langs=[...new Set(l.map(x=>x.lang))],nSeen=l.filter(x=>seen.has(String(x.ep))).length;
+      const many=l.length>4&&!DLMORE.has(a.anime);let show=l;if(many){const k=Math.max(0,Math.min(l.indexOf(nx.x)-1,l.length-4));show=l.slice(k,k+4)}
+      return`<div class="dlgp"><div class="dlgph"><div class="bg">${imgTag({image:a.image},'ok')}</div><div class="mini">${imgTag({image:a.image},'ok')}</div>
+          <div class="tx"><b>${esc(a.title)}</b><small>${l.length} episodio${l.length>1?'s':''} · ${fsz(l.reduce((s,x)=>s+(+x.bytes||0),0))}${nSeen?` · ${nSeen} visto${nSeen>1?'s':''}`:''}</small>
+            <span class="lgs">${langs.map(g=>`<span class="lg">${flg(g)}${LNAME[g]||''}</span>`).join('')}</span></div></div>
+        <div class="dlgpa"><button class="btn pri gp-go" data-act="play" data-dl="${esc(nx.x.id)}"><svg class="i"><use href="#i-play"/></svg>${nx.t} · Ep. ${esc(nx.x.ep)}</button>
+          <button class="gp-ic op" data-act="open" data-a="${esc(a.anime)}" aria-label="Abrir ${esc(a.title)}"><svg class="i"><use href="#i-back"/></svg></button>
+          <button class="gp-ic del" data-act="rmall" data-a="${esc(a.anime)}" aria-label="Borrar todas las descargas de ${esc(a.title)}"><svg class="i"><use href="#i-trash"/></svg></button></div>`+
+      show.map(x=>{const n=String(x.ep),isSeen=seen.has(n),cur=hh&&String(hh.epNum)===n&&hh.d?Math.min(100,hh.t/hh.d*100):0;
+        return`<div class="dlr ${isSeen?'seen':''}${x===nx.x?' nx':''}"><button class="pl" data-act="play" data-dl="${esc(x.id)}" aria-label="Ver episodio ${esc(n)}"><span class="n">${esc(n.padStart(2,'0'))}${cur||isSeen?`<i style="width:${isSeen?100:cur}%"></i>`:''}</span><span class="t"><b>Episodio ${esc(n)}</b><small>${flg(x.lang)}${LNAME[x.lang]||''} · ${fsz(x.bytes)}${x.q?' · '+esc(x.q):''}</small></span>
+          ${isSeen?'<span class="st ok"><svg class="i"><use href="#i-check"/></svg>Visto</span>':cur?`<span class="st">${Math.round(cur)}%</span>`:''}</button>
+          <button class="rm" data-act="rm" data-dl="${esc(x.id)}" aria-label="Borrar episodio ${esc(n)}"><svg class="i"><use href="#i-trash"/></svg></button></div>`}).join('')+
+      (l.length>4?`<button class="dlmore" data-act="more" data-a="${esc(a.anime)}">${many?`Ver los ${l.length} episodios`:'Ver menos'}</button>`:'')+`</div>`}).join('')}
   box.innerHTML=h;
   if(fk&&KBD){const [a,k]=fk.split('|');const el=[...box.querySelectorAll('[data-act]')].find(e=>e.dataset.act===a&&(e.dataset.dl===k||e.dataset.a===k))||box.querySelector('[data-act]');if(el)el.focus({preventScroll:true})}
   else if(KBD&&stack[stack.length-1]==='dlv'&&(!document.activeElement||document.activeElement===document.body))focusFirst($('#dlv'))}
+/* borrar varias descargas de una vez (todo un anime o los ya vistos) */
+function dlRemoveMany(list,titulo,txt){if(!list.length)return;const b=list.reduce((a,x)=>a+(+x.bytes||0),0);
+  sheet(`<h3>${esc(titulo)}</h3><p class="lg-why">${txt} Se liberan ${fsz(b)} del equipo.</p><div class="btnrow" style="margin-top:16px"><button class="btn" id="dr-no" style="flex:1;background:var(--s2)">Cancelar</button><button class="btn" id="dr-yes" style="flex:1;background:var(--bad);color:#fff">Borrar</button></div>`);
+  $('#dr-no').onclick=()=>{$('#sheet').classList.remove('on');dlFocusBack()};
+  $('#dr-yes').onclick=async()=>{$('#sheet').classList.remove('on');for(const x of list){try{await NXS.dlRemove({id:x.id})}catch(e){}}const ids=new Set(list.map(x=>x.id));DLS=DLS.filter(x=>!ids.has(x.id));
+    dlRefresh.dn=-1;renderDl(true);paintDlBadge();paintEpDl();toast(`${list.length} descarga${list.length>1?'s':''} borrada${list.length>1?'s':''} · ${fsz(b)} libres`);dlFocusBack()};
+  if(KBD)setTimeout(()=>$('#dr-no').focus(),120)}
 $('#dl-list').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const id=b.dataset.dl;
   if(b.dataset.act==='play'){const it=DLS.find(x=>x.id===id);if(it)playDownload(it)}
   else if(b.dataset.act==='rm')dlRemove(id);
   else if(b.dataset.act==='retry')dlRetry(id);
-  else if(b.dataset.act==='open')openDetail(b.dataset.a)};
+  else if(b.dataset.act==='open')openDetail(b.dataset.a)
+  else if(b.dataset.act==='tab'){DLTAB=b.dataset.a;renderDl(true)}
+  else if(b.dataset.act==='more'){const a=b.dataset.a;DLMORE.has(a)?DLMORE.delete(a):DLMORE.add(a);renderDl(true)}
+  else if(b.dataset.act==='rmall'){const l=DLS.filter(x=>x.status==='done'&&x.anime===b.dataset.a);if(l.length)dlRemoveMany(l,'¿Borrar todo este anime?',`${esc(l[0].title)}: ${l.length} episodio${l.length>1?'s':''} descargado${l.length>1?'s':''}.`)}
+  else if(b.dataset.act==='rmseen'){const l=DLS.filter(x=>{if(x.status!=='done')return false;const h=hist[x.anime];return h&&(h.seen||[]).includes(String(x.ep))});dlRemoveMany(l,'¿Borrar los episodios ya vistos?',`${l.length} episodio${l.length>1?'s':''} que ya viste.`)}};
 $('#dl-back').onclick=()=>closeTop();
 $('#dlb').onclick=openDownloads;
 $('#l-dlc').onclick=openDownloads;
@@ -5563,8 +5648,10 @@ function fmtCm(t){
 const IC_LIKE='<svg viewBox="0 0 24 24"><path d="M7 10v11H3V10h4zm0 0l4-8a3 3 0 013 3v4h5.5a2 2 0 012 2.3l-1.3 8A2 2 0 0118.2 21H7"/></svg>';
 const IC_REP='<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/></svg>';
 function cmItem(c,kid){const liked=(store.get('nx_liked',[])||[]).includes(c.id);const p=c.profile;const name=p?p.name:c.author;
-  return `<div class="cm" data-id="${c.id}">${avHTML(name,p?p.color:c.avatar,p&&p.avatar_url,kid?'sm':'')}<div class="cb">
-    <div class="ch"><b>${nameHTML(name,(p&&p.style)||(SESS&&c.user_id===SESS.uid&&!STYLE_ON?myStyle():null))}</b>${p&&p.official?IC_OK:''}${p?roleTag(p.role):''}<small title="${esc(cmWhen(c.created_at,1))}">${cmWhen(c.created_at)}${c.edited_at?' · editado':''}</small><button class="dots" data-act="more" aria-label="Opciones">···</button></div>
+  const st=(p&&p.style)||(SESS&&c.user_id===SESS.uid&&!STYLE_ON?myStyle():null),cs=cleanStyle(st),fr=cs&&cs.f&&cs.f!=='none'&&FRIMG[cs.f]?cs.f:'';
+  const av=avHTML(name,p?p.color:c.avatar,p&&p.avatar_url,kid?'sm':'');
+  return `<div class="cm" data-id="${c.id}">${fr?`<span class="cm-fw${kid?' sm':''}" style="--k:${FRK[fr]||1.25}">${av}${frameSVG(fr,true)}</span>`:av}<div class="cb">
+    <div class="ch"><b>${nameHTML(name,st)}</b>${p&&p.official?IC_OK:''}${p?roleTag(p.role):''}<small title="${esc(cmWhen(c.created_at,1))}">${cmWhen(c.created_at)}${c.edited_at?' · editado':''}</small><button class="dots" data-act="more" aria-label="Opciones">···</button></div>
     ${c.body?`<div class="cmt">${fmtCm(c.body)}</div>`:''}
     ${okImg(c.image_url)?`<button class="cm-img" data-act="img" aria-label="Ver imagen"><img src="${esc(c.image_url)}" alt="Imagen del comentario" loading="lazy"></button>`:''}
     <div class="ca"><button data-act="like" class="${liked?'on':''}">${IC_LIKE}<span>${c.likes?c.likes:'Me gusta'}</span></button><button data-act="reply">${IC_REP}<span>Responder</span></button></div>
@@ -5656,9 +5743,12 @@ $('#cm-list').onclick=async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const id=+b.closest('.cm').dataset.id;const c=cmFind(id);if(!c)return;
   if(b.dataset.act==='img'){viewImg(c.image_url);return}
   if(b.dataset.act==='reply'){cmSetReply({id:c.parent_id||c.id,author:c.profile?c.profile.name:c.author});$('#cm-txt').focus();$('#d-cm .cm-new').scrollIntoView({block:'center',behavior:'smooth'});return}
-  if(b.dataset.act==='like'){const L=store.get('nx_liked',[])||[];if(L.includes(id))return toast('Ya te gusta este comentario');
-    L.push(id);store.set('nx_liked',L.slice(-500));c.likes=(c.likes||0)+1;b.classList.add('on');b.querySelector('span').textContent=c.likes;
-    try{const r=await sb('rpc/like_comment',{method:'POST',body:{cid:id,dev:devId()}});if(typeof r.data==='number'){c.likes=r.data;b.querySelector('span').textContent=r.data}}catch(err){}return}
+  if(b.dataset.act==='like'){if(b.dataset.busy)return;b.dataset.busy=1;const L=store.get('nx_liked',[])||[],had=L.includes(id);
+    const paint=()=>{b.classList.toggle('on',!had);b.querySelector('span').textContent=c.likes?c.likes:'Me gusta'};
+    if(had){store.set('nx_liked',L.filter(x=>x!==id));c.likes=Math.max(0,(c.likes||0)-1)}else{L.push(id);store.set('nx_liked',L.slice(-500));c.likes=(c.likes||0)+1}
+    paint();b.classList.remove('pop');void b.offsetWidth;if(!had)b.classList.add('pop');
+    try{const r=await sb(had?'rpc/unlike_comment':'rpc/like_comment',{method:'POST',body:{cid:id,dev:devId()}});if(typeof r.data==='number'){c.likes=r.data;paint()}}catch(err){}
+    delete b.dataset.busy;return}
   if(b.dataset.act==='more'){const nm=c.profile?c.profile.name:c.author;sheet(`<h3>Comentario de ${esc(nm)}</h3><div style="margin-top:14px;display:grid;gap:10px">
       ${SESS&&c.user_id===SESS.uid&&c.body!=null?`<button class="btn" id="cmx-edit" style="width:100%;background:rgba(34,211,238,.1);color:#cffafe">Editar comentario</button>`:''}
       <button class="btn" id="cmx-copy" style="width:100%;background:var(--s2)">Copiar texto</button>

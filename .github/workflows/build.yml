@@ -17,8 +17,8 @@ env:
   APP_NAME: "Animes Nexora Plus"
   APP_VERSION: "1.0.6"   # <- cambia aquí la versión del APK
   # Comentarios (Supabase): pega aquí la "Project URL" y la clave pública ("anon" o "publishable")
-  NX_SB_URL: "https://lvnuolgcqttvlkvgagde.supabase.co"
-  NX_SB_KEY: "sb_publishable_vvj-N9C2rbS-_rXPtxOHtg_iRBDuPaq"
+  NX_SB_URL: "https://qgegxgofamiebbtuwcsj.supabase.co"
+  NX_SB_KEY: "sb_publishable_ull4fHQH2eor5-diCZ5OtA_SZ6P5geu"
   APP_ID: "com.nexora.animesplus"
   # Pega aquí la dirección de tu servidor en Render (déjalo vacío si no usas servidor)
   SERVER_URL: ""
@@ -105,6 +105,15 @@ jobs:
         run: |
           cd _build/android/app/src/main
           RES=res
+          # Copia en Google Drive: el archivo se comparte desde la caché con FileProvider
+          mkdir -p res/xml
+          if ! grep -q "FileProvider" AndroidManifest.xml; then
+            sed -i 's#</application>#<provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" /></provider>\n</application>#' AndroidManifest.xml
+          fi
+          FP=$(grep -o 'android:resource="@xml/[a-z_]*"' AndroidManifest.xml | grep -o '@xml/[a-z_]*' | head -1 | cut -d/ -f2); FP=${FP:-file_paths}
+          if [ ! -f res/xml/$FP.xml ]; then printf '<?xml version="1.0" encoding="utf-8"?>\n<paths>\n  <cache-path name="nx_cache" path="." />\n</paths>\n' > res/xml/$FP.xml
+          elif ! grep -q "cache-path" res/xml/$FP.xml; then sed -i 's#</paths>#  <cache-path name="nx_cache" path="." />\n</paths>#' res/xml/$FP.xml; fi
+          echo "FileProvider:"; grep -o 'fileprovider' AndroidManifest.xml | head -1; cat res/xml/$FP.xml
           # Lista de dominios de publicidad (HaGeZi Pro mini + Pop-Up Ads) para el reproductor web; si no descarga, la app usa su lista interna
           mkdir -p assets
           : > assets/adhosts.txt
@@ -241,6 +250,32 @@ jobs:
                   d.put("inbox", inbox); d.put("dl", dl);
                   i.removeExtra("nx_url"); i.removeExtra("nx_inbox"); i.removeExtra("nx_dl");
                   notifyListeners("nxOpen", d, true);
+              }
+
+              /* Copia de seguridad: abre Google Drive (o el menú de compartir) con el archivo de la copia */
+              @PluginMethod
+              public void saveDrive(PluginCall call) {
+                  try {
+                      String name = call.getString("name", "Nexora-copia.json").replaceAll("[^A-Za-z0-9._-]", "_");
+                      String text = call.getString("text", "");
+                      java.io.File dir = new java.io.File(getContext().getCacheDir(), "copias"); dir.mkdirs();
+                      java.io.File[] olds = dir.listFiles(); if (olds != null) for (java.io.File o : olds) o.delete();
+                      java.io.File f = new java.io.File(dir, name);
+                      try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(text.getBytes("UTF-8")); }
+                      android.net.Uri u = androidx.core.content.FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+                      android.content.Intent s = new android.content.Intent(android.content.Intent.ACTION_SEND);
+                      s.setType("application/json");
+                      s.putExtra(android.content.Intent.EXTRA_STREAM, u);
+                      s.putExtra(android.content.Intent.EXTRA_TITLE, name);
+                      s.putExtra(android.content.Intent.EXTRA_SUBJECT, name);
+                      s.setClipData(android.content.ClipData.newRawUri(name, u));
+                      s.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                      boolean drive = true;
+                      android.content.Intent d = new android.content.Intent(s); d.setPackage("com.google.android.apps.docs");
+                      try { getActivity().startActivity(d); }
+                      catch (android.content.ActivityNotFoundException e) { drive = false; getActivity().startActivity(android.content.Intent.createChooser(s, "Guardar copia en…")); }
+                      JSObject r = new JSObject(); r.put("drive", drive); call.resolve(r);
+                  } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
               }
 
               /* Datos para el revisor nativo: Mi lista, ajustes y episodios ya vistos */

@@ -1231,6 +1231,9 @@ html:not(.tv) .cat:active{transform:scale(.97)}
 .soc-t{flex:1;min-width:0}.soc-t b{display:block;font-size:15px}.soc-t small{display:block;font-size:12px;color:var(--mu);margin-top:2px}
 .soc-h{font-size:13px;font-weight:700;color:#cfc6ea;margin:18px 2px 10px}
 .kbd .soc:focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
+.donate.bk{margin-bottom:14px}.bk-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.bk-row .btn{flex:1 1 190px}
+.mig{text-align:left}.mig-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#e879f9,#7c3aed);margin-bottom:12px}.mig-ic .i{width:26px;height:26px;color:#fff}
+.mig h3{margin:0 0 8px}.mig p{color:var(--mu);line-height:1.5;margin:0 0 12px}.mig-ok{display:flex;gap:10px;align-items:flex-start;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);border-radius:14px;padding:12px;margin-bottom:16px;line-height:1.45}.mig-ok .i{flex:none;width:20px;height:20px;color:#34d399;margin-top:1px}
 .cm.cm-hl{background:rgba(168,85,247,.16);border-radius:16px;box-shadow:0 0 0 2px rgba(232,121,249,.55);transition:background .4s}
 .rep-k{display:flex;gap:8px;margin:14px 0 10px}
 .rep-k button{flex:1;height:40px;border-radius:12px;background:var(--s2);border:1px solid var(--line);font-weight:700;font-size:13px;color:#cfc6ea}
@@ -1870,6 +1873,11 @@ section.lb{--nv:#a855f7;--ncy:#22d3ee;position:relative;margin:26px 16px 0;paddi
         <button class="btn pri" id="s-upd"><svg class="i"><use href="#i-dl"/></svg>Buscar actualizaciones</button>
       </div>
       <div class="acct hide" id="s-acct"></div>
+      <div class="donate bk">
+        <div class="dn-h"><span class="dn-ic"><svg class="i"><use href="#i-dl"/></svg></span><div><b>Copia de seguridad</b><small id="s-bk-ts">Guarda tu lista en tu Google Drive</small></div></div>
+        <p>Guarda Mi lista, Ver más tarde, Terminados, tu historial y tus notificaciones en tu Google Drive. Si cambias de celular o algo falla, la recuperas desde ahí.</p>
+        <div class="bk-row"><button class="btn pri" id="s-bk-save"><svg class="i"><use href="#i-dl"/></svg>Guardar en Google Drive</button><button class="btn" id="s-bk-load" style="background:var(--s2)">Restaurar una copia</button></div>
+      </div>
       <div class="donate">
         <div class="dn-h"><span class="dn-ic"><svg class="i"><use href="#i-heart"/></svg></span><div><b>Apoya Animes Nexora Plus</b><small>Donación voluntaria · PayPal</small></div></div>
         <p>Muchos de ustedes me han preguntado cómo pueden ayudar 💜. Animes Nexora Plus es gratis y sin fines de lucro: es mi proyecto y le dedico mucho tiempo para que funcione en celulares y televisores.</p>
@@ -5372,6 +5380,9 @@ const IC_OK='<svg class="vbadge" viewBox="0 0 24 24" role="img" aria-label="Cuen
 const roleTag=r=>r==='owner'?'<span class="rtag own">OWNER</span>':r==='admin'?'<span class="rtag adm">ADMIN</span>':'';
 const IC_USER='<svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:#cfcbee" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
 let SESS=store.get('nx_sess',null),PROF=store.get('nx_prof',null);
+/* Cambio de servidor: la sesión del servidor anterior no sirve en el nuevo; se aparta (la lista del equipo NO se borra) y se usa solo para traer lo guardado en la cuenta vieja */
+const OLD_SB='https://lvnuolgcqttvlkvgagde.supabase.co',OLD_SBK='sb_publishable_vvj-N9C2rbS-_rXPtxOHtg_iRBDuPaq';
+if(SB_URL){const sp=store.get('nx_sbp',null)||OLD_SB;if(SESS&&sp!==SB_URL){store.set('nx_oldsess',{...SESS,sbp:sp,since:Date.now()});SESS=null;PROF=null;store.set('nx_sess',null);store.set('nx_prof',null)}store.set('nx_sbp',SB_URL)}
 function devId(){let d=store.get('nx_dev','');if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');store.set('nx_dev',d)}return d}
 const nick=()=>store.get('nx_nick',null);
 const okImg=u=>typeof u==='string'&&u.startsWith(PUB);
@@ -5388,7 +5399,7 @@ function nxErr(t,def){let m='';try{const j=typeof t==='string'?JSON.parse(t):t;m
   if(/reservad|ya lo usa|pertenece|Espera|muy corto|Inicia sesión|perfil|Foto|no existe|entre 2 y 20/i.test(m))return new Error(m);
   return new Error(def||'No se pudo conectar con el servidor')}
 const keyH=()=>{const h={apikey:SB_KEY};if(/^eyJ/.test(SB_KEY))h.Authorization='Bearer '+SB_KEY;return h};
-function setSess(d){if(!d||!d.access_token)return null;const u=d.user||{};SESS={at:d.access_token,rt:d.refresh_token,exp:Date.now()+((+d.expires_in||3600)-90)*1000,uid:u.id,email:u.email};store.set('nx_sess',SESS);return SESS}
+function setSess(d){if(!d||!d.access_token)return null;const u=d.user||{};SESS={at:d.access_token,rt:d.refresh_token,exp:Date.now()+((+d.expires_in||3600)-90)*1000,uid:u.id,email:u.email};store.set('nx_sess',SESS);store.set('nx_sbp',SB_URL);return SESS}
 let refreshing=null;
 async function token(){if(!SESS)return null;if(Date.now()<SESS.exp)return SESS.at;
   if(!refreshing)refreshing=(async()=>{let r;
@@ -5462,7 +5473,8 @@ function askLogin(mode,why){
       if(up){/* el nombre reservado se revisa con la cuenta ya creada (la cuenta oficial sí puede usarlo) */
         const pr=await nameProblem(name);if(pr&&!/reservad/i.test(pr))throw new Error(pr);
         const d=await authPost('signup',{email:mail,password:pass,data:{name}});
-        if(!setSess(d))throw new Error('Revisa tu correo para confirmar la cuenta y luego inicia sesión');
+        if(!setSess(d)){try{setSess(await authPost('token?grant_type=password',{email:mail,password:pass}))}catch(e){}}
+        if(!SESS)throw new Error('Revisa tu correo para confirmar la cuenta y luego inicia sesión');
         let perr=null;try{await sb('profiles',{method:'POST',prefer:'return=minimal',body:{id:SESS.uid,name,color:Math.floor(Math.random()*CM_COLORS.length)}})}catch(e){perr=e}
         await loadProfile();$('#sheet').classList.remove('on');
         if(perr||!PROF){askProfile((perr?perr.message+'. ':'')+'Tu cuenta ya está creada: elige otro nombre.')}else toast(`¡Bienvenido, ${name}!`);syncAll(true)}
@@ -5699,10 +5711,10 @@ async function syncPush(){
   if(!items.length)return;const rows=items.map(row);
   try{for(let i=0;i<rows.length;i+=100)await sb('user_library?on_conflict=user_id,kind,url',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:rows.slice(i,i+100)})}
   catch(e){items.forEach(it=>SQ.set(it.kind+'|'+it.url,it));clearTimeout(sqT);sqT=setTimeout(syncPush,60000)}}
-async function syncAll(force){
-  if(!CM_ON||!SESS||syncing||(!force&&Date.now()-lastSync<90000))return 0;syncing=true;lastSync=Date.now();let changed=0;
+async function syncAll(force,pre){
+  if(!CM_ON||(!SESS&&!pre)||syncing||(!force&&Date.now()-lastSync<90000))return 0;syncing=true;if(!pre)lastSync=Date.now();let changed=0;
   try{
-    const r=await sb('user_library?select=kind,url,data,deleted,updated_at&limit=2000');const remote=Array.isArray(r.data)?r.data:[];
+    const r=pre?{data:pre}:await sb('user_library?select=kind,url,data,deleted,updated_at&limit=2000');const remote=Array.isArray(r.data)?r.data:[];
     const inCloud=new Set();
     let gotIb=false,gotPf=false;
     for(const x of remote){if(x&&x.url==='me'&&(x.kind==='inbox'||x.kind==='prefs')){const rt=Date.parse(x.updated_at)||0;
@@ -5732,9 +5744,72 @@ async function syncAll(force){
     if(changed){favs.sort((a,b)=>(b.ts||0)-(a.ts||0));later.sort((a,b)=>(b.ts||0)-(a.ts||0));store.set('nx_later',later);store.set('nx_laterdel',laterDel);doneL.sort((a,b)=>(b.ts||0)-(a.ts||0));store.set('nx_donel',doneL);store.set('nx_doneldel',doneDel);store.set('nx_fav',favs);store.set('nx_hist',hist);store.set('nx_favdel',favDel);store.set('nx_histdel',histDel);
       try{renderLib();renderContinue();if(D.url&&stack.includes('detail')){paintFav();paintCont()}}catch(e){}try{syncNotify()}catch(e){}}
     else store.set('nx_fav',favs);
-    if(SQ.size)await syncPush();
+    if(SQ.size&&!pre)await syncPush();
   }catch(e){}finally{syncing=false}
   return changed}
+/* ===== Traspaso desde el servidor anterior ===== */
+let MIGBUSY=false;
+async function migrateOld(){const o=store.get('nx_oldsess',null);if(!o||MIGBUSY)return;if(o.sbp!==OLD_SB||!CM_ON){migDone(o,null,'');return}
+  MIGBUSY=true;
+  try{
+    let at=o.at;
+    if(!(Date.now()<o.exp)){const r=await fetch(OLD_SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:OLD_SBK,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:o.rt})});
+      if(!r.ok){if(r.status>=400&&r.status<500&&r.status!==429)migDone(o,null,'');else migLate(o);return}
+      const d=await r.json();at=d.access_token;if(d.refresh_token){o.rt=d.refresh_token;o.at=at;o.exp=Date.now()+((+d.expires_in||3600)-90)*1000;store.set('nx_oldsess',o)}}
+    const r=await fetch(OLD_SB+'/rest/v1/user_library?select=kind,url,data,deleted,updated_at&limit=2000',{headers:{apikey:OLD_SBK,Authorization:'Bearer '+at}});
+    if(!r.ok){if(r.status>=400&&r.status<500&&r.status!==429)migDone(o,null,'');else migLate(o);return}
+    const rows=await r.json();let name='';
+    try{const q=await fetch(OLD_SB+'/rest/v1/profiles?select=name&id=eq.'+encodeURIComponent(o.uid),{headers:{apikey:OLD_SBK}});const j=await q.json();name=(Array.isArray(j)&&j[0]&&j[0].name)||''}catch(e){}
+    await syncAll(true,Array.isArray(rows)?rows:[]);
+    try{fetch(OLD_SB+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:OLD_SBK,Authorization:'Bearer '+at}}).catch(()=>{})}catch(e){}
+    migDone(o,Array.isArray(rows)?rows.length:0,name)
+  }catch(e){migLate(o)}finally{MIGBUSY=false}}
+/* sin conexión con el servidor anterior: se reintenta al volver a abrir; tras 5 días se sigue sin él */
+function migLate(o){if(Date.now()-(o.since||0)>5*864e5)migDone(o,null,'')}
+function migDone(o,n,name){store.set('nx_oldsess',null);store.set('nx_mig',{mail:o.email||'',name:name||'',n,ts:Date.now()});setTimeout(showMig,600)}
+function showMig(){const m=store.get('nx_mig',null);if(!m||m.shown||SESS||!CM_ON)return;
+  if($('#sheet').classList.contains('on')||$('#langdlg').classList.contains('on')||stack.includes('player')){setTimeout(showMig,5000);return}
+  m.shown=1;store.set('nx_mig',m);
+  const cnt=new Set([...favs.map(f=>f.url),...later.map(f=>f.url),...doneL.map(f=>f.url),...Object.keys(hist)]).size;
+  sheet(`<div class="mig"><span class="mig-ic"><svg class="i"><use href="#i-user"/></svg></span><h3>Nexora cambió de servidor</h3>
+    <p>Pasamos las cuentas y los comentarios a un servidor nuevo para que todo funcione mejor. Por eso tienes que <b>crear tu cuenta otra vez</b>${m.mail?` (puedes usar el mismo correo${m.name?' y el nombre <b>'+esc(m.name)+'</b>':''})`:''}.</p>
+    <div class="mig-ok"><svg class="i"><use href="#i-check"/></svg><span>${cnt?`Tu lista ya está guardada en este equipo: <b>${cnt} ${cnt===1?'anime':'animes'}</b> entre Mi lista, Ver más tarde, Terminados e historial.`:'Lo que tienes en este equipo se conserva.'} Al crear tu cuenta se sube sola.</span></div>
+    <button class="btn pri" id="mig-up" style="width:100%">Crear mi cuenta</button>
+    <button class="btn" id="mig-bk" style="width:100%;margin-top:10px;background:var(--s2)"><svg class="i"><use href="#i-dl"/></svg>Guardar copia en Google Drive</button>
+    <button class="btn" id="mig-no" style="width:100%;margin-top:6px;background:transparent;color:var(--mu)">Ahora no</button></div>`);
+  $('#mig-up').onclick=()=>{$('#sheet').classList.remove('on');setTimeout(()=>{askLogin('up','Crea tu cuenta en el servidor nuevo. Tu lista se sube sola.');setTimeout(()=>{try{if(m.mail)$('#lg-mail').value=m.mail;if(m.name&&$('#lg-name'))$('#lg-name').value=m.name}catch(e){}},80)},250)};
+  $('#mig-bk').onclick=()=>bkSave();$('#mig-no').onclick=()=>$('#sheet').classList.remove('on');
+  if(KBD)setTimeout(()=>$('#mig-up').focus({preventScroll:true}),120)}
+setTimeout(()=>{if(store.get('nx_oldsess',null))migrateOld();else showMig()},1800);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&store.get('nx_oldsess',null))migrateOld()});
+/* ===== Copia de seguridad en Google Drive ===== */
+function bkData(){return{app:'Animes Nexora Plus',tipo:'copia',v:1,at:new Date().toISOString(),fav:favs,later,done:doneL,hist,inbox:INBOX.filter(x=>!x.test),mycm:myCm()}}
+function bkCount(d){return new Set([...(d.fav||[]).map(f=>f.url),...(d.later||[]).map(f=>f.url),...(d.done||[]).map(f=>f.url),...Object.keys(d.hist||{})]).size}
+async function bkSave(){const d=bkData(),n=bkCount(d);
+  if(!n&&!d.inbox.length){toast('Aún no tienes nada guardado para copiar');return}
+  const name='Nexora-copia-'+new Date().toISOString().slice(0,10)+'.json',txt=JSON.stringify(d);
+  if(HAS_NN){try{const r=await NXS.saveDrive({name,text:txt});store.set('nx_bk_ts',Date.now());paintBk();toast(r&&r.drive?'En Drive elige la carpeta y toca «Guardar»':'Elige Google Drive para guardar tu copia');return}catch(e){}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+    store.set('nx_bk_ts',Date.now());paintBk();toast('Copia descargada: súbela a tu Google Drive')}catch(e){toast('No se pudo crear la copia')}}
+function bkPick(){const i=document.createElement('input');i.type='file';i.accept='application/json,.json,text/plain';i.style.display='none';document.body.appendChild(i);
+  i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(e){toast('Ese archivo no es una copia de Nexora');return}
+    try{const n=bkRestore(d);toast(n?`Copia restaurada: ${n} ${n===1?'cosa recuperada':'cosas recuperadas'}`:'Tu lista ya tenía todo lo de esa copia')}catch(e){toast('Ese archivo no es una copia de Nexora')}};
+  i.click()}
+function bkRestore(d){if(!d||d.app!=='Animes Nexora Plus'||d.tipo!=='copia')throw new Error('no');let n=0;const now=Date.now();
+  const addL=(arr,src,del)=>{(Array.isArray(src)?src:[]).slice().reverse().forEach((x,k)=>{if(!x||typeof x.url!=='string'||arr.some(y=>y.url===x.url))return;arr.push({...x,ts:now-k});delete del[x.url];n++})};
+  addL(favs,d.fav,favDel);addL(later,d.later,laterDel);addL(doneL,d.done,doneDel);
+  Object.entries(d.hist&&typeof d.hist==='object'?d.hist:{}).sort((a,b)=>((a[1]&&a[1].ts)||0)-((b[1]&&b[1].ts)||0)).forEach(([u,h],k)=>{if(!h||typeof h!=='object')return;const o=hist[u];
+    if(!o){hist[u]={...h,url:u,ts:now-5000+k};delete histDel[u];n++}
+    else{const s=[...new Set([...(o.seen||[]),...(h.seen||[])])];if(s.length>(o.seen||[]).length){o.seen=s;o.ts=now;n++}}});
+  (Array.isArray(d.inbox)?d.inbox:[]).forEach(x=>{if(x&&typeof x==='object'&&!INBOX.some(y=>ibKey(y)===ibKey(x))){INBOX.push(x);n++}});INBOX.sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(Array.isArray(d.mycm)){const L=myCm();d.mycm.forEach(id=>{if(+id&&!L.includes(+id))L.push(+id)});L.sort((a,b)=>a-b);store.set('nx_mycm',L.slice(-200))}
+  favs.sort((a,b)=>(b.ts||0)-(a.ts||0));later.sort((a,b)=>(b.ts||0)-(a.ts||0));doneL.sort((a,b)=>(b.ts||0)-(a.ts||0));
+  store.set('nx_fav',favs);store.set('nx_favdel',favDel);store.set('nx_later',later);store.set('nx_laterdel',laterDel);store.set('nx_donel',doneL);store.set('nx_doneldel',doneDel);store.set('nx_hist',hist);store.set('nx_histdel',histDel);saveInbox();
+  try{renderLib();renderContinue();if(D.url&&stack.includes('detail')){paintFav();paintCont()}}catch(e){}try{syncNotify()}catch(e){}
+  if(SESS)setTimeout(()=>syncAll(true),300);
+  return n}
+function paintBk(){const el=$('#s-bk-ts');if(!el)return;const t=+store.get('nx_bk_ts',0)||0;el.textContent=t?'Última copia: '+whenFull(t):'Guarda tu lista en tu Google Drive'}
+if($('#s-bk-save')){$('#s-bk-save').onclick=bkSave;$('#s-bk-load').onclick=bkPick;paintBk()}
 if(App)App.addListener('appStateChange',st=>{if(st.isActive)syncAll();else{clearTimeout(sqT);syncPush()}});
 if(SESS)setTimeout(()=>syncAll(true),3500);
 

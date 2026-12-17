@@ -1231,7 +1231,14 @@ html:not(.tv) .cat:active{transform:scale(.97)}
 .soc-t{flex:1;min-width:0}.soc-t b{display:block;font-size:15px}.soc-t small{display:block;font-size:12px;color:var(--mu);margin-top:2px}
 .soc-h{font-size:13px;font-weight:700;color:#cfc6ea;margin:18px 2px 10px}
 .kbd .soc:focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
-.donate.bk{margin-bottom:14px}.bk-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.bk-row .btn{flex:1 1 190px}
+.donate.bk{margin-bottom:14px}
+@media (max-width:759px){html:not(.tv) .setwrap .group{margin-bottom:22px}
+  html:not(.tv) .set{padding:16px 18px;gap:14px}
+  html:not(.tv) .set .l small{font-size:12px;margin-top:4px;line-height:1.4}
+  html:not(.tv) .group h4{padding:18px 18px 8px;font-size:15px}
+  html:not(.tv) .set.ssel{flex-wrap:wrap;row-gap:12px}
+  html:not(.tv) .set.ssel>select{order:3;flex:0 0 calc(100% - 52px);width:calc(100% - 52px);max-width:none;margin-left:52px;height:44px}
+  html:not(.tv) .donate p{margin-bottom:10px}}.bk-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.bk-row .btn{flex:1 1 190px}
 .mig{text-align:left}.mig-ic{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#e879f9,#7c3aed);margin-bottom:12px}.mig-ic .i{width:26px;height:26px;color:#fff}
 .mig h3{margin:0 0 8px}.mig p{color:var(--mu);line-height:1.5;margin:0 0 12px}.mig-ok{display:flex;gap:10px;align-items:flex-start;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);border-radius:14px;padding:12px;margin-bottom:16px;line-height:1.45}.mig-ok .i{flex:none;width:20px;height:20px;color:#34d399;margin-top:1px}
 .cm.cm-hl{background:rgba(168,85,247,.16);border-radius:16px;box-shadow:0 0 0 2px rgba(232,121,249,.55);transition:background .4s}
@@ -1880,8 +1887,7 @@ section.lb{--nv:#a855f7;--ncy:#22d3ee;position:relative;margin:26px 16px 0;paddi
       </div>
       <div class="donate">
         <div class="dn-h"><span class="dn-ic"><svg class="i"><use href="#i-heart"/></svg></span><div><b>Apoya Animes Nexora Plus</b><small>Donación voluntaria · PayPal</small></div></div>
-        <p>Muchos de ustedes me han preguntado cómo pueden ayudar 💜. Animes Nexora Plus es gratis y sin fines de lucro: es mi proyecto y le dedico mucho tiempo para que funcione en celulares y televisores.</p>
-        <p>Si te gusta la app y quieres que siga mejorando, puedes apoyarme con una donación por PayPal. Cualquier aporte, por pequeño que sea, ayuda muchísimo. ¡Gracias por usar Nexora!</p>
+        <p>Animes Nexora Plus es gratis y sin fines de lucro 💜. Si te gusta y quieres que siga mejorando, puedes apoyarme con una donación: cualquier aporte ayuda muchísimo.</p>
         <div class="dn-row">
           <div class="dn-qr" id="s-qr"><!--NX_QR--></div>
           <div class="dn-act">
@@ -5281,6 +5287,11 @@ let INBOX=store.get('nx_inbox',[]);
 function saveInbox(){store.set('nx_inbox',INBOX.slice(0,100));paintBell()}
 function addInbox(n){if(n.url&&INBOX.some(x=>x.url===n.url&&+x.ep===+n.ep))return;INBOX.unshift({...n,ts:Date.now(),read:false});saveInbox();if($('#inbox').classList.contains('on'))renderInbox()}
 function paintBell(){const n=INBOX.filter(x=>!x.read).length;$('#bdg').textContent=n?(n>9?'9+':n):''}
+/* fecha y hora de un comentario: «hace 3 h · 10:09 p. m.» o «12 dic · 4:30 p. m.» */
+function cmWhen(v,full){const t=Date.parse(v);if(!t)return'';const d=new Date(t);let h='';try{h=d.toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'})}catch(e){h=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}
+  if(full)return whenFull(t);const now=new Date(),y=d.getFullYear()!==now.getFullYear();
+  if(Date.now()-t<864e5)return`${ago(t)} · ${h}`;let dd='';try{dd=d.toLocaleDateString('es-CO',{day:'numeric',month:'short',...(y?{year:'numeric'}:{})}).replace('.','')}catch(e){dd=d.toDateString()}
+  return`${dd} · ${h}`}
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);if(m<1)return'ahora';if(m<60)return`hace ${m} min`;const h=Math.floor(m/60);if(h<24)return`hace ${h} h`;const d=Math.floor(h/24);return d===1?'ayer':`hace ${d} días`};
 /* fecha y hora de cada aviso: «hace 5 min · 7 dic, 10:01 a. m.» */
 function whenFull(ts){const d=new Date(+ts||Date.now());let t='';try{t=d.toLocaleString('es-CO',{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){t=d.toLocaleString()}return`${ago(+ts)} · ${t}`}
@@ -5553,7 +5564,7 @@ const IC_LIKE='<svg viewBox="0 0 24 24"><path d="M7 10v11H3V10h4zm0 0l4-8a3 3 0 
 const IC_REP='<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/></svg>';
 function cmItem(c,kid){const liked=(store.get('nx_liked',[])||[]).includes(c.id);const p=c.profile;const name=p?p.name:c.author;
   return `<div class="cm" data-id="${c.id}">${avHTML(name,p?p.color:c.avatar,p&&p.avatar_url,kid?'sm':'')}<div class="cb">
-    <div class="ch"><b>${nameHTML(name,(p&&p.style)||(SESS&&c.user_id===SESS.uid&&!STYLE_ON?myStyle():null))}</b>${p&&p.official?IC_OK:''}${p?roleTag(p.role):''}<small>${ago(Date.parse(c.created_at))}${c.edited_at?' · editado':''}</small><button class="dots" data-act="more" aria-label="Opciones">···</button></div>
+    <div class="ch"><b>${nameHTML(name,(p&&p.style)||(SESS&&c.user_id===SESS.uid&&!STYLE_ON?myStyle():null))}</b>${p&&p.official?IC_OK:''}${p?roleTag(p.role):''}<small title="${esc(cmWhen(c.created_at,1))}">${cmWhen(c.created_at)}${c.edited_at?' · editado':''}</small><button class="dots" data-act="more" aria-label="Opciones">···</button></div>
     ${c.body?`<div class="cmt">${fmtCm(c.body)}</div>`:''}
     ${okImg(c.image_url)?`<button class="cm-img" data-act="img" aria-label="Ver imagen"><img src="${esc(c.image_url)}" alt="Imagen del comentario" loading="lazy"></button>`:''}
     <div class="ca"><button data-act="like" class="${liked?'on':''}">${IC_LIKE}<span>${c.likes?c.likes:'Me gusta'}</span></button><button data-act="reply">${IC_REP}<span>Responder</span></button></div>
@@ -5808,6 +5819,7 @@ function bkRestore(d){if(!d||d.app!=='Animes Nexora Plus'||d.tipo!=='copia')thro
   try{renderLib();renderContinue();if(D.url&&stack.includes('detail')){paintFav();paintCont()}}catch(e){}try{syncNotify()}catch(e){}
   if(SESS)setTimeout(()=>syncAll(true),300);
   return n}
+(()=>{try{$$('#v-set .set').forEach(r=>{if(r.querySelector(':scope>select'))r.classList.add('ssel')})}catch(e){}})();
 function paintBk(){const el=$('#s-bk-ts');if(!el)return;const t=+store.get('nx_bk_ts',0)||0;el.textContent=t?'Última copia: '+whenFull(t):'Guarda tu lista en tu Google Drive'}
 if($('#s-bk-save')){$('#s-bk-save').onclick=bkSave;$('#s-bk-load').onclick=bkPick;paintBk()}
 if(App)App.addListener('appStateChange',st=>{if(st.isActive)syncAll();else{clearTimeout(sqT);syncPush()}});

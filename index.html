@@ -1231,6 +1231,7 @@ html:not(.tv) .cat:active{transform:scale(.97)}
 .soc-t{flex:1;min-width:0}.soc-t b{display:block;font-size:15px}.soc-t small{display:block;font-size:12px;color:var(--mu);margin-top:2px}
 .soc-h{font-size:13px;font-weight:700;color:#cfc6ea;margin:18px 2px 10px}
 .kbd .soc:focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
+.cm.cm-hl{background:rgba(168,85,247,.16);border-radius:16px;box-shadow:0 0 0 2px rgba(232,121,249,.55);transition:background .4s}
 .rep-k{display:flex;gap:8px;margin:14px 0 10px}
 .rep-k button{flex:1;height:40px;border-radius:12px;background:var(--s2);border:1px solid var(--line);font-weight:700;font-size:13px;color:#cfc6ea}
 .rep-k button.on{background:var(--grad);color:#fff;border-color:transparent}
@@ -4996,7 +4997,33 @@ async function askNotify(){if(!LN||(!cfg.notify&&cfg.notifyAll===false))return;t
 const epKey=(url,ep)=>{const u=String(url||'');let m=u.match(/\/media\/([^/?#]+)/);if(m)return m[1]+'#'+ep;
   m=u.match(/tioanime\.[a-z]+\/anime\/([^/?#]+)/);if(m)return 'tio:'+m[1]+'#'+ep;m=u.match(/monoschinos\d*\.[a-z]+\/anime\/([^/?#]+)/);if(m)return 'mc:'+m[1]+'#'+ep;return null};
 const HAS_NN=!!(NXS&&NXS.postEpisodes);
-function syncNotify(){if(!HAS_NN)return;try{NXS.syncCheck({on:!!cfg.notify,all:cfg.notifyAll!==false,
+/* ===== Respuestas a mis comentarios: aviso en la campana y en el celular (también con la app cerrada) ===== */
+function myCm(){return(store.get('nx_mycm',[])||[]).map(Number).filter(Boolean)}
+function myCmAdd(id){const L=myCm();if(!L.includes(+id)){L.push(+id);store.set('nx_mycm',L.slice(-200))}try{syncNotify()}catch(e){}}
+const ckUrl=k=>/^https?:/.test(k)?k:/^media\//.test(k)?AV+'/'+k:'https://'+String(k).replace(/^\/+/,'');
+let RPBUSY=false;
+async function checkReplies(){if(RPBUSY||!CM_ON)return;RPBUSY=true;
+  try{
+    /* con cuenta: también cuentan los comentarios hechos desde otro equipo */
+    if(SESS&&SESS.uid){try{const r=(await sb(`comments?select=id&user_id=eq.${SESS.uid}&order=id.desc&limit=100`)).data;let ch=0;if(Array.isArray(r))r.forEach(x=>{const L=myCm();if(!L.includes(+x.id)){L.push(+x.id);L.sort((a,b)=>a-b);store.set('nx_mycm',L.slice(-200));ch++}});if(ch)try{syncNotify()}catch(e){}}catch(e){}}
+    const mine=myCm();if(!mine.length)return;
+    const last=+store.get('nx_rplast',0)||0;
+    const r=(await sb(`comments?select=id,anime,parent_id,author,body,created_at,profile:profiles(name)&parent_id=in.(${mine.slice(-150).join(',')})&id=gt.${last}&order=id.asc&limit=30`)).data;
+    if(!Array.isArray(r)||!r.length)return;let mx=last,add=0;
+    r.forEach(c=>{if(+c.id>mx)mx=+c.id;if(mine.includes(+c.id))return;/* respuestas propias no avisan */
+      if(INBOX.some(x=>x.rid===c.id))return;
+      const who=(c.profile&&c.profile.name)||c.author||'Alguien';
+      INBOX.unshift({rid:c.id,pid:c.parent_id,ck:c.anime,title:`${String(who).slice(0,40)} respondió a tu comentario`,body:String(c.body||'').replace(/\|\|/g,'').slice(0,240),ts:Date.parse(c.created_at)||Date.now(),read:false});add++});
+    store.set('nx_rplast',mx);if(add){saveInbox();try{paintBell()}catch(e){}if($('#inbox').classList.contains('on'))renderInbox()}
+  }catch(e){}finally{RPBUSY=false}}
+setTimeout(checkReplies,2500);setInterval(checkReplies,3*60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkReplies,1500)});
+/* abrir la respuesta: ficha del anime → comentarios → se resalta la respuesta */
+function openReply(n){const url=ckUrl(n.ck||'');openDetail(url);
+  const t0=Date.now();const go=()=>{const box=$('#d-cm');if(box&&!box.classList.contains('hide')){box.scrollIntoView({block:'start',behavior:'smooth'});try{cmLoad()}catch(e){}
+      const hl=()=>{const el=$(`#cm-list .cm[data-id="${n.rid}"]`)||$(`#cm-list .cm[data-id="${n.pid}"]`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('cm-hl');setTimeout(()=>el.classList.remove('cm-hl'),3500);return true}return false};
+      let k=0;const iv=setInterval(()=>{if(hl()||++k>20)clearInterval(iv)},400);return}
+    if(Date.now()-t0<9000)setTimeout(go,300)};setTimeout(go,900)}
+function syncNotify(){if(!HAS_NN)return;try{NXS.syncCheck({on:!!cfg.notify,all:cfg.notifyAll!==false,mycm:myCm().slice(-150).join(','),
   seen:store.get('nx_lseen',[]).filter(k=>/\/media\//.test(k)).slice(0,150).map(k=>{const[u,e]=String(k).split('#');return epKey(u,e)}).filter(Boolean),
   favs:favs.map(f=>({url:f.url,title:esTitle(f),last:f.last||0,image:f.image||''}))}).catch(()=>{})}catch(e){}}
 /* aviso en la barra de estado del teléfono (también con la app abierta) */
@@ -5047,7 +5074,7 @@ async function takeNative(){if(!HAS_NN||!NXS.takeInbox)return;try{const r=await 
 if(App)App.addListener('appStateChange',st=>{if(st.isActive){takeNative();checkFavs();checkLatest()}});
 if(HAS_NN){setTimeout(takeNative,1500);
   NXS.addListener('nxOpen',d=>setTimeout(()=>{if(!d)return;if(d.url){const n=INBOX.find(y=>y.url===d.url&&+y.ep===+d.ep);if(n){n.read=true;saveInbox()}openDetail(d.url,{openEps:true})}
-    else if(d.inbox){renderInbox();pushOv('inbox')}
+    else if(d.inbox){renderInbox();pushOv('inbox');try{checkReplies().then(()=>renderInbox())}catch(e){}}
     else if(d.dl)openDownloads()},1200)).catch?.(()=>{})}
 $('#s-ntf').onchange=e=>{cfg.notify=e.target.checked;saveCfg();syncNotify();if(cfg.notify)askNotify()};
 async function notifOff(){if(!HAS_NN||!NXS.notifState)return false;try{const r=await NXS.notifState();if(r&&r.enabled===false){
@@ -5253,8 +5280,8 @@ function renderInbox(){
   const un=INBOX.filter(x=>!x.read).length;$('#ib-sub').textContent=INBOX.length?(un?`${un} sin leer`:'Todo al día'):'';
   $('#ib-clear').classList.toggle('hide',!INBOX.length);
   try{$('#ib-send').classList.toggle('hide',!cmStaff())}catch(e){}
-  $('#ib-list').innerHTML=INBOX.length?INBOX.map((n,i)=>{const av=!!n.aid;const kind=n.test?'Prueba':av?'Aviso de Nexora':'Nuevo episodio';
-      const line=n.test?'Así se verán tus avisos':av?esc(n.body||''):`Episodio ${esc(n.ep)} ya disponible`;
+  $('#ib-list').innerHTML=INBOX.length?INBOX.map((n,i)=>{const av=!!n.aid,rp=!!n.rid;const kind=n.test?'Prueba':av?'Aviso de Nexora':rp?'Respuesta a tu comentario':'Nuevo episodio';
+      const line=n.test?'Así se verán tus avisos':(av||rp)?esc(n.body||''):`Episodio ${esc(n.ep)} ya disponible`;
       return`<div class="nti-w"><button class="nti ${n.read?'':'unread'}${av?' av':''}" data-k="${i}"><div class="mini">${n.image?imgTag({image:n.image},'ok'):`<svg style="width:100%;height:100%"><use href="#i-logo"/></svg>`}</div><div class="tx"><small>${kind}</small><b>${esc(n.title||'')}</b><span class="nt-l">${line}</span><span class="nt-t">${whenFull(n.ts)}</span></div></button><button class="nti-x" data-kx="${i}" aria-label="Eliminar esta notificación"><svg class="i"><use href="#i-x"/></svg></button></div>`}).join('')
     :empty('Sin notificaciones','Agrega animes a Mi lista y aquí verás cuando salgan episodios nuevos.')}
 $('#bell').onclick=()=>{renderInbox();$('#inbox').scrollTop=0;pushOv('inbox')};
@@ -5265,6 +5292,7 @@ $('#ib-list').onclick=e=>{const x=e.target.closest('[data-kx]');if(x){const i=+x
     if(KBD)setTimeout(()=>{const r=$$('#ib-list .nti')[Math.min(i,INBOX.length-1)];(r||$('#ib-back')).focus({preventScroll:true})},60);return}
   const b=e.target.closest('[data-k]');if(!b)return;const n=INBOX[+b.dataset.k];n.read=true;saveInbox();renderInbox();
   if(n.aid){sheet(`<h3>${esc(n.title||'Aviso')}</h3><p class="lg-why" style="white-space:pre-line">${esc(n.body||'')}</p><p style="color:var(--mu);font-size:12px;margin-top:10px">${whenFull(n.ts)}</p><button class="btn pri" id="av-ok" style="width:100%;margin-top:16px">Entendido</button>`);$('#av-ok').onclick=()=>$('#sheet').classList.remove('on');return}
+  if(n.rid){openReply(n);return}
   if(n.url)openDetail(n.url,{openEps:true})};
 /* borrar una por una: se recuerda para que no vuelva desde la cuenta */
 function ibDelAdd(n){const d=store.get('nx_ibdel',{})||{};d[ibKey(n)]=Date.now();const ks=Object.keys(d);if(ks.length>150)ks.sort((a,b)=>d[a]-d[b]).slice(0,ks.length-150).forEach(k=>delete d[k]);store.set('nx_ibdel',d)}
@@ -5591,7 +5619,8 @@ $('#cm-send').onclick=async()=>{
   const last=store.get('nx_cmlast',0);if(Date.now()-last<15000)return toast('Espera unos segundos antes de comentar de nuevo');
   const b=$('#cm-send');b.disabled=true;b.textContent='Enviando…';
   try{let image_url=null;if(hasImg){b.textContent='Subiendo foto…';image_url=await upload(CM.img.blob,'comments')}
-    await sb('comments',{method:'POST',prefer:'return=minimal',body:{anime:CM.key,ep:null,parent_id:CM.rep?CM.rep.id:null,author:n.name,avatar:n.av,device:devId(),body,spoiler:/\|\|/.test(body),image_url}});
+    const made=await sb('comments?select=id',{method:'POST',prefer:'return=representation',body:{anime:CM.key,ep:null,parent_id:CM.rep?CM.rep.id:null,author:n.name,avatar:n.av,device:devId(),body,spoiler:/\|\|/.test(body),image_url}});
+    try{const d=made&&made.data,id=Array.isArray(d)&&d[0]&&d[0].id;if(id)myCmAdd(id)}catch(e){}
     store.set('nx_cmlast',Date.now());$('#cm-txt').value='';$('#cm-txt').style.height='';cmCount();cmClearImg();
     const wasReply=!!CM.rep;cmSetReply(null);if(!wasReply){CM.sort='new';$('#cm-sort span').textContent='Recientes'}
     CM.loaded=false;await cmLoad();toast(wasReply?'Respuesta publicada':'Comentario publicado')}
@@ -5639,14 +5668,14 @@ function prefsData(){const c={};CFGK.forEach(k=>{if(cfg[k]!==undefined)c[k]=cfg[
   const d={cfg:c,alang:Object.fromEntries(al.slice(-60)),srec:store.get('nx_srec',[]),epview:store.get('nx_epview','grid'),liked:(store.get('nx_liked',[])||[]).slice(-120)};
   while(JSON.stringify(d).length>XMAX&&(d.liked.length||Object.keys(d.alang).length)){if(d.liked.length)d.liked=d.liked.slice(Math.ceil(d.liked.length/3));else d.alang=Object.fromEntries(Object.entries(d.alang).slice(10))}return d}
 function inboxDel(){const d=store.get('nx_ibdel',{})||{};return Object.keys(d).sort((a,b)=>d[b]-d[a]).slice(0,40)}
-function inboxData(){const out=[];let n=40+JSON.stringify(inboxDel()).length;for(const x of INBOX){if(x.aid)continue;const it={url:x.url,ep:x.ep,title:String(x.title||'').slice(0,80),image:x.image&&String(x.image).length<160?x.image:undefined,ts:x.ts,read:!!x.read,test:x.test||undefined};
+function inboxData(){const out=[];let n=40+JSON.stringify(inboxDel()).length;for(const x of INBOX){if(x.aid||x.rid)continue;const it={url:x.url,ep:x.ep,title:String(x.title||'').slice(0,80),image:x.image&&String(x.image).length<160?x.image:undefined,ts:x.ts,read:!!x.read,test:x.test||undefined};
   n+=JSON.stringify(it).length+1;if(n>XMAX)break;out.push(it)}return out}
 function prefsApply(d){if(!d||typeof d!=='object')return;XQUIET=true;try{
   if(d.cfg&&typeof d.cfg==='object'){CFGK.forEach(k=>{if(d.cfg[k]!==undefined)cfg[k]=d.cfg[k]});saveCfg();try{paintSettings();$('#s-ntf').checked=cfg.notify;$('#s-nall').checked=cfg.notifyAll!==false}catch(e){}}
   if(d.alang&&typeof d.alang==='object')store.set('nx_alang',{...store.get('nx_alang',{}),...d.alang});
   if(Array.isArray(d.srec))store.set('nx_srec',d.srec.slice(0,8));if(typeof d.epview==='string')store.set('nx_epview',d.epview);
   if(Array.isArray(d.liked))store.set('nx_liked',[...new Set([...(store.get('nx_liked',[])||[]),...d.liked])].slice(-500))}finally{XQUIET=false}}
-const ibKey=n=>n.test?'t'+n.ts:n.aid?'a'+n.aid:(n.url||'')+'#'+n.ep;
+const ibKey=n=>n.test?'t'+n.ts:n.aid?'a'+n.aid:n.rid?'r'+n.rid:(n.url||'')+'#'+n.ep;
 /* une las dos bandejas: nada se pierde, lo leído queda leído y "Borrar todo" vale en todos lados */
 function inboxMerge(rd){const clr=Math.max(+store.get('nx_ibclr',0)||0,+(rd&&rd.clr)||0),m=new Map();
   const dl=store.get('nx_ibdel',{})||{};(Array.isArray(rd&&rd.del)?rd.del:[]).forEach(k=>{if(!dl[k])dl[k]=Date.now()});store.set('nx_ibdel',dl);

@@ -263,6 +263,8 @@ jobs:
                           }
                           ed.putString("favs", favs.toString());
                       }
+                      String mycm = call.getString("mycm", null);
+                      if (mycm != null) ed.putString("mycm", mycm.replaceAll("[^0-9,]", ""));
                       JSArray seen = call.getArray("seen", null);
                       if (seen != null && seen.length() > 0) {
                           java.util.LinkedHashSet<String> m = new java.util.LinkedHashSet<>();
@@ -1382,6 +1384,7 @@ jobs:
                   c.getSharedPreferences(PREFS, 0).edit().putLong("last_run", System.currentTimeMillis()).apply();
                   synchronized (LOCK) { scan(c, fast, news); }
                   if (!fast) notices(c, news);
+                  if (!fast) replies(c, news);
                   if (news.length() > 0) post(c, news, false);
                   if (fast) fast(c, 5, false); else fast(c, 5, true);
                   return Result.success();
@@ -1404,6 +1407,34 @@ jobs:
                           news.put(new JSONObject().put("key", "aviso#" + id).put("aviso", true).put("title", o.optString("title", "Animes Nexora Plus")).put("body", o.optString("body", "")));
                       }
                       if (mx != last) sp.edit().putLong("aviso_id", mx).apply();
+                  } catch (Exception e) { }
+              }
+
+              /* respuestas a los comentarios que hizo el usuario (ids guardados por la app) */
+              static void replies(Context c, JSONArray news) {
+                  try {
+                      String base = "__SB_URL__", key = "__SB_KEY__"; if (base.startsWith("__") || key.startsWith("__")) return;
+                      SharedPreferences sp = c.getSharedPreferences(PREFS, 0);
+                      String mine = sp.getString("mycm", ""); if (mine.isEmpty()) return;
+                      java.util.HashSet<String> own = new java.util.HashSet<>(java.util.Arrays.asList(mine.split(",")));
+                      long last = sp.getLong("resp_id", -1);
+                      String q = "parent_id=in.(" + mine + ")&" + (last < 0 ? "order=id.desc&limit=1" : "id=gt." + last + "&order=id.asc&limit=10");
+                      HttpURLConnection h = (HttpURLConnection) new URL(base + "/rest/v1/comments?select=id,anime,author,body&" + q).openConnection();
+                      h.setRequestProperty("apikey", key); h.setRequestProperty("Accept", "application/json");
+                      h.setConnectTimeout(12000); h.setReadTimeout(15000);
+                      if (h.getResponseCode() != 200) { h.disconnect(); if (last < 0) sp.edit().putLong("resp_id", 0).apply(); return; }
+                      String body; try (InputStream in = h.getInputStream()) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); body = o.toString("UTF-8"); }
+                      h.disconnect();
+                      JSONArray a = new JSONArray(body); long mx = Math.max(last, 0);
+                      for (int i = 0; i < a.length(); i++) {
+                          JSONObject o = a.getJSONObject(i); long id = o.optLong("id"); if (id > mx) mx = id; if (last < 0) continue;
+                          if (own.contains(String.valueOf(id))) continue;
+                          String who = o.optString("author", ""); if (who.isEmpty() || "null".equals(who)) who = "Alguien";
+                          String txt = o.optString("body", "").replace("||", ""); if (txt.length() > 200) txt = txt.substring(0, 200) + "…";
+                          news.put(new JSONObject().put("key", "resp#" + id).put("aviso", true).put("reply", true)
+                              .put("title", who + " respondió a tu comentario").put("body", "«" + txt + "»"));
+                      }
+                      if (mx != last) sp.edit().putLong("resp_id", mx).apply();
                   } catch (Exception e) { }
               }
 
@@ -1580,10 +1611,10 @@ jobs:
                                   .setSmallIcon(R.drawable.ic_stat_nexora).setColor(0xFF8B6BFF)
                                   .setContentTitle(title).setContentText(text)
                                   .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
-                                  .setSubText(aviso ? "Aviso de Nexora" : test ? "Prueba" : "Nuevo episodio")
+                                  .setSubText(it.optBoolean("reply") ? "Respuesta a tu comentario" : aviso ? "Aviso de Nexora" : test ? "Prueba" : "Nuevo episodio")
                                   .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true)
                                   .setDefaults(NotificationCompat.DEFAULT_ALL)
-                                  .setContentIntent(open(c, id, it.optString("url"), it.optInt("ep"), false));
+                                  .setContentIntent(open(c, id, it.optString("url"), it.optInt("ep"), it.optBoolean("reply")));
                               Bitmap bm = test ? null : poster(it.optString("image")); if (bm != null) b.setLargeIcon(bm);
                               try { nm.notify(id, b.build()); } catch (SecurityException e) { }
                           }

@@ -5,8 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          U="https://qgegxgofamiebbtuwcsj.supabase.co"; K="sb_publishable_ull4fHQH2eor5-diCZ5OtA_SZ6P5geu"
-          M="prueba.nexora.$(date +%s)@example.com"
-          echo "== comentarios"; curl -s "$U/rest/v1/comments?select=id,author,parent_id&order=id.asc" -H "apikey: $K" | head -c 600; echo
-          echo "== crear cuenta"; curl -s -X POST "$U/auth/v1/signup" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"email\":\"$M\",\"password\":\"Prueba-12345\"}" | python3 -c "import json,sys;d=json.load(sys.stdin);print({k:(d.get(k) if k!='access_token' else bool(d.get(k))) for k in ('access_token','code','error_code','msg','email_confirmed_at')}, d.get('user',d).get('email_confirmed_at') if isinstance(d,dict) else '')"
-          echo "== entrar"; curl -s -X POST "$U/auth/v1/token?grant_type=password" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"email\":\"$M\",\"password\":\"Prueba-12345\"}" | python3 -c "import json,sys;d=json.load(sys.stdin);print('sesión' if d.get('access_token') else d)"
+          curl -sL -o a.apk https://github.com/EduardYT9088/Anime-Nexora/releases/download/v1.0.6-prueba/AnimesNexoraPlus-v1.0.6.apk
+          curl -sL -o b.apk https://github.com/EduardYT9088/Anime-Nexora/releases/download/v1.0.5/AnimesNexoraPlus-v1.0.5.apk || true
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); echo "$BT"
+          for f in a.apk b.apk; do echo "===== $f $(stat -c%s $f)"; $BT/apksigner verify -v --print-certs $f 2>&1 | head -14; $BT/aapt2 dump badging $f 2>&1 | head -4; done
+          echo "===== cert sha"; for f in a.apk b.apk; do $BT/apksigner verify --print-certs $f 2>/dev/null | grep SHA-256; done
+          $BT/aapt2 dump xmltree --file AndroidManifest.xml a.apk 2>&1 | grep -n -i -A3 "provider" | head -30

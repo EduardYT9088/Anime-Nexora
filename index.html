@@ -4830,7 +4830,8 @@ setTimeout(()=>$('#intro').classList.add('off'),2800);
 /* ================= CONTROL REMOTO (Android TV) ================= */
 let KBD=false;
 const TVM=store.get('nx_tvm','auto');
-let isTV=TVM==='on'||(TVM!=='off'&&(/Android TV|AFT|BRAVIA|GoogleTV|SMART-TV|SmartTV|\bTV\b|Leanback/i.test(navigator.userAgent)||(matchMedia('(pointer:none)').matches&&innerWidth>innerHeight)
+const VRDEV=/Quest|Oculus|Pico|\bVR\b|visionOS|HoloLens/i.test(navigator.userAgent);
+let isTV=TVM==='on'||(TVM!=='off'&&!VRDEV&&(/Android TV|AFT|BRAVIA|GoogleTV|SMART-TV|SmartTV|\bTV\b|Leanback/i.test(navigator.userAgent)||(matchMedia('(pointer:none)').matches&&innerWidth>innerHeight)
   ||(/Android/i.test(navigator.userAgent)&&(navigator.maxTouchPoints||0)===0&&Math.max(screen.width,screen.height)>=900)));
 const lowEnd=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=2;
 if(cfg.lite===undefined){cfg.lite=isTV||lowEnd;saveCfg()}
@@ -4871,7 +4872,7 @@ function applyXmas(){const on=xmasOn();document.documentElement.classList.toggle
   xmasLights($('#v-home .topbar'),isTV?18:11);if(isTV)xmasLights($('#nav'),7);xmasSnow();
   if((isTV||window.NX_PC)&&!$('#nav .xnavtree')){const t=document.createElement('img');t.className='xnavtree';t.alt='';t.src=XTREE;$('#nav').appendChild(t)}}
 applyXmas();
-if(!isTV&&NXS&&TVM!=='off'){try{NXS.isTV().then(r=>{if(r&&r.tv&&!isTV){isTV=true;setTimeout(()=>{try{tvSetup()}catch(e){}},0);document.documentElement.classList.add('tv','kbd');KBD=true;
+if(!isTV&&!VRDEV&&NXS&&TVM!=='off'){try{NXS.isTV().then(r=>{if(r&&r.tv&&!isTV){isTV=true;setTimeout(()=>{try{tvSetup()}catch(e){}},0);document.documentElement.classList.add('tv','kbd');KBD=true;
   if(cfg.lite===undefined||!store.get('nx_litetv')){cfg.lite=true;store.set('nx_litetv',1);saveCfg();applyLite()}
   const rr=$('#s-rot');if(rr)rr.closest('.set').classList.add('hide');const sn=$('#xsnow');if(sn)sn.remove();applyXmas();setTimeout(()=>focusFirst(),300)}}).catch(()=>{})}catch(e){}}
 /* cada fila de Ajustes se enfoca con el control: OK cambia el interruptor, OK o ← → cambian la opción */
@@ -4948,10 +4949,23 @@ document.addEventListener('focusin',e=>{if(isTextEl(e.target))e.target.__nxTyped
 document.addEventListener('input',e=>{if(isTextEl(e.target))e.target.__nxTyped=true},true);
 /* al salir de un campo de texto (p. ej. tras buscar) se esconde el teclado de la tele */
 document.addEventListener('focusout',e=>{if(!isTV||!isTextEl(e.target)||e.target.__nxWake)return;setTimeout(()=>{if(!isTextEl(document.activeElement))try{NXS&&NXS.hideKb&&NXS.hideKb().catch(()=>{})}catch(x){}},120)},true);
-document.addEventListener('keydown',e=>{if(!isTV||(e.key!=='Enter'&&e.key!=='NumpadEnter'))return;const t=e.target;if(!isTextEl(t))return;
-  /* el campo está «dormido»: OK lo despierta y abre el teclado */
-  if(t.__nxRO&&t.readOnly){e.preventDefault();e.stopImmediatePropagation();t.readOnly=false;t.__nxEdit=true;t.__nxWake=true;t.blur();setTimeout(()=>{t.__nxWake=false;t.focus({preventScroll:true});try{const n=t.value.length;t.setSelectionRange(n,n)}catch(x){}},40);return}
+/* despierta un campo «dormido» (solo lectura en TV) y abre el teclado; ch = letra que se tecleó en un teclado físico */
+function tvWake(t,ch){if(!t||!t.__nxRO||!t.readOnly)return false;t.readOnly=false;t.__nxEdit=true;t.__nxWake=true;t.blur();
+  setTimeout(()=>{t.__nxWake=false;t.focus({preventScroll:true});
+    try{if(ch){const a=t.selectionStart??t.value.length,b=t.selectionEnd??a;t.value=ch==='\b'?t.value.slice(0,Math.max(0,a-1))+t.value.slice(b):t.value.slice(0,a)+ch+t.value.slice(b);const n=ch==='\b'?Math.max(0,a-1):a+ch.length;t.setSelectionRange(n,n);t.dispatchEvent(new Event('input',{bubbles:true}))}
+      else{const n=t.value.length;t.setSelectionRange(n,n)}}catch(x){}
+    try{NXS&&NXS.showKb&&NXS.showKb().catch(()=>{})}catch(x){}},40);return true}
+document.addEventListener('keydown',e=>{if(!isTV)return;const t=e.target;if(!isTextEl(t))return;const k=e.key;
+  /* el campo está «dormido»: OK lo despierta y abre el teclado (algunos proyectores mandan «Select» o el código 23) */
+  if(t.__nxRO&&t.readOnly){
+    if(k==='Enter'||k==='NumpadEnter'||k==='Select'||k==='Accept'||e.keyCode===23||e.keyCode===66){e.preventDefault();e.stopImmediatePropagation();tvWake(t);return}
+    /* teclado físico (USB o Bluetooth): la primera letra despierta el campo y se escribe */
+    if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&(k.length===1||k==='Backspace')){e.preventDefault();e.stopImmediatePropagation();tvWake(t,k==='Backspace'?'\b':k);return}
+    return}
+  if(k!=='Enter'&&k!=='NumpadEnter')return;
   if(t.__nxTyped)return;e.stopImmediatePropagation()},true);
+/* tocar o hacer clic en el campo (puntero de gafas VR, mouse, el OK de algunos controles) también lo despierta */
+document.addEventListener('click',e=>{if(!isTV)return;const t=e.target;if(isTextEl(t)&&t.__nxRO&&t.readOnly)tvWake(t)},true);
 /* TV: pasar por un campo de texto con las flechas no abre el teclado (antes se abría solo y se quedaba con las flechas).
    Los campos quedan «dormidos» (solo lectura) hasta que pulsas OK sobre ellos */
 function tvSleepFields(root){if(!isTV)return;(root.querySelectorAll?root:document).querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=file]),textarea').forEach(el=>{if(el.__nxEdit||el.readOnly&&!el.__nxRO)return;el.readOnly=true;el.__nxRO=true})}

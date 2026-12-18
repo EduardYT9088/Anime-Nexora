@@ -973,6 +973,18 @@ jobs:
               public void proxyPort(PluginCall call) { JSObject r = new JSObject(); r.put("port", pxStart()); call.resolve(r); }
               /* TV: esconde el teclado en pantalla cuando ya no se está escribiendo (si no, el botón Atrás lo cierra y además retrocede en la app) */
               @PluginMethod
+              public void showKb(PluginCall call) {
+                  getActivity().runOnUiThread(() -> {
+                      try {
+                          android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+                          android.view.View v = getBridge().getWebView();
+                          if (im != null && v != null) { v.requestFocus(); im.showSoftInput(v, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT); }
+                      } catch (Exception e) { }
+                      call.resolve();
+                  });
+              }
+
+              @PluginMethod
               public void hideKb(PluginCall call) {
                   getActivity().runOnUiThread(() -> {
                       try {

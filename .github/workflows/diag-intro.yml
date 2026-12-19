@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          U="https://qgegxgofamiebbtuwcsj.supabase.co"; K="sb_publishable_ull4fHQH2eor5-diCZ5OtA_SZ6P5geu"; M="prueba.rec.$(date +%s)@example.com"
-          curl -s -o /dev/null -X POST "$U/auth/v1/signup" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"email\":\"$M\",\"password\":\"Vieja-123\"}"
-          echo "== recover"; curl -s -w " HTTP %{http_code}\n" -X POST "$U/auth/v1/recover" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"email\":\"$M\"}"
-          echo "== verify falso"; curl -s -w " HTTP %{http_code}\n" -X POST "$U/auth/v1/verify" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"type\":\"recovery\",\"email\":\"$M\",\"token\":\"123456\"}"
+          U="https://qgegxgofamiebbtuwcsj.supabase.co/rest/v1"; K="sb_publishable_ull4fHQH2eor5-diCZ5OtA_SZ6P5geu"
+          echo "== reportes sin ser del equipo"; curl -s "$U/comments?anime=eq.nx:reportes&select=id" -H "apikey: $K"; echo
+          echo "== comentarios normales"; curl -s "$U/comments?select=id&anime=not.like.nx:*&limit=3" -H "apikey: $K"; echo
+          echo "== respuestas (avisos)"; curl -s "$U/comments?select=id,parent_id&parent_id=in.(16,12)" -H "apikey: $K"; echo

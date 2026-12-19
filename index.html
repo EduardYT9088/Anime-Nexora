@@ -4140,7 +4140,7 @@ function askReport(){let kind='Error';
     catch(e){b.disabled=false;b.textContent='Enviar reporte';toast('No se pudo enviar: '+(e.message||'sin conexión'))}};
   if(KBD)setTimeout(()=>{const x=$('#rep-t');if(x)x.focus({preventScroll:true})},240)}
 async function showReports(){sheet('<h3>Reportes de usuarios</h3><div class="empty">Cargando…</div>');
-  try{const r=await sb('comments?anime=eq.nx:reportes&select=id,author,body,created_at&order=created_at.desc&limit=40');const L=Array.isArray(r)?r:[];
+  try{const r=await sb('comments?anime=eq.nx:reportes&select=id,author,body,created_at&order=created_at.desc&limit=40');const d=r&&r.data;const L=Array.isArray(d)?d:[];
     sheet(`<h3>Reportes de usuarios</h3><p class="lg-why">${L.length?`Últimos ${L.length} reportes.`:'Todavía no hay reportes.'}</p><div class="rep-list">${L.map(x=>`<div class="rep-it"><b>${esc(x.author||'Usuario')}</b><small>${esc(whenFull(Date.parse(x.created_at)))}</small><p>${esc(x.body||'')}</p></div>`).join('')}</div><button class="btn" id="rp-x" style="width:100%;margin-top:14px;background:var(--s2)">Cerrar</button>`);
     $('#rp-x').onclick=()=>$('#sheet').classList.remove('on')}
   catch(e){sheet(`<h3>Reportes de usuarios</h3><p class="lg-why">No se pudieron cargar: ${esc(e.message||'')}</p>`)}}

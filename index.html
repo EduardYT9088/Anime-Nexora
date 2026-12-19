@@ -3666,7 +3666,6 @@ function meLibrary(n){
       <button class="btn lb-go" data-cont="${esc(cur.url)}" data-ep="${esc(cur.epNum)}"><svg class="i"><use href="#i-play"/></svg>Continuar</button></div>`:''}
     <h3 class="lb-sub">Mis colecciones</h3>
     <div class="lb-list">${cols.map(([k,l,ic,L,e])=>`<button class="lbr" data-ms="${k}"><span class="lbr-ic"><svg class="i"><use href="#i-${ic}"/></svg></span><span class="lbr-t"><b>${l}</b><small>${L.length?esc(L[0].title||''):e}</small></span>${stack(L)||`<span class="lbs-e"><svg class="i"><use href="#i-${ic}"/></svg></span>`}<span class="lbr-n">${L.length}</span><span class="chev"></span></button>`).join('')}</div>
-    ${(CM_ON&&SESS)?`<h3 class="lb-sub">Cuenta</h3><div class="lb-list"><button class="lbr" data-me="pass"><span class="lbr-ic"><svg class="i"><use href="#i-key"/></svg></span><span class="lbr-t"><b>Cambiar contraseña</b><small>Para entrar con tu cuenta en la TV, la PC u otro celular</small></span><span class="chev"></span></button></div>`:''}
     ${(()=>{try{return cmStaff()}catch(e){return false}})()?`<h3 class="lb-sub">Herramientas del creador</h3><div class="lb-list"><button class="lbr" data-me="apass"><span class="lbr-ic"><svg class="i"><use href="#i-key"/></svg></span><span class="lbr-t"><b>Restablecer contraseña de un usuario</b><small>Para quien olvidó su contraseña</small></span><span class="chev"></span></button><button class="lbr" data-me="notice"><span class="lbr-ic"><svg class="i"><use href="#i-mail"/></svg></span><span class="lbr-t"><b>Enviar aviso a todos</b><small>Llega como notificación a cada usuario</small></span><span class="chev"></span></button><button class="lbr" data-me="reports"><span class="lbr-ic"><svg class="i"><use href="#i-flag"/></svg></span><span class="lbr-t"><b>Reportes de usuarios</b><small>Errores y sugerencias que envían desde la app</small></span><span class="chev"></span></button></div>`:''}
   </section>`}
 $('#v-me').addEventListener('click',e=>{const g=e.target.closest('[data-cont]');if(g){e.stopPropagation();openDetail(g.dataset.cont,{ep:g.dataset.ep});return}
@@ -3674,7 +3673,7 @@ $('#v-me').addEventListener('click',e=>{const g=e.target.closest('[data-cont]');
   const a=b.dataset.me,s=b.dataset.ms;
   if(a==='style')askStyle();else if(a==='in')askLogin('in');else if(a==='up')askLogin('up');else if(a==='edit')askProfile();else if(a==='out')askOut();
   else if(a==='dl')openDownloads();
-  else if(a==='notice')askNotice();else if(a==='reports')showReports();else if(a==='pass')askPass();else if(a==='apass')askAdminPass();
+  else if(a==='notice')askNotice();else if(a==='reports')showReports();else if(a==='apass')askAdminPass();
   else if(a==='look'){go('set');setTimeout(()=>{const g=$('#v-set .g-look');if(g&&SETMOB()&&setMenuBuild.items){const it=setMenuBuild.items.find(x=>x.el===g);if(it){setSubOpen(it);return}}if(g){g.scrollIntoView({block:'start'});if(KBD){const f=g.querySelector('select,button,.set');if(f)f.focus({preventScroll:true})}}},120)}
   else if(s==='dl')openDownloads();
   else if(s){go('lib');LIBFROM=s;const t=$(`[data-lib="${s}"]`);if(t)t.click();else renderLib();if(KBD)setTimeout(()=>{const c=$('#l-grid .card')||$('#l-back');if(c)c.focus({preventScroll:true})},200)}});
@@ -5629,7 +5628,6 @@ function askForgot(mail0){const pre=mail0||(($('#lg-mail')||{}).value||'').trim(
   sheet(`<h3>¿Olvidaste tu contraseña?</h3><p class="lg-why">Escribe el correo de tu cuenta y te enviaremos un código para crear una contraseña nueva.</p>
     <div class="lg-f"><svg class="i"><use href="#i-mail"/></svg><input class="nick-in" id="fg-mail" type="email" inputmode="email" autocapitalize="off" autocomplete="email" placeholder="Correo de tu cuenta" value="${esc(pre)}"></div>
     <button class="btn pri" id="fg-send" style="width:100%;margin-top:14px">Enviar código</button>
-    <div class="pw-tip"><b>¿Tienes la sesión abierta en otro equipo?</b><span>También puedes cambiarla allí en <b>Perfil → Cambiar contraseña</b>.</span></div>
     <button class="btn" id="fg-back" style="width:100%;margin-top:12px;background:transparent;color:var(--mu)">Volver a iniciar sesión</button>`);
   tvSleepFields($('#sheet'));$('#fg-back').onclick=()=>askLogin('in');
   $('#fg-mail').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#fg-mail').readOnly){e.preventDefault();$('#fg-send').focus();$('#fg-send').click()}});
@@ -5645,7 +5643,7 @@ async function sendRecover(m){let r;try{r=await fetch(SB_URL+'/auth/v1/recover',
 function showRecoverFail(e,m){if(e.wait){toast(e.message);return}
   if(!e.mail){toast(e.message||'No se pudo enviar el correo');return}
   sheet(`<h3>No pudimos enviar el correo</h3><p class="lg-why">El envío de códigos no está disponible en este momento.</p>
-    <div class="pw-tip"><b>Mientras tanto</b><span>Escríbele al administrador de Nexora por el grupo de Telegram con tu correo (<b>${esc(m)}</b>). Te pondrá una contraseña temporal y luego la cambias en Perfil.</span></div>
+    <div class="pw-tip"><b>Mientras tanto</b><span>Escríbele al administrador de Nexora por el grupo de Telegram con tu correo (<b>${esc(m)}</b>). Te pondrá una contraseña temporal para que puedas entrar.</span></div>
     <button class="btn pri" id="rf-ok" style="width:100%;margin-top:14px">Entendido</button>`);$('#rf-ok').onclick=()=>askLogin('in');if(KBD)setTimeout(()=>$('#rf-ok').focus(),120)}
 function askCode(m){
   sheet(`<h3>Revisa tu correo</h3><p class="lg-why">Enviamos un código a <b>${esc(m)}</b>. Escríbelo aquí junto con tu contraseña nueva. Si no lo ves, mira en Spam o Promociones.</p>
@@ -5695,7 +5693,7 @@ function askPass(){if(!SESS)return askLogin('in');
     catch(e){toast(e.message);btn.disabled=false;btn.textContent='Guardar contraseña'}};
   if(KBD)setTimeout(()=>$('#pw1').focus(),150)}
 /* creador: poner una contraseña temporal a un usuario que la olvidó */
-function askAdminPass(){sheet(`<h3>Restablecer contraseña</h3><p class="lg-why">Para un usuario que olvidó su contraseña. Escribe su correo y una contraseña temporal; luego pásale la contraseña por privado para que la cambie en Perfil.</p>
+function askAdminPass(){sheet(`<h3>Restablecer contraseña</h3><p class="lg-why">Para un usuario que olvidó su contraseña. Escribe su correo y una contraseña temporal; luego pásale la contraseña por privado.</p>
     <div class="lg-f"><svg class="i"><use href="#i-mail"/></svg><input class="nick-in" id="ap-mail" type="email" autocapitalize="off" placeholder="Correo del usuario"></div>
     <div class="lg-f" style="margin-top:10px"><svg class="i"><use href="#i-key"/></svg><input class="nick-in" id="ap-pw" autocapitalize="off" placeholder="Contraseña temporal (mínimo 6)"></div>
     <button class="btn" id="ap-gen" style="width:100%;margin-top:10px;background:var(--s2)">Inventar una contraseña</button>
@@ -5706,7 +5704,7 @@ function askAdminPass(){sheet(`<h3>Restablecer contraseña</h3><p class="lg-why"
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m))return toast('Escribe un correo válido');if(pw.length<6)return toast('Mínimo 6 caracteres');
     b.disabled=true;b.textContent='Guardando…';
     try{await sb('rpc/nx_admin_set_password',{method:'POST',body:{mail:m,pw}});$('#sheet').classList.remove('on');
-      sheet(`<h3>Listo</h3><p class="lg-why">La cuenta <b>${esc(m)}</b> ahora entra con esta contraseña:</p><div class="pw-tmp">${esc(pw)}</div><p class="lg-why">Pásasela por privado (no la publiques en el grupo) y dile que la cambie en Perfil → Cambiar contraseña.</p><button class="btn pri" id="ap-ok" style="width:100%;margin-top:12px">Hecho</button>`);
+      sheet(`<h3>Listo</h3><p class="lg-why">La cuenta <b>${esc(m)}</b> ahora entra con esta contraseña:</p><div class="pw-tmp">${esc(pw)}</div><p class="lg-why">Pásasela por privado (no la publiques en el grupo). Si quiere otra, puede usar «¿Olvidaste tu contraseña?».</p><button class="btn pri" id="ap-ok" style="width:100%;margin-top:12px">Hecho</button>`);
       $('#ap-ok').onclick=()=>$('#sheet').classList.remove('on')}
     catch(e){toast(e.message||'No se pudo cambiar');b.disabled=false;b.textContent='Poner contraseña'}}}
 function paintAccount(){if(tab==='me')setTimeout(()=>{try{renderMe()}catch(e){}},0);const el=$('#s-acct');if(!el)return;el.classList.toggle('hide',!CM_ON);if(!CM_ON)return;
@@ -5715,8 +5713,8 @@ function paintAccount(){if(tab==='me')setTimeout(()=>{try{renderMe()}catch(e){}}
     $('#ac-in').onclick=()=>askLogin('in');$('#ac-up').onclick=()=>askLogin('up');return}
   const p=PROF||{name:(SESS.email||'').split('@')[0],color:0};
   el.innerHTML=`<div class="ac-row">${avHTML(p.name,p.color,p.avatar_url,'lg')}<div class="ac-t"><b>${esc(p.name)}${p.official?IC_OK:''}${roleTag(p.role)}</b><small>${esc(SESS.email||'')}</small><small class="ac-sync">Mi lista, Continuar viendo, notificaciones y ajustes se guardan en tu cuenta</small>${PROF?'':'<small style="color:var(--warn)">Falta completar tu perfil</small>'}</div></div>
-    <div class="ac-btns"><button class="btn pri" id="ac-ed">Editar perfil</button><button class="btn" id="ac-pw">Cambiar contraseña</button><button class="btn" id="ac-out">Cerrar sesión</button></div>`;
-  $('#ac-ed').onclick=()=>askProfile();$('#ac-pw').onclick=()=>askPass();$('#ac-out').onclick=()=>askOut()}
+    <div class="ac-btns"><button class="btn pri" id="ac-ed">Editar perfil</button><button class="btn" id="ac-out">Cerrar sesión</button></div>`;
+  $('#ac-ed').onclick=()=>askProfile();$('#ac-out').onclick=()=>askOut()}
 /* TV: foto de perfil arriba a la derecha */
 function paintTvMe(){const el=$('#tvme');if(!el)return;try{el.innerHTML=(SESS&&PROF)?avHTML(PROF.name,PROF.color,PROF.avatar_url):IC_USER}catch(e){}}
 setTimeout(paintTvMe,800);

@@ -1232,6 +1232,15 @@ html:not(.tv) .cat:active{transform:scale(.97)}
 .soc-h{font-size:13px;font-weight:700;color:#cfc6ea;margin:18px 2px 10px}
 .kbd .soc:focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
 .donate.bk{margin-bottom:14px}
+/* «Me gusta» del anime */
+.dlk{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 16px 0 14px;margin:12px 0 2px;border-radius:99px;background:var(--s2);border:1px solid var(--line);font-weight:700;font-size:14.5px;color:#fff}
+.dlk svg{width:20px;height:20px;color:var(--ac2)}
+.dlk .dlk-n{font-weight:800;padding-left:10px;border-left:1px solid rgba(255,255,255,.18)}.dlk .dlk-n:empty{display:none}
+.dlk.on{background:var(--grad);border-color:transparent}.dlk.on svg{color:#fff}.dlk.on .dlk-n{border-color:rgba(255,255,255,.35)}
+.dlk.lock{opacity:.75}
+.dlk.pop svg{animation:likepop .45s cubic-bezier(.3,1.6,.5,1)}
+.lkb{position:absolute;right:6px;bottom:6px;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:99px;background:rgba(12,8,22,.82);font-size:11.5px;font-weight:800;color:#fff;backdrop-filter:blur(4px)}
+.lkb svg{width:12px;height:12px;color:#f0abfc}
 /* Ajustes en celular: menú por secciones */
 #smenu{display:none}
 #v-set.smob #smenu{display:block;margin:6px 16px 0}
@@ -1873,7 +1882,7 @@ section.lb{--nv:#a855f7;--ncy:#22d3ee;position:relative;margin:26px 16px 0;paddi
   <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-rot" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M12 3v2M7 3.5l1 1.5"/></symbol>
-  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></symbol>
+  <symbol id="i-like" viewBox="0 0 24 24"><path d="M7 10v11H3V10h4zm0 0l4-8a3 3 0 013 3v4h5.5a2 2 0 012 2.3l-1.3 8A2 2 0 0118.2 21H7"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="m8 2 4 4 4-4"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
@@ -2060,6 +2069,7 @@ section.lb{--nv:#a855f7;--ncy:#22d3ee;position:relative;margin:26px 16px 0;paddi
     <h1 class="dtitle" id="d-title"></h1>
     <div class="gchips" id="d-genres"></div>
     <div class="langs" id="d-langs"></div>
+    <button class="dlk hide" id="d-like" aria-pressed="false"><svg class="i"><use href="#i-like"/></svg><span class="dlk-t">Me gusta</span><b class="dlk-n"></b></button>
     <div class="dnext hide" id="d-next"></div>
     <div id="d-cont"></div>
     <div class="dbox"><p class="syn" id="d-syn"></p><button class="caret hide" id="d-more" aria-label="Leer más"><svg class="i"><use href="#i-down"/></svg></button></div>
@@ -3117,6 +3127,7 @@ const ROWS=[
   {t:'Episodios recientes',k:'eps'},
   {t:'Tendencias',k:'cat',pg:1,hero:true},
   {t:'Animes más vistos',k:'top'},
+  {t:'Los que más gustan en Nexora',k:'liked'},
   {t:'Animes en Latino',k:'lat'},
   {t:'Acción',k:'cat',pg:1,genre:'accion',order:'latest_released'},{t:'Romance',k:'cat',pg:1,genre:'romance',order:'latest_released'},
   {t:'Comedia',k:'cat',pg:1,genre:'comedia',order:'latest_released'},{t:'Fantasía',k:'cat',pg:1,genre:'fantasia',order:'latest_released'},
@@ -3200,9 +3211,9 @@ function homeSave(i,list){try{const c=store.get('nx_homec',null)||{};if(!c.r||c.
   if(i==='h')c.h=L;else c.r[i]=L;c.t=Date.now();store.set('nx_homec',c)}catch(e){}}
 async function loadHome(){
   homeLoaded=true;
-  const sb=$('#setup');
-  if(!native&&!useApi()){sb.classList.remove('hide');sb.innerHTML=`<b>Vista previa</b>El catálogo directo funciona dentro de la app instalada (APK). En el navegador solo funciona con tu propia API.<br><button data-go="set">Ajustes</button>`}
-  else sb.classList.add('hide');
+  const sbx=$('#setup');
+  if(!native&&!useApi()){sbx.classList.remove('hide');sbx.innerHTML=`<b>Vista previa</b>El catálogo directo funciona dentro de la app instalada (APK). En el navegador solo funciona con tu propia API.<br><button data-go="set">Ajustes</button>`}
+  else sbx.classList.add('hide');
   if(useApi())fetch(base()+'/health').catch(()=>{});
   const rows=ROWS;
   $('#slides').innerHTML=`<div class="slide"><div class="sl sk"></div></div>`;$('#dots').innerHTML='';
@@ -3221,6 +3232,11 @@ async function loadHome(){
       if(r.k==='eps'){show(i,await latestAll(),true);return}
       if(r.k==='top'){const l=await mostViewed(sigs);seenAll.push(...l);show(i,l);return}
       if(r.k==='lat')return;
+      if(r.k==='liked'){if(!CM_ON){hideRow(i);return}
+        const d=(await sb('anime_like_counts?select=anime,title,image,likes&likes=gte.1&order=likes.desc,updated_at.desc&limit=24')).data||[];
+        const l=d.filter(x=>/^media\/[a-z0-9-]+$/.test(x.anime)&&x.title).map(x=>{const u=AV+'/'+x.anime,c=cache.get(u)||{};return{...c,url:u,title:c.title||x.title,image:c.image||x.image,likes:x.likes}});
+        if(l.length<4){hideRow(i);return}
+        $('#r'+i).innerHTML=l.map(a=>card(a,`<span class="lkb"><svg class="i"><use href="#i-like"/></svg>${fmtK(a.likes)}</span>`)).join('');scheduleLat();return}
       let list;
       if(r.hero){/* Tendencias = lo que está saliendo ahora: animes con episodios nuevos + lo último agregado */
         const [lt,ad]=await Promise.all([AVP.latest().catch(()=>[]),SRC.catalog('animeav1',1,'','latest_added').then(x=>x.results).catch(()=>[])]);
@@ -3762,6 +3778,27 @@ const flg=l=>`<span class="flg" aria-hidden="true">${FLAGSVG[l]||''}</span>`;
 const EMOJIFLAG=(()=>{try{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.textBaseline='top';x.font='18px sans-serif';x.fillText('\u{1F1F2}\u{1F1FD}',0,0);const d=x.getImageData(0,0,24,24).data;
   for(let i=0;i<d.length;i+=4)if(d[i+3]>40&&(Math.abs(d[i]-d[i+1])>40||Math.abs(d[i+1]-d[i+2])>40))return true;return false}catch(e){return false}})();
 const FLAG=EMOJIFLAG?{sub:'🇯🇵',dub:'🇲🇽',cas:'🇪🇸'}:{sub:'',dub:'',cas:''},LNAME={sub:'Subtitulado',dub:'Latino',cas:'Español (España)'},LSHORT={sub:'SUB',dub:'LAT',cas:'ESP'};
+/* ===== «Me gusta» de los animes (se guarda en Supabase, conteo real) ===== */
+const alKey=u=>String(u||'').replace(/^https?:\/\/[^/]+\//,'').replace(/\/+$/,'');
+const alLiked=()=>store.get('nx_alk',[])||[];
+function alWatched(u){const h=hist[u];return !!((h&&((h.seen||[]).length||(+h.t||0)>60))||isDoneAny(u))}
+let ALN={};
+function paintLike(){const b=$('#d-like');if(!b)return;if(!CM_ON||!D.url){b.classList.add('hide');return}
+  const k=alKey(D.url),on=alLiked().includes(k),n=ALN[k],ok=alWatched(D.url);
+  b.classList.remove('hide');b.classList.toggle('on',on);b.classList.toggle('lock',!ok&&!on);b.setAttribute('aria-pressed',on);
+  b.querySelector('.dlk-t').textContent=on?'Te gusta':'Me gusta';
+  b.querySelector('.dlk-n').textContent=n==null?'':n?(+n).toLocaleString('es-CO'):'';
+  b.setAttribute('aria-label',(on?'Quitar Me gusta':'Me gusta')+(n?` · ${n} ${n===1?'persona':'personas'}`:''))}
+async function loadLike(my){const k=alKey(D.url);paintLike();if(!CM_ON||!k)return;
+  try{const r=(await sb(`anime_like_counts?select=likes&anime=eq.${encodeURIComponent(k)}`)).data;if(my!==D.seq)return;ALN[k]=Array.isArray(r)&&r[0]?+r[0].likes||0:0;paintLike()}catch(e){}}
+async function toggleLike(){const b=$('#d-like');if(!b||b.dataset.busy||!D.url)return;const k=alKey(D.url),L=alLiked(),had=L.includes(k);
+  if(!had&&!alWatched(D.url)){toast('Mira al menos un episodio para darle Me gusta');return}
+  b.dataset.busy=1;ALN[k]=Math.max(0,(ALN[k]||0)+(had?-1:1));store.set('nx_alk',had?L.filter(x=>x!==k):[...L,k].slice(-2000));paintLike();
+  if(!had){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+  try{const d=D.data||{};const r=await sb(had?'rpc/unlike_anime':'rpc/like_anime',{method:'POST',body:had?{a:k,dev:devId()}:{a:k,dev:devId(),t:d.title||'',img:d.image||''}});
+    if(typeof r.data==='number'){ALN[k]=r.data;paintLike()}}
+  catch(e){store.set('nx_alk',L);ALN[k]=Math.max(0,(ALN[k]||0)+(had?1:-1));paintLike();toast(/Demasiados/.test(e.message)?'Espera un poco antes de dar más Me gusta':'No se pudo guardar tu Me gusta')}
+  delete b.dataset.busy}
 function paintFav(){try{paintLater()}catch(e){}const on=isFav(D.url);$('#d-fav').innerHTML=`<svg class="i"><use href="#i-${on?'check':'heart'}"/></svg>`;$('#d-fav').style.background=on?'var(--grad)':''}
 function prefLang(url){return(store.get('nx_alang',{})[url])||cfg.lang}
 /* Fuentes de respaldo (MonosChinos, TioAnime, AnimeFLV) numeran a veces la temporada 2 seguida de la 1 (Black Clover 179 = 2ª temporada ep 9).
@@ -3786,10 +3823,10 @@ async function openDetail(url,opts){
   const base0=cache.get(url)||{title:'',image:''};
   D={url,data:null,eps:[],lang:prefLang(url),seq:D.seq+1,avail:null,desc:true,fr:null,opts:opts||{}};const my=D.seq;
   $('#d-hero').innerHTML=art(base0,'center')+`<button class="hp" id="d-hp" aria-label="Ver episodios"><svg class="i"><use href="#i-play"/></svg></button><span class="hpl">Ver episodios</span>`;
-  $('#d-hp').onclick=openEpisodes;
+  $('#d-hp').onclick=openEpisodes;$('#d-like').onclick=toggleLike;
   $('#d-title').innerHTML=base0.title?ttSpan(base0):'Cargando…';$('#d-meta').innerHTML=base0.type?`<b>${esc(typeLabel(base0.type).toUpperCase())}</b>${esc(base0.year||'')}`:'';
   ['d-genres','d-langs','d-stats','d-facts','d-frow','d-recrow','d-cont'].forEach(id=>$('#'+id).innerHTML='');
-  $('#d-fr').classList.add('hide');$('#d-rec').classList.add('hide');
+  $('#d-fr').classList.add('hide');$('#d-rec').classList.add('hide');$('#d-like').classList.add('hide');
   $('#d-syn').textContent='Cargando sinopsis…';$('#d-syn').classList.remove('open');$('#d-more').classList.add('hide');$('#d-more').classList.remove('up');
   paintFav();$('#detail').scrollTop=0;pushOv('detail');cmReset();
   try{
@@ -3808,7 +3845,7 @@ async function openDetail(url,opts){
     const st=[d.score?['star',(+d.score).toFixed(1)]:null,['tv',d.status||'—'],['cal',d.year||'—'],d.votes?['eye',fmtK(d.votes)]:['film',D.eps.length+' ep.']].filter(Boolean);
     $('#d-stats').innerHTML=st.map(([i,t])=>`<div><svg class="i"><use href="#i-${i}"/></svg>${esc(t)}</div>`).join('');
     $('#d-stats').style.gridTemplateColumns=`repeat(${st.length},1fr)`;
-    paintFacts();paintCont();
+    paintFacts();paintCont();loadLike(my);
     loadLangs(my);loadFranchise(d,my);loadRecs(d,my);alNext(d,my);
     if(D.opts.ep){const ep=D.opts.ep==='first'?[...D.eps].sort((a,b)=>(+a.number||0)-(+b.number||0))[0]:D.eps.find(x=>String(x.number)===String(D.opts.ep));if(ep)setTimeout(()=>{if(my===D.seq)askLang(ep)},250)}
     if(D.opts.openEps)setTimeout(()=>{if(my===D.seq)openEpisodes()},50);

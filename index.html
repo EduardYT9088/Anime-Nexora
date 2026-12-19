@@ -1233,6 +1233,12 @@ html:not(.tv) .cat:active{transform:scale(.97)}
 .kbd .soc:focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
 .donate.bk{margin-bottom:14px}
 .pw-tip{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;background:var(--s2);margin-top:10px;line-height:1.45;font-size:13.5px}.pw-tip span{color:var(--mu)}.pw-tip span b{color:#fff}
+button.lbst{background:none;border:0;border-left:1px solid var(--line);text-align:left;width:100%;font:inherit;color:inherit;cursor:pointer}
+.seen-list{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow-y:auto;margin-top:8px}
+.seen-it{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border-radius:14px;background:var(--s2);text-align:left}
+.seen-it .mini{width:42px;height:58px}.seen-it .tx{flex:1;min-width:0}.seen-it .tx b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seen-it .tx small{display:block;font-size:12px;color:#d9d6f5;margin-top:3px}.seen-it .tx small.st{color:var(--mu)}.seen-it .tx small.st.ok{color:#6ee7b7}
+.seen-it .chev{width:8px;height:8px;flex:none;margin-right:6px;border-right:2px solid var(--mu);border-top:2px solid var(--mu);transform:rotate(45deg)}
 .code-in{letter-spacing:4px;font-weight:700;font-size:18px}
 .pw-show{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--mu);font-size:13px}
 .pw-tmp{font-family:monospace;font-size:22px;font-weight:700;text-align:center;padding:14px;border-radius:14px;background:var(--s2);letter-spacing:1px;user-select:all;margin:8px 0}
@@ -3656,7 +3662,7 @@ function meLibrary(n){
   const stack=L=>{const t=L.slice(0,3);return t.length?`<span class="lbs">${t.map((a,i)=>`<span class="lbs-p" style="--i:${i}">${cov(a)}</span>`).join('')}</span>`:''};
   const num=v=>Number(v||0).toLocaleString('es');
   const hv=n.hrs<1?Math.round(n.hrs*60)+' min':(n.hrs<10?n.hrs.toFixed(1).replace('.',','):num(Math.round(n.hrs)));
-  const stat=`<div class="lb-stats"><div class="lbst main"><b>${num(n.eps)}</b><span>episodio${n.eps===1?'':'s'} visto${n.eps===1?'':'s'}</span></div><div class="lbst main hv"><b>${hv}</b><span>${n.hrs<1?'de anime visto':'horas vistas'}</span></div><div class="lbst"><b>${num(n.started)}</b><span>anime${n.started===1?'':'s'} empezado${n.started===1?'':'s'}</span></div><div class="lbst"><b>${num(n.done)}</b><span>terminado${n.done===1?'':'s'}</span></div></div>`;
+  const stat=`<div class="lb-stats"><button class="lbst main" data-me="seen"><b>${num(n.eps)}</b><span>episodio${n.eps===1?'':'s'} visto${n.eps===1?'':'s'}</span></button><button class="lbst main hv" data-me="seen"><b>${hv}</b><span>${n.hrs<1?'de anime visto':'horas vistas'}</span></button><button class="lbst" data-me="seen"><b>${num(n.started)}</b><span>anime${n.started===1?'':'s'} empezado${n.started===1?'':'s'}</span></button><button class="lbst" data-ms="done"><b>${num(n.done)}</b><span>terminado${n.done===1?'':'s'}</span></button></div>`;
   const pct=cur&&cur.d?Math.min(100,cur.t/cur.d*100):0;
   return`<section class="lb"><div class="lb-garland" aria-hidden="true"></div>
     <div class="lb-h"><h2>Mi biblioteca</h2><button class="lb-dl" data-me="dl" aria-label="Descargas${n.dl?`: ${n.dl}`:''}"><svg class="i"><use href="#i-dl"/></svg><span>Descargas</span>${n.dl?`<b>${n.dl}</b>`:''}</button></div>
@@ -3673,7 +3679,7 @@ $('#v-me').addEventListener('click',e=>{const g=e.target.closest('[data-cont]');
   const a=b.dataset.me,s=b.dataset.ms;
   if(a==='style')askStyle();else if(a==='in')askLogin('in');else if(a==='up')askLogin('up');else if(a==='edit')askProfile();else if(a==='out')askOut();
   else if(a==='dl')openDownloads();
-  else if(a==='notice')askNotice();else if(a==='reports')showReports();else if(a==='apass')askAdminPass();
+  else if(a==='notice')askNotice();else if(a==='reports')showReports();else if(a==='apass')askAdminPass();else if(a==='seen')showSeen();
   else if(a==='look'){go('set');setTimeout(()=>{const g=$('#v-set .g-look');if(g&&SETMOB()&&setMenuBuild.items){const it=setMenuBuild.items.find(x=>x.el===g);if(it){setSubOpen(it);return}}if(g){g.scrollIntoView({block:'start'});if(KBD){const f=g.querySelector('select,button,.set');if(f)f.focus({preventScroll:true})}}},120)}
   else if(s==='dl')openDownloads();
   else if(s){go('lib');LIBFROM=s;const t=$(`[data-lib="${s}"]`);if(t)t.click();else renderLib();if(KBD)setTimeout(()=>{const c=$('#l-grid .card')||$('#l-back');if(c)c.focus({preventScroll:true})},200)}});
@@ -5624,6 +5630,20 @@ async function signOut(silent){
   paintAccount();paintMe();if(!silent)toast(ibSaved?'Sesión cerrada: tu lista, notificaciones y ajustes quedaron en tu cuenta':'Sesión cerrada: tu lista quedó guardada en tu cuenta')}
 /* ===== Contraseña ===== */
 /* ===== ¿Olvidaste tu contraseña?: código por correo (Supabase) ===== */
+/* ===== Lo que has visto: cada anime con sus episodios vistos ===== */
+function epRanges(l){const n=[...new Set(l.map(x=>parseFloat(x)).filter(x=>!isNaN(x)))].sort((a,b)=>a-b);const out=[];let a=null,b=null;
+  n.forEach(x=>{if(a===null){a=b=x}else if(x===b+1&&Number.isInteger(x)){b=x}else{out.push(a===b?String(a):a+'–'+b);a=b=x}});if(a!==null)out.push(a===b?String(a):a+'–'+b);return out.join(', ')}
+function showSeen(){const H=histList().filter(h=>(h.seen||[]).length||(+h.t||0)>0).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const eps=H.reduce((s,h)=>s+new Set((h.seen||[]).map(String)).size,0);
+  sheet(`<h3>Lo que has visto</h3><p class="lg-why">${H.length?`${eps} episodio${eps===1?'':'s'} de ${H.length} anime${H.length===1?'':'s'}. Toca uno para abrirlo.`:'Todavía no has visto ningún episodio. Lo que veas aparecerá aquí.'}</p>
+    <div class="seen-list">${H.map(h=>{const sn=(h.seen||[]).map(String),done=hDone(h),cur=h.epNum&&!sn.includes(String(h.epNum))&&+h.t>0;
+      return`<button class="seen-it" data-u="${esc(h.url)}"><span class="mini">${imgTag({image:h.image},'ok')}</span><span class="tx"><b>${esc(h.title||'Anime')}</b>
+        <small>${sn.length?`Episodio${sn.length===1?'':'s'} ${esc(epRanges(sn))}`:'Sin episodios completos'}</small>
+        <small class="st ${done?'ok':''}">${done?'✓ Terminado':cur?`Vas en el episodio ${esc(h.epNum)}`:`${sn.length} visto${sn.length===1?'':'s'}`}${h.ts?' · '+esc(whenFull(h.ts)):''}</small></span><span class="chev"></span></button>`}).join('')}</div>
+    <button class="btn" id="sn-x" style="width:100%;margin-top:14px;background:var(--s2)">Cerrar</button>`);
+  $('#sn-x').onclick=()=>$('#sheet').classList.remove('on');
+  $$('#sheet .seen-it').forEach(b=>b.onclick=()=>{$('#sheet').classList.remove('on');openDetail(b.dataset.u)});
+  if(KBD)setTimeout(()=>{const f=$('#sheet .seen-it')||$('#sn-x');f&&f.focus()},120)}
 function askForgot(mail0){const pre=mail0||(($('#lg-mail')||{}).value||'').trim();
   sheet(`<h3>¿Olvidaste tu contraseña?</h3><p class="lg-why">Escribe el correo de tu cuenta y te enviaremos un código para crear una contraseña nueva.</p>
     <div class="lg-f"><svg class="i"><use href="#i-mail"/></svg><input class="nick-in" id="fg-mail" type="email" inputmode="email" autocapitalize="off" autocomplete="email" placeholder="Correo de tu cuenta" value="${esc(pre)}"></div>

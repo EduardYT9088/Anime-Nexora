@@ -1232,6 +1232,10 @@ html:not(.tv) .cat:active{transform:scale(.97)}
 .soc-h{font-size:13px;font-weight:700;color:#cfc6ea;margin:18px 2px 10px}
 .kbd .soc:focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
 .donate.bk{margin-bottom:14px}
+.pw-tip{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;background:var(--s2);margin-top:10px;line-height:1.45;font-size:13.5px}.pw-tip span{color:var(--mu)}.pw-tip span b{color:#fff}
+.pw-show{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--mu);font-size:13px}
+.pw-tmp{font-family:monospace;font-size:22px;font-weight:700;text-align:center;padding:14px;border-radius:14px;background:var(--s2);letter-spacing:1px;user-select:all;margin:8px 0}
+.ac-btns{flex-wrap:wrap}
 /* «Me gusta» del anime */
 .dlk{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 16px 0 14px;margin:12px 0 2px;border-radius:99px;background:var(--s2);border:1px solid var(--line);font-weight:700;font-size:14.5px;color:#fff}
 .dlk svg{width:20px;height:20px;color:var(--ac2)}
@@ -3661,14 +3665,15 @@ function meLibrary(n){
       <button class="btn lb-go" data-cont="${esc(cur.url)}" data-ep="${esc(cur.epNum)}"><svg class="i"><use href="#i-play"/></svg>Continuar</button></div>`:''}
     <h3 class="lb-sub">Mis colecciones</h3>
     <div class="lb-list">${cols.map(([k,l,ic,L,e])=>`<button class="lbr" data-ms="${k}"><span class="lbr-ic"><svg class="i"><use href="#i-${ic}"/></svg></span><span class="lbr-t"><b>${l}</b><small>${L.length?esc(L[0].title||''):e}</small></span>${stack(L)||`<span class="lbs-e"><svg class="i"><use href="#i-${ic}"/></svg></span>`}<span class="lbr-n">${L.length}</span><span class="chev"></span></button>`).join('')}</div>
-    ${(()=>{try{return cmStaff()}catch(e){return false}})()?`<h3 class="lb-sub">Herramientas del creador</h3><div class="lb-list"><button class="lbr" data-me="notice"><span class="lbr-ic"><svg class="i"><use href="#i-mail"/></svg></span><span class="lbr-t"><b>Enviar aviso a todos</b><small>Llega como notificación a cada usuario</small></span><span class="chev"></span></button><button class="lbr" data-me="reports"><span class="lbr-ic"><svg class="i"><use href="#i-flag"/></svg></span><span class="lbr-t"><b>Reportes de usuarios</b><small>Errores y sugerencias que envían desde la app</small></span><span class="chev"></span></button></div>`:''}
+    ${logged?`<h3 class="lb-sub">Cuenta</h3><div class="lb-list"><button class="lbr" data-me="pass"><span class="lbr-ic"><svg class="i"><use href="#i-key"/></svg></span><span class="lbr-t"><b>Cambiar contraseña</b><small>Para entrar con tu cuenta en la TV, la PC u otro celular</small></span><span class="chev"></span></button></div>`:''}
+    ${(()=>{try{return cmStaff()}catch(e){return false}})()?`<h3 class="lb-sub">Herramientas del creador</h3><div class="lb-list"><button class="lbr" data-me="apass"><span class="lbr-ic"><svg class="i"><use href="#i-key"/></svg></span><span class="lbr-t"><b>Restablecer contraseña de un usuario</b><small>Para quien olvidó su contraseña</small></span><span class="chev"></span></button><button class="lbr" data-me="notice"><span class="lbr-ic"><svg class="i"><use href="#i-mail"/></svg></span><span class="lbr-t"><b>Enviar aviso a todos</b><small>Llega como notificación a cada usuario</small></span><span class="chev"></span></button><button class="lbr" data-me="reports"><span class="lbr-ic"><svg class="i"><use href="#i-flag"/></svg></span><span class="lbr-t"><b>Reportes de usuarios</b><small>Errores y sugerencias que envían desde la app</small></span><span class="chev"></span></button></div>`:''}
   </section>`}
 $('#v-me').addEventListener('click',e=>{const g=e.target.closest('[data-cont]');if(g){e.stopPropagation();openDetail(g.dataset.cont,{ep:g.dataset.ep});return}
   const b=e.target.closest('[data-me],[data-ms]');if(!b)return;e.stopPropagation();
   const a=b.dataset.me,s=b.dataset.ms;
   if(a==='style')askStyle();else if(a==='in')askLogin('in');else if(a==='up')askLogin('up');else if(a==='edit')askProfile();else if(a==='out')askOut();
   else if(a==='dl')openDownloads();
-  else if(a==='notice')askNotice();else if(a==='reports')showReports();
+  else if(a==='notice')askNotice();else if(a==='reports')showReports();else if(a==='pass')askPass();else if(a==='apass')askAdminPass();
   else if(a==='look'){go('set');setTimeout(()=>{const g=$('#v-set .g-look');if(g&&SETMOB()&&setMenuBuild.items){const it=setMenuBuild.items.find(x=>x.el===g);if(it){setSubOpen(it);return}}if(g){g.scrollIntoView({block:'start'});if(KBD){const f=g.querySelector('select,button,.set');if(f)f.focus({preventScroll:true})}}},120)}
   else if(s==='dl')openDownloads();
   else if(s){go('lib');LIBFROM=s;const t=$(`[data-lib="${s}"]`);if(t)t.click();else renderLib();if(KBD)setTimeout(()=>{const c=$('#l-grid .card')||$('#l-back');if(c)c.focus({preventScroll:true})},200)}});
@@ -4987,22 +4992,22 @@ document.addEventListener('input',e=>{if(isTextEl(e.target))e.target.__nxTyped=t
 /* al salir de un campo de texto (p. ej. tras buscar) se esconde el teclado de la tele */
 document.addEventListener('focusout',e=>{if(!isTV||!isTextEl(e.target)||e.target.__nxWake)return;setTimeout(()=>{if(!isTextEl(document.activeElement))try{NXS&&NXS.hideKb&&NXS.hideKb().catch(()=>{})}catch(x){}},120)},true);
 /* despierta un campo «dormido» (solo lectura en TV) y abre el teclado; ch = letra que se tecleó en un teclado físico */
-function tvWake(t,ch){if(!t||!t.__nxRO||!t.readOnly)return false;t.readOnly=false;t.__nxEdit=true;t.__nxWake=true;t.blur();
+function tvWake(t,ch,kb){if(!t||!t.__nxRO||!t.readOnly)return false;t.readOnly=false;t.__nxEdit=true;t.__nxWake=true;t.blur();
   setTimeout(()=>{t.__nxWake=false;t.focus({preventScroll:true});
     try{if(ch){const a=t.selectionStart??t.value.length,b=t.selectionEnd??a;t.value=ch==='\b'?t.value.slice(0,Math.max(0,a-1))+t.value.slice(b):t.value.slice(0,a)+ch+t.value.slice(b);const n=ch==='\b'?Math.max(0,a-1):a+ch.length;t.setSelectionRange(n,n);t.dispatchEvent(new Event('input',{bubbles:true}))}
       else{const n=t.value.length;t.setSelectionRange(n,n)}}catch(x){}
-    try{NXS&&NXS.showKb&&NXS.showKb().catch(()=>{})}catch(x){}},40);return true}
+    if(kb)setTimeout(()=>{try{NXS&&NXS.showKb&&NXS.showKb().catch(()=>{})}catch(x){}},120)},40);return true}
 document.addEventListener('keydown',e=>{if(!isTV)return;const t=e.target;if(!isTextEl(t))return;const k=e.key;
   /* el campo está «dormido»: OK lo despierta y abre el teclado (algunos proyectores mandan «Select» o el código 23) */
   if(t.__nxRO&&t.readOnly){
-    if(k==='Enter'||k==='NumpadEnter'||k==='Select'||k==='Accept'||e.keyCode===23||e.keyCode===66){e.preventDefault();e.stopImmediatePropagation();tvWake(t);return}
+    if(k==='Enter'||k==='NumpadEnter'||k==='Select'||k==='Accept'||e.keyCode===23){e.preventDefault();e.stopImmediatePropagation();tvWake(t);return}
     /* teclado físico (USB o Bluetooth): la primera letra despierta el campo y se escribe */
     if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&(k.length===1||k==='Backspace')){e.preventDefault();e.stopImmediatePropagation();tvWake(t,k==='Backspace'?'\b':k);return}
     return}
   if(k!=='Enter'&&k!=='NumpadEnter')return;
   if(t.__nxTyped)return;e.stopImmediatePropagation()},true);
 /* tocar o hacer clic en el campo (puntero de gafas VR, mouse, el OK de algunos controles) también lo despierta */
-document.addEventListener('click',e=>{if(!isTV)return;const t=e.target;if(isTextEl(t)&&t.__nxRO&&t.readOnly)tvWake(t)},true);
+document.addEventListener('click',e=>{if(!isTV||!e.isTrusted||e.detail===0)return;const t=e.target;if(isTextEl(t)&&t.__nxRO&&t.readOnly)tvWake(t,'',true)},true);
 /* TV: pasar por un campo de texto con las flechas no abre el teclado (antes se abría solo y se quedaba con las flechas).
    Los campos quedan «dormidos» (solo lectura) hasta que pulsas OK sobre ellos */
 function tvSleepFields(root){if(!isTV)return;(root.querySelectorAll?root:document).querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=file]),textarea').forEach(el=>{if(el.__nxEdit||el.readOnly&&!el.__nxRO)return;el.readOnly=true;el.__nxRO=true})}
@@ -5580,7 +5585,7 @@ const ERRS=[[/Invalid login credentials/i,'Correo o contraseña incorrectos'],[/
   [/Signups not allowed|signup.*disabled/i,'El registro está cerrado por ahora']];
 function nxErr(t,def){let m='';try{const j=typeof t==='string'?JSON.parse(t):t;m=(j&&(j.msg||j.message||j.error_description||j.error))||''}catch(e){m=String(t||'')}
   for(const[r,s]of ERRS)if(r.test(m))return new Error(s);
-  if(/reservad|ya lo usa|pertenece|Espera|muy corto|Inicia sesión|perfil|Foto|no existe|entre 2 y 20/i.test(m))return new Error(m);
+  if(/reservad|ya lo usa|pertenece|Espera|muy corto|Inicia sesión|perfil|Foto|no existe|entre 2 y 20|Solo el|No hay ninguna|No se puede|entre 6 y 72|Demasiados/i.test(m))return new Error(m);
   return new Error(def||'No se pudo conectar con el servidor')}
 const keyH=()=>{const h={apikey:SB_KEY};if(/^eyJ/.test(SB_KEY))h.Authorization='Bearer '+SB_KEY;return h};
 function setSess(d){if(!d||!d.access_token)return null;const u=d.user||{};SESS={at:d.access_token,rt:d.refresh_token,exp:Date.now()+((+d.expires_in||3600)-90)*1000,uid:u.id,email:u.email};store.set('nx_sess',SESS);store.set('nx_sbp',SB_URL);return SESS}
@@ -5617,14 +5622,52 @@ async function signOut(silent){
     if(ibSaved){XQUIET=true;try{INBOX=[];saveInbox();store.set('nx_ibclr',0);store.set('nx_inbox_ts',0)}finally{XQUIET=false}}
     try{renderLib();renderContinue();if(D.url&&stack.includes('detail')){paintFav();paintCont()}}catch(e){}try{syncNotify()}catch(e){}}
   paintAccount();paintMe();if(!silent)toast(ibSaved?'Sesión cerrada: tu lista, notificaciones y ajustes quedaron en tu cuenta':'Sesión cerrada: tu lista quedó guardada en tu cuenta')}
+/* ===== Contraseña ===== */
+function askForgot(){sheet(`<h3>¿Olvidaste tu contraseña?</h3>
+  <div class="pw-tip"><b>¿Tienes la sesión abierta en otro equipo?</b><span>En la TV, el celular o la PC donde ya entraste, ve a <b>Perfil → Cambiar contraseña</b>, pon una nueva y úsala aquí.</span></div>
+  <div class="pw-tip"><b>¿No la tienes abierta en ningún lado?</b><span>Escríbele al administrador de Nexora por el grupo de Telegram con tu correo. Te pondrá una contraseña temporal y luego la cambias en Perfil.</span></div>
+  <button class="btn pri" id="fg-ok" style="width:100%;margin-top:14px">Entendido</button>`);
+  $('#fg-ok').onclick=()=>askLogin('in');if(KBD)setTimeout(()=>$('#fg-ok').focus(),120)}
+function askPass(){if(!SESS)return askLogin('in');
+  sheet(`<h3>Cambiar contraseña</h3><p class="lg-why">Cuenta: ${esc(SESS.email||'')}. Después úsala para entrar en tus otros equipos.</p>
+    <div class="lg-f lg-pw"><svg class="i"><use href="#i-key"/></svg><input class="nick-in" id="pw1" type="password" autocomplete="new-password" placeholder="Contraseña nueva (mínimo 6)"></div>
+    <div class="lg-f lg-pw" style="margin-top:10px"><svg class="i"><use href="#i-key"/></svg><input class="nick-in" id="pw2" type="password" autocomplete="new-password" placeholder="Repite la contraseña nueva"></div>
+    <label class="pw-show"><input type="checkbox" id="pw-see"> Ver contraseña</label>
+    <button class="btn pri" id="pw-go" style="width:100%;margin-top:14px">Guardar contraseña</button>`);
+  tvSleepFields($('#sheet'));$('#pw-see').onchange=e=>{$('#pw1').type=$('#pw2').type=e.target.checked?'text':'password'};
+  $('#pw1').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#pw1').readOnly){e.preventDefault();$('#pw2').focus()}});
+  $('#pw2').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#pw2').readOnly){e.preventDefault();$('#pw-go').focus();$('#pw-go').click()}});
+  $('#pw-go').onclick=async()=>{const a=$('#pw1').value,b=$('#pw2').value,btn=$('#pw-go');
+    if(a.length<6)return toast('La contraseña debe tener al menos 6 caracteres');if(a!==b)return toast('Las dos contraseñas no son iguales');
+    btn.disabled=true;btn.textContent='Guardando…';
+    try{const tk=await token();const r=await fetch(SB_URL+'/auth/v1/user',{method:'PUT',headers:{...keyH(),Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({password:a})});
+      const t=await r.text();if(!r.ok){if(/different from the old/i.test(t))throw new Error('Esa ya es tu contraseña: escribe una distinta');throw nxErr(t,'No se pudo cambiar la contraseña')}
+      $('#sheet').classList.remove('on');toast('Contraseña cambiada. Úsala en tus otros equipos')}
+    catch(e){toast(e.message);btn.disabled=false;btn.textContent='Guardar contraseña'}};
+  if(KBD)setTimeout(()=>$('#pw1').focus(),150)}
+/* creador: poner una contraseña temporal a un usuario que la olvidó */
+function askAdminPass(){sheet(`<h3>Restablecer contraseña</h3><p class="lg-why">Para un usuario que olvidó su contraseña. Escribe su correo y una contraseña temporal; luego pásale la contraseña por privado para que la cambie en Perfil.</p>
+    <div class="lg-f"><svg class="i"><use href="#i-mail"/></svg><input class="nick-in" id="ap-mail" type="email" autocapitalize="off" placeholder="Correo del usuario"></div>
+    <div class="lg-f" style="margin-top:10px"><svg class="i"><use href="#i-key"/></svg><input class="nick-in" id="ap-pw" autocapitalize="off" placeholder="Contraseña temporal (mínimo 6)"></div>
+    <button class="btn" id="ap-gen" style="width:100%;margin-top:10px;background:var(--s2)">Inventar una contraseña</button>
+    <button class="btn pri" id="ap-go" style="width:100%;margin-top:10px">Poner contraseña</button>`);
+  tvSleepFields($('#sheet'));
+  $('#ap-gen').onclick=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';let x='nx-';const a=new Uint32Array(8);crypto.getRandomValues(a);a.forEach(v=>x+=c[v%c.length]);const f=$('#ap-pw');f.readOnly=false;f.value=x};
+  $('#ap-go').onclick=async()=>{const m=$('#ap-mail').value.trim(),pw=$('#ap-pw').value.trim(),b=$('#ap-go');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m))return toast('Escribe un correo válido');if(pw.length<6)return toast('Mínimo 6 caracteres');
+    b.disabled=true;b.textContent='Guardando…';
+    try{await sb('rpc/nx_admin_set_password',{method:'POST',body:{mail:m,pw}});$('#sheet').classList.remove('on');
+      sheet(`<h3>Listo</h3><p class="lg-why">La cuenta <b>${esc(m)}</b> ahora entra con esta contraseña:</p><div class="pw-tmp">${esc(pw)}</div><p class="lg-why">Pásasela por privado (no la publiques en el grupo) y dile que la cambie en Perfil → Cambiar contraseña.</p><button class="btn pri" id="ap-ok" style="width:100%;margin-top:12px">Hecho</button>`);
+      $('#ap-ok').onclick=()=>$('#sheet').classList.remove('on')}
+    catch(e){toast(e.message||'No se pudo cambiar');b.disabled=false;b.textContent='Poner contraseña'}}}
 function paintAccount(){if(tab==='me')setTimeout(()=>{try{renderMe()}catch(e){}},0);const el=$('#s-acct');if(!el)return;el.classList.toggle('hide',!CM_ON);if(!CM_ON)return;
   if(!SESS){el.innerHTML=`<div class="ac-row"><span class="cm-av lg me">${IC_USER}</span><div class="ac-t"><b>Tu cuenta</b><small>Inicia sesión para tener foto de perfil, subir fotos y guardar Mi lista y Continuar viendo en tu cuenta.</small></div></div>
     <div class="ac-btns"><button class="btn pri" id="ac-in">Iniciar sesión</button><button class="btn" id="ac-up">Crear cuenta</button></div>`;
     $('#ac-in').onclick=()=>askLogin('in');$('#ac-up').onclick=()=>askLogin('up');return}
   const p=PROF||{name:(SESS.email||'').split('@')[0],color:0};
   el.innerHTML=`<div class="ac-row">${avHTML(p.name,p.color,p.avatar_url,'lg')}<div class="ac-t"><b>${esc(p.name)}${p.official?IC_OK:''}${roleTag(p.role)}</b><small>${esc(SESS.email||'')}</small><small class="ac-sync">Mi lista, Continuar viendo, notificaciones y ajustes se guardan en tu cuenta</small>${PROF?'':'<small style="color:var(--warn)">Falta completar tu perfil</small>'}</div></div>
-    <div class="ac-btns"><button class="btn pri" id="ac-ed">Editar perfil</button><button class="btn" id="ac-out">Cerrar sesión</button></div>`;
-  $('#ac-ed').onclick=()=>askProfile();$('#ac-out').onclick=()=>askOut()}
+    <div class="ac-btns"><button class="btn pri" id="ac-ed">Editar perfil</button><button class="btn" id="ac-pw">Cambiar contraseña</button><button class="btn" id="ac-out">Cerrar sesión</button></div>`;
+  $('#ac-ed').onclick=()=>askProfile();$('#ac-pw').onclick=()=>askPass();$('#ac-out').onclick=()=>askOut()}
 /* TV: foto de perfil arriba a la derecha */
 function paintTvMe(){const el=$('#tvme');if(!el)return;try{el.innerHTML=(SESS&&PROF)?avHTML(PROF.name,PROF.color,PROF.avatar_url):IC_USER}catch(e){}}
 setTimeout(paintTvMe,800);
@@ -5641,7 +5684,9 @@ function askLogin(mode,why){
     <label class="lg-l sr" for="lg-mail">Correo electrónico</label><div class="lg-f"><svg class="i"><use href="#i-mail"/></svg><input class="nick-in" id="lg-mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Correo electrónico"></div>
     <label class="lg-l sr" for="lg-pass">Contraseña</label><div class="lg-f lg-pw"><svg class="i"><use href="#i-key"/></svg><input class="nick-in" id="lg-pass" type="password" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'Contraseña (mínimo 6 caracteres)':'Contraseña'}"><button id="lg-eye" aria-label="Mostrar contraseña"><svg class="i"><use href="#i-eye"/></svg></button></div>
     <button class="btn pri" id="lg-go" style="width:100%;margin-top:18px">${up?'Crear cuenta':'Iniciar sesión'}</button>
+    ${up?'':'<p class="lg-sw" style="margin-top:10px"><button id="lg-fg">¿Olvidaste tu contraseña?</button></p>'}
     <p class="lg-sw">${up?'¿Ya tienes cuenta?':'¿Aún no tienes una cuenta?'} <button id="lg-sw">${up?'Inicia sesión':'Regístrate'}</button></p></div>`);
+  if($('#lg-fg'))$('#lg-fg').onclick=()=>askForgot();
   $('#sheet').classList.add('lgfull');$('#lg-x').onclick=()=>$('#sheet').classList.remove('on');
   $('#lg-sw').onclick=()=>askLogin(up?'in':'up',why);
   const chain=up?['#lg-name','#lg-mail','#lg-pass']:['#lg-mail','#lg-pass'];
@@ -5658,7 +5703,7 @@ function askLogin(mode,why){
         const pr=await nameProblem(name);if(pr&&!/reservad/i.test(pr))throw new Error(pr);
         const d=await authPost('signup',{email:mail,password:pass,data:{name}});
         if(!setSess(d)){try{setSess(await authPost('token?grant_type=password',{email:mail,password:pass}))}catch(e){}}
-        if(!SESS)throw new Error('Revisa tu correo para confirmar la cuenta y luego inicia sesión');
+        if(!SESS)throw new Error('Ese correo ya tiene una cuenta en Nexora: toca «Inicia sesión». Si olvidaste la contraseña, usa «¿Olvidaste tu contraseña?»');
         let perr=null;try{await sb('profiles',{method:'POST',prefer:'return=minimal',body:{id:SESS.uid,name,color:Math.floor(Math.random()*CM_COLORS.length)}})}catch(e){perr=e}
         await loadProfile();$('#sheet').classList.remove('on');
         if(perr||!PROF){askProfile((perr?perr.message+'. ':'')+'Tu cuenta ya está creada: elige otro nombre.')}else toast(`¡Bienvenido, ${name}!`);syncAll(true)}

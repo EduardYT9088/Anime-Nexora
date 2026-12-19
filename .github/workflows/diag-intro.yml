@@ -5,14 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          U="https://qgegxgofamiebbtuwcsj.supabase.co"; K="sb_publishable_ull4fHQH2eor5-diCZ5OtA_SZ6P5geu"; M="prueba.pw.$(date +%s)@example.com"
-          j(){ python3 -c "import json,sys;d=json.load(sys.stdin);print($1)"; }
-          echo "== crear"; T=$(curl -s -X POST "$U/auth/v1/signup" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"email\":\"$M\",\"password\":\"Vieja-123\"}" | j "d.get('access_token','')")
-          echo "sesión: ${#T}"
-          echo "== cambiar"; curl -s -o /dev/null -w "%{http_code}\n" -X PUT "$U/auth/v1/user" -H "apikey: $K" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d '{"password":"Nueva-456"}'
-          echo "== entrar con la vieja"; curl -s -X POST "$U/auth/v1/token?grant_type=password" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"email\":\"$M\",\"password\":\"Vieja-123\"}" | j "'sesión' if d.get('access_token') else d.get('msg') or d.get('error_description')"
-          echo "== entrar con la nueva"; curl -s -X POST "$U/auth/v1/token?grant_type=password" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"email\":\"$M\",\"password\":\"Nueva-456\"}" | j "'sesión' if d.get('access_token') else d"
-          echo "== correo repetido"; curl -s -X POST "$U/auth/v1/signup" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"email\":\"$M\",\"password\":\"Otra-789\"}" | head -c 200; echo
-          echo "== rpc sin ser admin"; curl -s -X POST "$U/rest/v1/rpc/nx_admin_set_password" -H "apikey: $K" -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{\"mail\":\"$M\",\"pw\":\"Hack-000\"}" | head -c 200; echo
-          echo "$M" > correo.txt; sleep 90
-          echo "== entrar con la temporal"; curl -s -X POST "$U/auth/v1/token?grant_type=password" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"email\":\"$M\",\"password\":\"Temp-999\"}" | j "'sesión' if d.get('access_token') else d.get('msg') or d.get('error_description')"
+          U="https://qgegxgofamiebbtuwcsj.supabase.co"; K="sb_publishable_ull4fHQH2eor5-diCZ5OtA_SZ6P5geu"; M="prueba.rec.$(date +%s)@example.com"
+          curl -s -o /dev/null -X POST "$U/auth/v1/signup" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"email\":\"$M\",\"password\":\"Vieja-123\"}"
+          echo "== recover"; curl -s -w " HTTP %{http_code}\n" -X POST "$U/auth/v1/recover" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"email\":\"$M\"}"
+          echo "== verify falso"; curl -s -w " HTTP %{http_code}\n" -X POST "$U/auth/v1/verify" -H "apikey: $K" -H "Content-Type: application/json" -d "{\"type\":\"recovery\",\"email\":\"$M\",\"token\":\"123456\"}"

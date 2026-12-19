@@ -6080,7 +6080,9 @@ async function syncAll(force,pre){
           if(x.deleted)favDel[x.url]=rt;else{delete favDel[x.url];favs.push({...d,url:x.url,ts:rt,last:Math.max(+d.last||0,+(old&&old.last)||0)})}}
         else{if(x.deleted){delete hist[x.url];histDel[x.url]=rt}
           else{const old=hist[x.url];delete histDel[x.url];hist[x.url]={...d,url:x.url,ts:rt,seen:[...new Set([...(old&&old.seen||[]),...(d.seen||[])])]}}}}
-      else if(lt>rt)SQ.set(key,{kind:x.kind,url:x.url})}
+      else if(lt>rt){/* este equipo tiene lo más nuevo: igual junta los episodios vistos en el otro equipo antes de subir */
+        if(x.kind==='hist'&&!x.deleted&&hist[x.url]&&x.data&&Array.isArray(x.data.seen)){const h=hist[x.url],u=[...new Set([...(h.seen||[]),...x.data.seen.map(String)])];if(u.length>(h.seen||[]).length){h.seen=u;changed++}}
+        SQ.set(key,{kind:x.kind,url:x.url})}}
     if(!gotIb&&INBOX.length)SQ.set('inbox|me',{kind:'inbox',url:'me'});if(!gotPf&&store.get('nx_prefs_ts',0))SQ.set('prefs|me',{kind:'prefs',url:'me'});
     /* lo que este teléfono tiene y la cuenta aún no */
     favs.forEach(f=>{if(!inCloud.has('fav|'+f.url)){if(!f.ts)f.ts=Date.now();SQ.set('fav|'+f.url,{kind:'fav',url:f.url})}});

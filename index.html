@@ -1232,6 +1232,44 @@ html:not(.tv) .cat:active{transform:scale(.97)}
 .soc-h{font-size:13px;font-weight:700;color:#cfc6ea;margin:18px 2px 10px}
 .kbd .soc:focus-visible{outline:3px solid #22d3ee;outline-offset:2px}
 .donate.bk{margin-bottom:14px}
+/* ===== Comentarios (rediseño) ===== */
+#d-cm .dsec h3{display:flex;align-items:center;gap:8px}
+#cm-n{font-size:12px;font-weight:800;color:#fff;-webkit-text-fill-color:#fff;padding:3px 9px;border-radius:99px;background:rgba(168,85,247,.28)}#cm-n:empty{display:none}
+.cm-sort{background:var(--s2);border:1px solid var(--line);border-radius:99px;padding:7px 12px 7px 14px;font-size:12.5px}
+.cm-new{padding:12px;border-radius:20px;background:var(--s1);border:1px solid var(--line);gap:10px;align-items:center;transition:border-color .2s}
+.cm-new.open{align-items:flex-start;border-color:rgba(168,85,247,.5);box-shadow:0 10px 30px rgba(124,58,237,.15)}
+.cm-new .cm-box{background:transparent;border:0;border-radius:0}
+.cm-new .cm-box textarea{min-height:42px;padding:10px 4px;font-size:15px}
+.cm-new:not(.open) .cm-bar{display:none}
+.cm-new:not(.open) .cm-box textarea{min-height:0;height:42px;padding:10px 4px;overflow:hidden;white-space:nowrap}
+.cm-new .cm-bar{border-top:1px solid var(--line);padding:8px 0 0;margin-top:4px;flex-wrap:wrap}
+.cm-new .cm-bar .cm-send{flex:1 0 100%;margin:8px 0 0;height:42px;padding:0 18px;border-radius:14px}
+.cm-new .cm-cnt{margin-left:auto}
+.cm-new .cm-rep{padding:2px 4px 4px}
+#cm-list{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.cm-th{border-radius:20px;background:var(--s1);border:1px solid var(--line);padding:4px 14px 10px}
+.cm-th.off{border-color:transparent;background:linear-gradient(var(--s1),var(--s1)) padding-box,linear-gradient(135deg,rgba(236,72,153,.6),rgba(168,85,247,.6),rgba(99,102,241,.4)) border-box;border:1px solid transparent}
+.cm{padding:12px 0 2px}
+.cm .ch{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-right:34px}
+.cm .chn{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.cm .ch small{font-size:11.5px}
+.cm .ch .dots{position:absolute;right:-6px;top:10px;margin:0;width:34px;height:30px;border-radius:10px}
+.cm .cmt{margin-top:8px;font-size:14.5px}
+.cm .ca{gap:8px;margin-top:10px;flex-wrap:wrap}
+.cm .ca button{height:32px;padding:0 12px;border-radius:99px;background:var(--s2);font-size:12.5px;color:#d4cfff}
+.cm .ca button.on{background:rgba(232,121,249,.16);color:var(--ac2)}
+.cm .ca svg{width:15px;height:15px}
+.cm-nrep{font-style:normal;font-size:12px;font-weight:700;color:var(--mu);margin-left:auto}
+.cm-kids{margin:8px 0 4px 20px;padding-left:16px;border-left:2px solid rgba(168,85,247,.28)}
+.cm-kids .cm{padding-top:10px}
+.cm-kids .cm .ca button{height:28px;padding:0 10px;font-size:12px}
+.cm.cm-hl{margin:0 -10px;padding-left:10px;padding-right:10px}
+.cm-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 16px;border-radius:20px;background:var(--s1);border:1px dashed rgba(168,85,247,.35)}
+.cm-empty b{color:#fff;font-size:15px}.cm-empty span:last-child{font-size:13px}
+.cm-eic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:rgba(168,85,247,.16);color:var(--ac2);margin-bottom:4px}
+.cm-eic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cm-sk{border-radius:20px;height:96px}
+.cm-more{border-radius:16px}
 .pw-tip{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;background:var(--s2);margin-top:10px;line-height:1.45;font-size:13.5px}.pw-tip span{color:var(--mu)}.pw-tip span b{color:#fff}
 button.lbst{background:none;border:0;border-left:1px solid var(--line);text-align:left;width:100%;font:inherit;color:inherit;cursor:pointer}
 .seen-list{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow-y:auto;margin-top:8px}
@@ -2095,13 +2133,13 @@ section.lb{--nv:#a855f7;--ncy:#22d3ee;position:relative;margin:26px 16px 0;paddi
         <button class="cm-av me" id="cm-me" aria-label="Tu nombre"></button>
         <div class="cm-box">
           <div class="cm-rep hide" id="cm-rep"><span>Respondiendo a <b id="cm-repn"></b></span><button id="cm-repx" aria-label="Cancelar respuesta"><svg class="i"><use href="#i-x"/></svg></button></div>
-          <textarea id="cm-txt" maxlength="800" rows="2" placeholder="Escribe algo…"></textarea>
+          <textarea id="cm-txt" maxlength="800" rows="1" placeholder="Escribe un comentario…"></textarea>
           <div class="cm-prev hide" id="cm-prev"></div>
           <div class="cm-bar">
             <button data-f="b" aria-label="Negrita"><b>B</b></button><button data-f="i" aria-label="Cursiva"><i>I</i></button><button data-f="s" aria-label="Tachado"><s>S</s></button><button data-f="q" aria-label="Cita">❝</button><button data-f="sp" aria-label="Spoiler"><svg class="i"><use href="#i-eye"/></svg></button><button id="cm-pic" aria-label="Subir foto"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></button><input type="file" id="cm-file" accept="image/*" class="hide">
             <span class="cm-cnt" id="cm-cnt"></span>
+            <button class="btn pri cm-send" id="cm-send">Comentar</button>
           </div>
-          <button class="btn pri cm-send" id="cm-send">Comentar</button>
         </div>
       </div>
       <div id="cm-list"></div>
@@ -5850,15 +5888,15 @@ function cmItem(c,kid){const liked=(store.get('nx_liked',[])||[]).includes(c.id)
   const st=(p&&p.style)||(SESS&&c.user_id===SESS.uid&&!STYLE_ON?myStyle():null),cs=cleanStyle(st),fr=cs&&cs.f&&cs.f!=='none'&&FRIMG[cs.f]?cs.f:'';
   const av=avHTML(name,p?p.color:c.avatar,p&&p.avatar_url,kid?'sm':'');
   return `<div class="cm" data-id="${c.id}">${fr?`<span class="cm-fw${kid?' sm':''}" style="--k:${FRK[fr]||1.25}">${av}${frameSVG(fr,true)}</span>`:av}<div class="cb">
-    <div class="ch"><b>${nameHTML(name,st)}</b>${p&&p.official?IC_OK:''}${p?roleTag(p.role):''}<small title="${esc(cmWhen(c.created_at,1))}">${cmWhen(c.created_at)}${c.edited_at?' · editado':''}</small><button class="dots" data-act="more" aria-label="Opciones">···</button></div>
+    <div class="ch"><div class="chn"><b>${nameHTML(name,st)}</b>${p&&p.official?IC_OK:''}${p?roleTag(p.role):''}</div><small title="${esc(cmWhen(c.created_at,1))}">${cmWhen(c.created_at)}${c.edited_at?' · editado':''}</small><button class="dots" data-act="more" aria-label="Opciones">···</button></div>
     ${c.body?`<div class="cmt">${fmtCm(c.body)}</div>`:''}
     ${okImg(c.image_url)?`<button class="cm-img" data-act="img" aria-label="Ver imagen"><img src="${esc(c.image_url)}" alt="Imagen del comentario" loading="lazy"></button>`:''}
-    <div class="ca"><button data-act="like" class="${liked?'on':''}">${IC_LIKE}<span>${c.likes?c.likes:'Me gusta'}</span></button><button data-act="reply">${IC_REP}<span>Responder</span></button></div>
+    <div class="ca"><button data-act="like" class="${liked?'on':''}">${IC_LIKE}<span>${c.likes?c.likes:'Me gusta'}</span></button><button data-act="reply">${IC_REP}<span>Responder</span></button>${!kid&&(CM.kids[c.id]||[]).length?`<em class="cm-nrep">${CM.kids[c.id].length} respuesta${CM.kids[c.id].length===1?'':'s'}</em>`:''}</div>
   </div></div>`}
 function cmRender(){
-  $('#cm-n').textContent=CM.total?`· ${CM.total}${CM.hasMore&&!CM.exact?'+':''}`:'';
-  if(!CM.items.length){$('#cm-list').innerHTML=`<div class="cm-empty">Aún no hay comentarios. ¡Sé el primero en opinar sobre este anime!</div>`;$('#cm-more').classList.add('hide');return}
-  $('#cm-list').innerHTML=CM.items.map(c=>cmItem(c)+((CM.kids[c.id]||[]).length?`<div class="cm-kids">${CM.kids[c.id].map(k=>cmItem(k,true)).join('')}</div>`:'')).join('');
+  $('#cm-n').textContent=CM.total?`${CM.total}${CM.hasMore&&!CM.exact?'+':''}`:'';
+  if(!CM.items.length){$('#cm-list').innerHTML=`<div class="cm-empty"><span class="cm-eic">${IC_REP}</span><b>Todavía no hay comentarios</b><span>¡Sé el primero en opinar sobre este anime!</span></div>`;$('#cm-more').classList.add('hide');return}
+  $('#cm-list').innerHTML=CM.items.map(c=>`<div class="cm-th${c.profile&&c.profile.official?' off':''}">`+cmItem(c)+((CM.kids[c.id]||[]).length?`<div class="cm-kids">${CM.kids[c.id].map(k=>cmItem(k,true)).join('')}</div>`:'')+`</div>`).join('');
   $('#cm-more').classList.toggle('hide',!CM.hasMore)}
 function cmReset(){
   const box=$('#d-cm');if(!CM_ON){box.classList.add('hide');return}
@@ -5906,6 +5944,8 @@ function cmEdit(c){if(!EDIT_ON){$('#sheet').classList.remove('on');return toast(
 function cmSetReply(c){CM.rep=c;$('#cm-rep').classList.toggle('hide',!c);if(c){$('#cm-repn').textContent=c.author;$('#cm-send').textContent='Responder'}else $('#cm-send').textContent='Comentar'}
 function cmCount(){const n=$('#cm-txt').value.length;$('#cm-cnt').textContent=n?`${n}/800`:''}
 function cmClearImg(){if(CM.img&&CM.img.url)URL.revokeObjectURL(CM.img.url);CM.img=null;$('#cm-prev').innerHTML='';$('#cm-prev').classList.add('hide');$('#cm-file').value=''}
+(()=>{const nw=$('#d-cm .cm-new');const upd=()=>nw.classList.toggle('open',document.activeElement===$('#cm-txt')||!!$('#cm-txt').value.trim()||!$('#cm-rep').classList.contains('hide')||!$('#cm-prev').classList.contains('hide'));
+  nw.addEventListener('focusin',()=>nw.classList.add('open'));nw.addEventListener('focusout',()=>setTimeout(()=>{if(!nw.contains(document.activeElement))upd()},150));setInterval(()=>{if(!nw.contains(document.activeElement))upd()},1500)})();
 $('#cm-txt').addEventListener('input',()=>{const t=$('#cm-txt');t.style.height='auto';t.style.height=Math.min(200,t.scrollHeight)+'px';cmCount()});
 $('#cm-repx').onclick=()=>cmSetReply(null);
 $('#cm-sort').onclick=()=>{CM.sort=CM.sort==='top'?'new':'top';$('#cm-sort span').textContent=CM.sort==='top'?'Populares':'Recientes';CM.loaded=false;cmLoad()};

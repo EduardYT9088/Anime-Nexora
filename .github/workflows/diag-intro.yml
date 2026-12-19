@@ -6,6 +6,6 @@ jobs:
     steps:
       - run: |
           U="https://qgegxgofamiebbtuwcsj.supabase.co/rest/v1"; K="sb_publishable_ull4fHQH2eor5-diCZ5OtA_SZ6P5geu"
-          echo "== reportes sin ser del equipo"; curl -s "$U/comments?anime=eq.nx:reportes&select=id" -H "apikey: $K"; echo
-          echo "== comentarios normales"; curl -s "$U/comments?select=id&anime=not.like.nx:*&limit=3" -H "apikey: $K"; echo
-          echo "== respuestas (avisos)"; curl -s "$U/comments?select=id,parent_id&parent_id=in.(16,12)" -H "apikey: $K"; echo
+          echo "== like"; curl -s -w " HTTP %{http_code}\n" -X POST "$U/rpc/like_anime" -H "apikey: $K" -H "Content-Type: application/json" -d '{"a":"media/prueba-diag","dev":"diagdevice0001","t":"Prueba","img":"https://cdn.animeav1.com/covers/1.jpg"}'
+          echo "== unlike"; curl -s -w " HTTP %{http_code}\n" -X POST "$U/rpc/unlike_anime" -H "apikey: $K" -H "Content-Type: application/json" -d '{"a":"media/prueba-diag","dev":"diagdevice0001"}'
+          echo "== conteo"; curl -s -w " HTTP %{http_code}\n" "$U/anime_like_counts?select=likes&anime=eq.media%2Fprueba-diag" -H "apikey: $K"

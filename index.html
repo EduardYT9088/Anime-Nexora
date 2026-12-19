@@ -3795,15 +3795,14 @@ const alLiked=()=>store.get('nx_alk',[])||[];
 function alWatched(u){const h=hist[u];return !!((h&&((h.seen||[]).length||(+h.t||0)>60))||isDoneAny(u))}
 let ALN={};
 function paintLike(){const b=$('#d-like');if(!b)return;if(!CM_ON||!D.url){b.classList.add('hide');return}
-  const k=alKey(D.url),on=alLiked().includes(k),n=ALN[k],ok=alWatched(D.url);
-  b.classList.remove('hide');b.classList.toggle('on',on);b.classList.toggle('lock',!ok&&!on);b.setAttribute('aria-pressed',on);
+  const k=alKey(D.url),on=alLiked().includes(k),n=ALN[k];
+  b.classList.remove('hide');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
   b.querySelector('.dlk-t').textContent=on?'Te gusta':'Me gusta';
   b.querySelector('.dlk-n').textContent=n==null?'':n?(+n).toLocaleString('es-CO'):'';
   b.setAttribute('aria-label',(on?'Quitar Me gusta':'Me gusta')+(n?` · ${n} ${n===1?'persona':'personas'}`:''))}
 async function loadLike(my){const k=alKey(D.url);paintLike();if(!CM_ON||!k)return;
   try{const r=(await sb(`anime_like_counts?select=likes&anime=eq.${encodeURIComponent(k)}`)).data;if(my!==D.seq)return;ALN[k]=Array.isArray(r)&&r[0]?+r[0].likes||0:0;paintLike()}catch(e){}}
 async function toggleLike(){const b=$('#d-like');if(!b||b.dataset.busy||!D.url)return;const k=alKey(D.url),L=alLiked(),had=L.includes(k);
-  if(!had&&!alWatched(D.url)){toast('Mira al menos un episodio para darle Me gusta');return}
   b.dataset.busy=1;ALN[k]=Math.max(0,(ALN[k]||0)+(had?-1:1));store.set('nx_alk',had?L.filter(x=>x!==k):[...L,k].slice(-2000));paintLike();
   if(!had){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
   try{const d=D.data||{};const r=await sb(had?'rpc/unlike_anime':'rpc/like_anime',{method:'POST',body:had?{a:k,dev:devId()}:{a:k,dev:devId(),t:d.title||'',img:d.image||''}});

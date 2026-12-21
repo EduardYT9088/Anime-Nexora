@@ -4350,6 +4350,7 @@ async function openPlayer(data){
   if(P.rotOn&&Orient){rotCover(true);try{await Orient.lock({orientation:'landscape'});P.oriented=true;rotWait(true)}catch(e){rotCover(false)}}
   if(SBar&&!isTV){try{SBar.hide()}catch(e){}}
   if(NXS&&!isTV){try{NXS.immersive({on:true}).catch(()=>{})}catch(e){}}
+  try{if(NXS&&NXS.keepAwake)NXS.keepAwake({on:true}).catch(()=>{})}catch(e){}  // la pantalla no se apaga mientras ves el episodio
   if(!isTV){fitRot();setTimeout(fitRot,400);setTimeout(fitRot,1200)}
   $('#p-title').innerHTML=ttSpan(data||{title:''});paintEpLabel();
   V.playbackRate=P.speed;cancelNext();showCtl(true);await loadEpisode();
@@ -4620,6 +4621,7 @@ function stopPlayer(){
   P.tk++;saveProg(true);resetMedia();cancelNext();loader(false);
   if(Orient&&P.oriented&&!isTV){P.oriented=false;rotCover(true);try{Orient.lock({orientation:'portrait'}).then(()=>rotWait(false)).then(()=>Orient.unlock()).catch(()=>rotCover(false))}catch(e){rotCover(false)}}
   if(NXS&&!isTV){try{NXS.immersive({on:false}).catch(()=>{})}catch(e){}}
+  try{if(NXS&&NXS.keepAwake)NXS.keepAwake({on:false}).catch(()=>{})}catch(e){}
   if(SBar&&!isTV){try{SBar.show()}catch(e){}}
 }
 /* progreso */

@@ -615,6 +615,18 @@ jobs:
                   call.resolve();
               }
 
+              /* Mantiene la pantalla encendida mientras se ve un episodio (así el TV o el celular no se apagan solos) */
+              @PluginMethod
+              public void keepAwake(PluginCall call) {
+                  final boolean on = Boolean.TRUE.equals(call.getBoolean("on", true));
+                  getActivity().runOnUiThread(() -> {
+                      try {
+                          if (on) getActivity().getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                          else getActivity().getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                      } catch (Exception e) {}
+                      call.resolve();
+                  });
+              }
               @PluginMethod
               public void immersive(PluginCall call) {
                   final boolean on = Boolean.TRUE.equals(call.getBoolean("on", true));

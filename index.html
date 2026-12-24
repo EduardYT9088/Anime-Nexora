@@ -4950,7 +4950,7 @@ const LICENSE_TXT='Licencia Nexora Eduard Gamer\nCopyright (c) 2026 Nexora Eduar
 paintSettings();loadHome();paintPP();
 setTimeout(()=>$('#intro').classList.add('off'),2800);
 /* saludo de Navidad: solo en diciembre y una sola vez por equipo; se cierra con el botón, tocando fuera o con cualquier tecla */
-let greetEnd=null;(()=>{const g=$('#xgreet'),d=new Date();if(!g||d.getMonth()!==11||(cfg.xmas||'auto')==='off'||store.get('nx_greet3',0)===d.getFullYear())return;
+let greetEnd=null;(()=>{const g=$('#xgreet'),d=new Date();if(!g||d.getMonth()!==11||store.get('nx_greet3',0)===d.getFullYear())return;
   g.classList.remove('hide');const key=e=>{e.preventDefault();e.stopImmediatePropagation();greetEnd&&greetEnd()};
   setTimeout(()=>{const n=isTV?18:26;let h='';for(let k=0;k<n;k++){const z=Math.random(),sz=(isTV?3:2)+z*(isTV?7:5),t=9-z*4.5+Math.random()*2;h+=`<span class="fl" style="left:${(Math.random()*100).toFixed(1)}%;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;opacity:${(.4+z*.5).toFixed(2)};--sx:${Math.round(Math.random()*70-35)}px;--fd:${t.toFixed(1)}s;animation-delay:-${(Math.random()*t).toFixed(1)}s"></span>`}g.insertAdjacentHTML('afterbegin',h);
     try{document.documentElement.style.setProperty('--xtree',`url(${XTREE})`)}catch(e){}},0);

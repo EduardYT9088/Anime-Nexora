@@ -5,7 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          U="https://qgegxgofamiebbtuwcsj.supabase.co/rest/v1"; K="sb_publishable_ull4fHQH2eor5-diCZ5OtA_SZ6P5geu"
-          echo "== like"; curl -s -w " HTTP %{http_code}\n" -X POST "$U/rpc/like_anime" -H "apikey: $K" -H "Content-Type: application/json" -d '{"a":"media/prueba-diag","dev":"diagdevice0001","t":"Prueba","img":"https://cdn.animeav1.com/covers/1.jpg"}'
-          echo "== unlike"; curl -s -w " HTTP %{http_code}\n" -X POST "$U/rpc/unlike_anime" -H "apikey: $K" -H "Content-Type: application/json" -d '{"a":"media/prueba-diag","dev":"diagdevice0001"}'
-          echo "== conteo"; curl -s -w " HTTP %{http_code}\n" "$U/anime_like_counts?select=likes&anime=eq.media%2Fprueba-diag" -H "apikey: $K"
+          U="https://qgegxgofamiebbtuwcsj.supabase.co"; K="sb_publishable_ull4fHQH2eor5-diCZ5OtA_SZ6P5geu"
+          echo "== ajustes"; curl -s "$U/auth/v1/settings" -H "apikey: $K" | python3 -c "import json,sys;d=json.load(sys.stdin);print({k:d.get(k) for k in ('disable_signup','mailer_autoconfirm')},'email',d.get('external',{}).get('email'))"

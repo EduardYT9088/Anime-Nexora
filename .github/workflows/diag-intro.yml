@@ -5,23 +5,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          R=https://github.com/EduardYT9088/Anime-Nexora/releases
-          curl -sL -o old.apk $R/download/v1.0.5/AnimesNexoraPlus-v1.0.5.apk
-          curl -sL -o new.apk $R/latest/download/AnimesNexoraPlus.apk
-          curl -sIL -o /dev/null -w "== instalador PC %{http_code}\n" $R/download/v1.0.6/AnimesNexoraPlus-PC-Instalador-v1.0.6.exe
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          script: |
-            echo "== 105 $(adb install old.apk | tail -1)"
-            echo "== antes $(adb shell dumpsys package com.nexora.animesplus | grep -m1 versionCode)"
-            echo "== encima $(adb install -r new.apk | tail -1)"
-            echo "== ahora $(adb shell dumpsys package com.nexora.animesplus | grep -m1 versionCode) $(adb shell dumpsys package com.nexora.animesplus | grep -m1 versionName)"
-            adb logcat -c; adb shell am start -n com.nexora.animesplus/.MainActivity; sleep 15
-            echo "== fallos $(adb logcat -d | grep -c 'FATAL EXCEPTION')"
-            echo "== abierta $(adb shell pidof com.nexora.animesplus)"
+          cat > t.py <<'P'
+          import subprocess,re,html
+          UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
+          def g(u):
+              r=subprocess.run(["curl","-sL","--compressed","-m","25","-A",UA,"-w","\n@@%{http_code}",u],capture_output=True,text=True,errors="replace").stdout
+              b,_,c=r.rpartition("\n@@");return c,html.unescape(b)
+          S={"animeav1":"https://animeav1.com/catalogo?search=battle+spirits","animeflv":"https://www3.animeflv.net/browse?q=battle+spirits","tioanime":"https://tioanime.com/directorio?q=battle+spirits","monoschinos":"https://monoschinos.st/buscar?q=battle+spirits","latanime":"https://latanime.org/buscar?q=battle+spirits"}
+          for n,u in S.items():
+              c,b=g(u);l=sorted(set(re.findall(r'href="([^"]*battle-spirits[^"]*)"',b)))
+              print("==",n,c,len(b),l[:14])
+              base="/".join(u.split("/")[:3])
+              for p in [x for x in l if "zekkai" in x or "re-" in x or x.endswith("-re")][:2]:
+                  full=p if p.startswith("http") else base+p
+                  c,b=g(full);eps=sorted(set(re.findall(r'(?:href=")([^"]*battle-spirits[^"]*11[^"]*)"',b)))
+                  print("== ficha",full,c,eps[:3])
+                  slug=full.rstrip("/").split("/")[-1]
+                  cand=[e if e.startswith("http") else base+e for e in eps[:1]]
+                  cand+={"animeav1":[full.rstrip("/")+"/11"],"animeflv":[base+"/ver/"+slug+"-11"],"tioanime":[base+"/ver/"+slug+"-11"]}.get(n,[])
+                  for e in dict.fromkeys(cand):
+                      c,b=g(e);print("== ep",e,c,"servidores:",sorted(set(re.findall(r'(?:server|title)"?:\s*"([A-Za-z0-9 .]{2,20})"',b))),"dominios:",sorted(set(re.findall(r'https?:(?:\\?/){2}([a-z0-9.-]+)(?:\\?/)(?:e|v|embed|embed-|u|play|m3u8|file|videoembed|d)',b)))[:20])
+          P
+          python3 t.py

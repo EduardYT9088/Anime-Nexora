@@ -15,6 +15,8 @@ permissions:
 
 env:
   APP_NAME: "Animes Nexora Plus"
+  # Tipo de versión: "normal" = con novedades (pantalla de actualizar) · "silenciosa" = solo arreglos (se instala sola donde se puede)
+  APP_TIPO: "normal"
   APP_VERSION: "1.0.7"   # <- cambia aquí la versión del APK
   # Comentarios (Supabase): pega aquí la "Project URL" y la clave pública ("anon" o "publishable")
   NX_SB_URL: "https://qgegxgofamiebbtuwcsj.supabase.co"
@@ -694,6 +696,26 @@ jobs:
                   done(call, ok);
               }
 
+              /* ===== Arreglos silenciosos (NexoraUpdate) ===== */
+              @Override
+              protected void handleOnResume() { super.handleOnResume(); NexoraUpdate.VISIBLE = true; NexoraUpdate.cancelPlan(getContext()); }
+              @Override
+              protected void handleOnPause() { super.handleOnPause(); NexoraUpdate.VISIBLE = false; NexoraUpdate.plan(getContext()); }
+              @PluginMethod
+              public void updInfo(PluginCall call) {
+                  JSObject r = new JSObject(); SharedPreferences p = NexoraUpdate.prefs(getContext());
+                  r.put("can", NexoraUpdate.can(getContext())); r.put("sdk", Build.VERSION.SDK_INT);
+                  r.put("fail", p.getString("fail", "")); r.put("why", p.getString("why", "")); r.put("ready", p.getString("ready", ""));
+                  call.resolve(r);
+              }
+              @PluginMethod
+              public void updStart(PluginCall call) {
+                  try { NexoraUpdate.start(getContext(), call.getString("url", ""), call.getString("sha", ""), call.getString("ver", ""), call.getInt("wait", 600)); JSObject r = new JSObject(); r.put("ok", true); call.resolve(r); }
+                  catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+              }
+              @PluginMethod
+              public void updStop(PluginCall call) { NexoraUpdate.stop(getContext()); call.resolve(new JSObject()); }
+
               /* ===== Descargas para ver sin internet ===== */
               @PluginMethod
               public void dlStart(PluginCall call) {
@@ -1099,6 +1121,10 @@ jobs:
           grep -q REQUEST_INSTALL_PACKAGES AndroidManifest.xml || sed -i 's|<application|<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application|' AndroidManifest.xml
           grep -q REQUEST_IGNORE_BATTERY_OPTIMIZATIONS AndroidManifest.xml || sed -i 's|<application|<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>\n    <application|' AndroidManifest.xml
           grep -q POST_NOTIFICATIONS AndroidManifest.xml || sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <application|' AndroidManifest.xml
+          # Arreglos silenciosos: la app se actualiza a sí misma sin preguntar (Android 12 o más nuevo)
+          grep -q UPDATE_PACKAGES_WITHOUT_USER_ACTION AndroidManifest.xml || sed -i 's|<application|<uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>\n    <application|' AndroidManifest.xml
+          grep -q NexoraUpdateRx AndroidManifest.xml || sed -i 's|</application>|    <receiver android:name=".NexoraUpdateRx" android:exported="false"/>\n    </application>|' AndroidManifest.xml
+          grep -q NexoraUpdateRx AndroidManifest.xml || { echo "No se pudo declarar el actualizador"; exit 1; }
           # Descargas: servicio en primer plano (WorkManager) para seguir bajando con la app cerrada
           grep -q 'android.permission.FOREGROUND_SERVICE"' AndroidManifest.xml || sed -i 's|<application|<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n    <application|' AndroidManifest.xml
           grep -q FOREGROUND_SERVICE_DATA_SYNC AndroidManifest.xml || sed -i 's|<application|<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>\n    <application|' AndroidManifest.xml
@@ -2174,6 +2200,159 @@ jobs:
           }
           JAVA
           sed -i "s/__PKG__/${APP_ID}/" $JDIR/NexoraDownload.java
+          cat > $JDIR/NexoraUpdateRx.java <<'JAVA'
+          package __PKG__;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageInstaller;
+
+          /** Resultado de la instalación silenciosa. */
+          public class NexoraUpdateRx extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context c, Intent i) {
+                  int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+                  if (st == PackageInstaller.STATUS_SUCCESS) return;
+                  String why = st == PackageInstaller.STATUS_PENDING_USER_ACTION ? "pide permiso" : st + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                  /* este equipo no deja instalar sin preguntar: la app lo ofrecerá con un aviso */
+                  if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) try { c.getPackageManager().getPackageInstaller().abandonSession(i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)); } catch (Exception e) { }
+                  NexoraUpdate.failed(c, why);
+              }
+          }
+          JAVA
+          cat > $JDIR/NexoraUpdate.java <<'JAVA'
+          package __PKG__;
+
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageInfo;
+          import android.content.pm.PackageInstaller;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
+          import androidx.annotation.NonNull;
+          import androidx.work.Constraints;
+          import androidx.work.Data;
+          import androidx.work.ExistingWorkPolicy;
+          import androidx.work.NetworkType;
+          import androidx.work.OneTimeWorkRequest;
+          import androidx.work.WorkManager;
+          import androidx.work.Worker;
+          import androidx.work.WorkerParameters;
+          import java.io.File;
+          import java.io.FileInputStream;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.security.MessageDigest;
+          import java.util.concurrent.TimeUnit;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          /**
+           * Arreglos silenciosos: baja el APK con wifi, comprueba que sea el publicado (SHA-256) y lo instala
+           * cuando la app lleva un rato cerrada y no hay descargas en marcha. Android exige además la misma firma.
+           */
+          public class NexoraUpdate extends Worker {
+              static final String SRC = "https://github.com/EduardYT9088/Anime-Nexora/releases/download/";
+              static volatile boolean VISIBLE = false;
+              public NexoraUpdate(@NonNull Context c, @NonNull WorkerParameters p) { super(c, p); }
+
+              static SharedPreferences prefs(Context c) { return c.getSharedPreferences("nexora_upd", 0); }
+              static File apk(Context c) { return new File(c.getFilesDir(), "arreglo.apk"); }
+              static boolean can(Context c) {
+                  try { return Build.VERSION.SDK_INT >= 31 && c.getPackageManager().canRequestPackageInstalls(); } catch (Exception e) { return false; }
+              }
+              static void failed(Context c, String why) {
+                  SharedPreferences p = prefs(c); apk(c).delete();
+                  p.edit().putString("fail", p.getString("ver", "")).putString("why", String.valueOf(why)).remove("ready").apply();
+              }
+              static void start(Context c, String url, String sha, String ver, int wait) throws Exception {
+                  if (!url.startsWith(SRC) || !url.endsWith(".apk") || !sha.matches("[0-9a-f]{64}") || ver.isEmpty()) throw new Exception("datos no válidos");
+                  if (!can(c)) throw new Exception("este equipo no lo permite");
+                  SharedPreferences p = prefs(c);
+                  if (ver.equals(p.getString("ready", "")) && apk(c).exists()) return;
+                  p.edit().putString("url", url).putString("sha", sha).putString("ver", ver).putInt("wait", Math.max(5, wait)).remove("ready").remove("fail").remove("why").apply();
+                  enqueue(c, "get", "nexora_upd_get", 0, NetworkType.UNMETERED);
+              }
+              static void stop(Context c) {
+                  WorkManager w = WorkManager.getInstance(c); w.cancelUniqueWork("nexora_upd_get"); w.cancelUniqueWork("nexora_upd_put");
+                  prefs(c).edit().clear().apply(); apk(c).delete();
+              }
+              static void enqueue(Context c, String mode, String name, int secs, NetworkType net) {
+                  OneTimeWorkRequest r = new OneTimeWorkRequest.Builder(NexoraUpdate.class).setInputData(new Data.Builder().putString("m", mode).build())
+                      .setConstraints(new Constraints.Builder().setRequiredNetworkType(net).build()).setInitialDelay(secs, TimeUnit.SECONDS).build();
+                  WorkManager.getInstance(c).enqueueUniqueWork(name, ExistingWorkPolicy.REPLACE, r);
+              }
+              static void plan(Context c) { try { if (!prefs(c).getString("ready", "").isEmpty()) enqueue(c, "put", "nexora_upd_put", prefs(c).getInt("wait", 600), NetworkType.NOT_REQUIRED); } catch (Exception e) { } }
+              static void cancelPlan(Context c) { try { if (!prefs(c).getString("ready", "").isEmpty()) WorkManager.getInstance(c).cancelUniqueWork("nexora_upd_put"); } catch (Exception e) { } }
+
+              static long code(PackageInfo i) { return Build.VERSION.SDK_INT >= 28 ? i.getLongVersionCode() : i.versionCode; }
+              /* el archivo es esta misma app y es más nuevo que lo instalado */
+              static boolean newer(Context c, File f) {
+                  try {
+                      PackageManager m = c.getPackageManager(); PackageInfo a = m.getPackageArchiveInfo(f.getPath(), 0);
+                      return a != null && c.getPackageName().equals(a.packageName) && code(a) > code(m.getPackageInfo(c.getPackageName(), 0));
+                  } catch (Exception e) { return false; }
+              }
+              static boolean downloading(Context c) {
+                  JSONArray a = NexoraDownload.all(c);
+                  for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); String s = o == null ? "" : o.optString("status"); if ("downloading".equals(s) || "queued".equals(s)) return true; }
+                  return false;
+              }
+
+              @NonNull
+              @Override
+              public Result doWork() {
+                  Context c = getApplicationContext(); SharedPreferences p = prefs(c); File f = apk(c);
+                  if ("get".equals(getInputData().getString("m"))) {
+                      File t = new File(f.getPath() + ".part");
+                      try {
+                          HttpURLConnection h = (HttpURLConnection) new URL(p.getString("url", "")).openConnection();
+                          h.setConnectTimeout(20000); h.setReadTimeout(30000); h.setRequestProperty("User-Agent", "Nexora-App");
+                          if (h.getResponseCode() != 200) throw new Exception("respondió " + h.getResponseCode());
+                          MessageDigest d = MessageDigest.getInstance("SHA-256");
+                          try (InputStream in = h.getInputStream(); OutputStream o = new FileOutputStream(t)) {
+                              byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) { if (isStopped()) return Result.retry(); o.write(b, 0, n); d.update(b, 0, n); }
+                          } finally { h.disconnect(); }
+                          StringBuilder x = new StringBuilder(); for (byte q : d.digest()) x.append(String.format("%02x", q));
+                          if (!x.toString().equals(p.getString("sha", ""))) throw new Exception("el archivo llegó incompleto");
+                          if (!newer(c, t)) { t.delete(); failed(c, "no es más nueva"); return Result.success(); }
+                          f.delete(); if (!t.renameTo(f)) throw new Exception("no se pudo guardar");
+                          p.edit().putString("ready", p.getString("ver", "")).apply();
+                          if (!VISIBLE) plan(c);
+                          return Result.success();
+                      } catch (Exception e) { t.delete(); if (getRunAttemptCount() < 6) return Result.retry(); failed(c, e.getMessage()); return Result.success(); }
+                  }
+                  if (VISIBLE || p.getString("ready", "").isEmpty()) return Result.success();
+                  /* ya instalada: solo se limpia */
+                  if (!f.exists() || !newer(c, f)) { f.delete(); p.edit().remove("ready").apply(); return Result.success(); }
+                  if (downloading(c)) return Result.retry();
+                  if (!can(c)) { failed(c, "sin permiso"); return Result.success(); }
+                  try {
+                      PackageInstaller pi = c.getPackageManager().getPackageInstaller();
+                      PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                      sp.setAppPackageName(c.getPackageName()); sp.setSize(f.length());
+                      if (Build.VERSION.SDK_INT >= 31) sp.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+                      int id = pi.createSession(sp);
+                      try (PackageInstaller.Session s = pi.openSession(id)) {
+                          try (InputStream in = new FileInputStream(f); OutputStream o = s.openWrite("nexora", 0, f.length())) {
+                              byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); s.fsync(o);
+                          }
+                          if (VISIBLE) { s.abandon(); return Result.success(); }
+                          Intent i = new Intent(c, NexoraUpdateRx.class);
+                          s.commit(PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0)).getIntentSender());
+                      }
+                  } catch (Exception e) { failed(c, e.getMessage()); }
+                  return Result.success();
+              }
+          }
+          JAVA
+          sed -i "s/__PKG__/${APP_ID}/" $JDIR/NexoraUpdate.java $JDIR/NexoraUpdateRx.java
           grep -q "package ${APP_ID};" $JDIR/NexoraDownload.java && echo "Descargas OK" || { echo "No se pudo crear el descargador"; exit 1; }
 
       - name: Firma fija del APK (para poder actualizar sin desinstalar)
@@ -2220,7 +2399,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.APP_VERSION }}${{ (github.ref_name != 'main' && github.ref_name != 'master') && '-prueba' || '' }}
-          name: Animes Nexora Plus v${{ env.APP_VERSION }}${{ (github.ref_name != 'main' && github.ref_name != 'master') && ' (PRUEBA)' || '' }}
+          name: Animes Nexora Plus v${{ env.APP_VERSION }}${{ (github.ref_name != 'main' && github.ref_name != 'master') && ' (PRUEBA)' || '' }}${{ env.APP_TIPO == 'silenciosa' && ' · Arreglos' || '' }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ github.ref_name != 'main' && github.ref_name != 'master' }}
           make_latest: ${{ github.ref_name == 'main' || github.ref_name == 'master' }}

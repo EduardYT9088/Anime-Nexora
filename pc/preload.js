@@ -47,6 +47,7 @@ const Plugins = {
     tapAt: ok(),
     dlStart: call('dlStart'), dlList: call('dlList'), dlRemove: call('dlRemove'), dlRetry: call('dlRetry'),
     openDownloads: call('dlFolder'),
+    updInfo: call('updInfo'), updStart: call('updStart'), updStop: call('updStop'),
     addListener: (ev, fn) => on('NexoraScreen', ev, fn)
   }
 };
@@ -60,5 +61,6 @@ contextBridge.exposeInMainWorld('Capacitor', {
   convertFileSrc: p => String(p || '')
 });
 contextBridge.exposeInMainWorld('NX_PC', true);
+contextBridge.exposeInMainWorld('NX_ARCH', process.arch);
 contextBridge.exposeInMainWorld('NX_DLDIR', DLDIR);
 }

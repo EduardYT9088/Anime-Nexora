@@ -492,4 +492,43 @@ app.whenReady().then(() => {
   DLDIR = path.resolve(DLDIR);
   dlLoad(); registerApp(); createWindow(); setTimeout(dlRun, 4000); setTimeout(adList, 1500);
 });
+/* ---------- Arreglos silenciosos: se bajan por dentro y se instalan al cerrar la app ---------- */
+const UPSRC = 'https://github.com/EduardYT9088/Anime-Nexora/releases/download/';
+const updDir = () => path.join(app.getPath('userData'), 'arreglo');
+let updFile = '', updNow = false, updJob = null, winEnding = false;
+/* la portable y las instalaciones para todos los usuarios (piden permiso de administrador) se actualizan a mano */
+function updCan() {
+  const la = process.env.LOCALAPPDATA || '';
+  return process.platform === 'win32' && app.isPackaged && !process.env.PORTABLE_EXECUTABLE_DIR && !!la && process.execPath.toLowerCase().startsWith(la.toLowerCase() + path.sep);
+}
+const shaOf = f => new Promise((res, rej) => { const h = require('crypto').createHash('sha256'); fs.createReadStream(f).on('data', d => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', rej); });
+async function updGet(o) {
+  const url = String(o.url || ''), sha = String(o.sha || '');
+  if (!url.startsWith(UPSRC) || !/\.exe$/i.test(url) || !/^[0-9a-f]{64}$/.test(sha)) throw new Error('datos no válidos');
+  if (!updCan()) throw new Error('este equipo no lo permite');
+  const f = path.join(updDir(), sha.slice(0, 16) + '.exe');
+  await fsp.mkdir(updDir(), { recursive: true });
+  let ok = false; try { ok = (await shaOf(f)) === sha; } catch (e) { }
+  if (!ok) {
+    for (const x of await fsp.readdir(updDir())) await fsp.unlink(path.join(updDir(), x)).catch(() => { });
+    const r = await net.fetch(url, { headers: { 'User-Agent': 'Nexora-App' } }); if (!r.ok || !r.body) throw new Error('el servidor respondió ' + r.status);
+    await require('stream/promises').pipeline(Readable.fromWeb(r.body), fs.createWriteStream(f + '.part'));
+    if ((await shaOf(f + '.part')) !== sha) { await fsp.unlink(f + '.part').catch(() => { }); throw new Error('el archivo llegó incompleto'); }
+    await fsp.rename(f + '.part', f);
+  }
+  updFile = f;
+}
+ipcMain.handle('updInfo', () => ({ can: updCan(), ready: !!updFile }));
+ipcMain.handle('updStart', async (e, o) => {
+  if (!updJob) updJob = updGet(o || {}).finally(() => { updJob = null; });
+  if (o && o.now) { await updJob; updNow = true; setTimeout(() => app.quit(), 400); } else updJob.catch(() => { });
+  return { ok: true };
+});
+ipcMain.handle('updStop', () => { updFile = ''; return { ok: true }; });
+/* al apagar Windows no se instala: quedaría a medias. Se hará la próxima vez que cierres la app */
+app.on('browser-window-created', (e, w) => w.on('session-end', () => { winEnding = true; }));
+app.on('quit', () => {
+  if (!updFile || winEnding) return;
+  try { require('child_process').spawn(updFile, ['--updated', '/S', ...(updNow ? ['--force-run'] : [])], { detached: true, stdio: 'ignore' }).unref(); } catch (e) { }
+});
 app.on('window-all-closed', () => app.quit());

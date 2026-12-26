@@ -2093,6 +2093,7 @@ section.lb{--nv:#a855f7;--ncy:#22d3ee;position:relative;margin:26px 16px 0;paddi
       <div class="group g-look">
         <h4>APARIENCIA</h4>
         <div class="set"><span class="sic"><svg class="i"><use href="#i-film"/></svg></span><div class="l"><b>Títulos traducidos</b><small>Nombre en español o inglés cuando exista</small></div><label class="sw"><input type="checkbox" id="s-es"><span></span></label></div>
+        <div class="set"><span class="sic"><svg class="i"><use href="#i-dl"/></svg></span><div class="l"><b>Arreglos automáticos</b><small>Corrige errores solo, con la app cerrada</small></div><label class="sw"><input type="checkbox" id="s-fix"><span></span></label></div>
         <div class="set"><span class="sic"><svg class="i"><use href="#i-spark"/></svg></span><div class="l"><b>Modo rendimiento</b><small>Menos efectos para que vaya fluida en TV y equipos lentos</small></div><label class="sw"><input type="checkbox" id="s-lite"><span></span></label></div>
         
       </div>
@@ -5202,13 +5203,37 @@ function notesHTML(t){
   return paras.map(p=>`<p>${esc(p)}</p>`).join('')+(items.length?`<ul>${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:'')}
 async function checkUpdate(manual){
   if(APP_VER.includes('dev')){if(manual)toast('Versión de prueba: instala el APK para buscar actualizaciones');return false}
-  try{const{data}=await get(`https://api.github.com/repos/${REPO}/releases/latest`,{'Accept':'application/vnd.github+json','User-Agent':'Nexora-App'});
-    const r=typeof data==='string'?JSON.parse(data):data;const ver=String(r.tag_name||'').replace(/^v/i,'');
-    if(!ver||cmpVer(ver,APP_VER)<=0){if(manual)toast(`Ya tienes la última versión (v${APP_VER})`);return false}
-    const apk=(r.assets||[]).find(a=>window.NX_PC?/PC.*Instalador.*\.exe$/i.test(a.name):/\.apk$/i.test(a.name));if(!apk){if(manual)toast('La nueva versión aún se está publicando');return false}
-    const must=true; /* todas las actualizaciones son obligatorias */
-    UPD={ver,notes:r.body||'',url:apk.browser_download_url,size:apk.size,must};showUpdate();return true
+  try{const{data}=await get(`https://api.github.com/repos/${REPO}/releases?per_page=15`,{'Accept':'application/vnd.github+json','User-Agent':'Nexora-App'});
+    const vr=r=>String(r.tag_name||'').replace(/^v/i,''),all=(typeof data==='string'?JSON.parse(data):data).filter(r=>r&&!r.draft&&!r.prerelease&&/^v?\d+(\.\d+)+$/.test(r.tag_name||'')&&cmpVer(vr(r),APP_VER)>0).sort((a,b)=>cmpVer(vr(b),vr(a)));
+    if(!all.length){if(manual)toast(`Ya tienes la última versión (v${APP_VER})`);return false}
+    /* se baja siempre la más nueva; si entre medias hubo una versión con novedades, sale la pantalla de actualizar */
+    const r=all[0],ver=vr(r),big=all.find(x=>!/arreglos/i.test(x.name||''));
+    const rx=!window.NX_PC?/\.apk$/i:window.NX_ARCH==='ia32'?/PC-32bits.*\.exe$/i:/PC.*Instalador.*\.exe$/i;
+    const apk=(r.assets||[]).find(a=>rx.test(a.name)&&(!a.state||a.state==='uploaded'));if(!apk){if(manual)toast('La nueva versión aún se está publicando');return false}
+    const must=true; /* las actualizaciones con novedades son obligatorias */
+    UPD={ver,notes:(big||r).body||'',url:apk.browser_download_url,size:apk.size,must,sha:String(apk.digest||'').replace(/^sha256:/,'')};
+    if(!big)return await quietUpdate(UPD,manual);
+    showUpdate();return true
   }catch(e){if(manual)toast('No se pudo buscar actualizaciones');return false}}
+/* Arreglos silenciosos: se bajan con wifi y se instalan solos con la app cerrada. Si el equipo no lo permite (o pasan 3 días), sale un aviso que se puede dejar para después */
+async function quietUpdate(u,manual){UPD=null;
+  let st=store.get('nx_quiet',null);if(!st||st.ver!==u.ver){st={ver:u.ver,t:Date.now(),seen:0};store.set('nx_quiet',st)}
+  let inf={};try{if(NXS&&NXS.updInfo)inf=await NXS.updInfo()||{}}catch(e){}
+  const auto=cfg.autofix!==false&&inf.can&&u.sha&&inf.fail!==u.ver;
+  if(auto){try{await NXS.updStart({url:u.url,sha:u.sha,ver:u.ver});if(!manual&&Date.now()-st.t<3*864e5)return false}catch(e){}}
+  if(!manual&&Date.now()-st.seen<864e5)return false;
+  const show=n=>{if(!manual&&(stack.length||$('#sheet').classList.contains('on')||$('#langdlg').classList.contains('on')||document.querySelector('#xgreet.on')))return n<40&&setTimeout(()=>show(n+1),4000);
+    st.seen=Date.now();store.set('nx_quiet',st);
+    sheet(`<h3>Hay un arreglo listo</h3><p class="lg-why">La versión ${esc(u.ver)} corrige errores.</p><div class="dbox unotes" style="margin-top:12px">${notesHTML(u.notes)}</div><div class="btnrow" style="margin-top:16px"><button class="btn" id="qu-no" style="flex:1;background:var(--s2)">Después</button><button class="btn pri" id="qu-go" style="flex:1">Instalar</button></div>`);
+    $('#qu-no').onclick=()=>{$('#sheet').classList.remove('on');dlFocusBack()};
+    $('#qu-go').onclick=async()=>{$('#sheet').classList.remove('on');
+      if(window.NX_PC&&inf.can&&u.sha){toast('Descargando el arreglo. La app se cerrará y volverá a abrirse');try{await NXS.updStart({url:u.url,sha:u.sha,ver:u.ver,now:true})}catch(e){toast('No se pudo descargar. Inténtalo otra vez')}return}
+      UPD={...u,must:false};showUpdate();$('#u-go').click()};
+    if(KBD)setTimeout(()=>$('#qu-go').focus(),120)};
+  show(0);return false}
+/* después de un arreglo silencioso se avisa con un mensaje corto */
+setTimeout(()=>{const l=store.get('nx_lastv','');if(l!==APP_VER)store.set('nx_lastv',APP_VER);const q=store.get('nx_quiet',null);if(l&&q&&q.ver===APP_VER&&cmpVer(APP_VER,l)>0)toast(`Se corrigieron errores (v${APP_VER})`)},5000);
+if($('#s-fix')){$('#s-fix').checked=cfg.autofix!==false;$('#s-fix').onchange=e=>{cfg.autofix=e.target.checked;saveCfg();if(!cfg.autofix&&NXS&&NXS.updStop)Promise.resolve(NXS.updStop()).catch(()=>{});toast(cfg.autofix?'Los arreglos se instalarán solos':'Te avisaremos antes de instalar un arreglo')}}
 function showUpdate(){const u=UPD;
   $('#u-ver').textContent='v'+u.ver;$('#u-cur').textContent=`Tienes la v${APP_VER}`+(u.size?` · ${(u.size/1048576).toFixed(1)} MB`:'');
   $('#u-badge').innerHTML=`<svg class="i"><use href="#i-spark"/></svg>${u.must?'ACTUALIZACIÓN OBLIGATORIA':'NUEVA VERSIÓN'}`;$('#u-badge').classList.toggle('must',u.must);

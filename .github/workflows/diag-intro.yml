@@ -6,25 +6,20 @@ jobs:
     steps:
       - run: |
           cat > t.py <<'P'
-          import subprocess,re,html,time
+          import subprocess,re,html
+          from urllib.parse import urljoin
           UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
           def g(u,ref=""):
-              t=time.time();r=subprocess.run(["curl","-sL","--compressed","-m","25","-A",UA,"-e",ref,"-w","\n@@%{http_code}",u],capture_output=True,text=True,errors="replace").stdout
-              b,_,c=r.rpartition("\n@@");return c,html.unescape(b),round(time.time()-t,2)
-          c,b,_=g("https://animeav1.com/media/battle-spirits-re-zekkai-no-kuu/11")
-          us=sorted(set(re.findall(r'https://(?:player\.zilla-networks\.com|www\.mp4upload\.com|voe\.sx|byselapuix\.com)[^"\\ ]+',b)))
-          for u in us:
-              c2,p,t=g(u,"https://animeav1.com/");print("==",u.split("/")[2],c2,len(p),str(t)+"s")
-              if "zilla" in u:
-                  m=u.replace("/play/","/m3u8/");c3,q,t=g(m,u);print("== hls",c3,str(t)+"s","res",re.findall(r"RESOLUTION=(\d+x\d+)",q),"dur",round(sum(map(float,re.findall(r"#EXTINF:([\d.]+)",q)))))
-                  s=[l for l in q.splitlines() if l and l[0]!="#"]
-                  if s:
-                      from urllib.parse import urljoin
-                      v=urljoin(m,s[0]);c4,q4,t=g(v,u);print("== variante",c4,str(t)+"s","dur",round(sum(map(float,re.findall(r"#EXTINF:([\d.]+)",q4)))))
-              if "mp4upload" in u:
-                  f=re.findall(r'src:\s*"(https[^"]+\.mp4)"',p);print("== mp4 directo",bool(f))
-                  if f:
-                      o=subprocess.run(["ffprobe","-v","error","-headers","Referer: https://www.mp4upload.com/\r\n","-show_entries","format=duration:stream=width,height","-of","csv=p=0",f[0]],capture_output=True,text=True);print("== mp4",o.stdout.split(),o.stderr[:150].replace("\n"," "))
+              r=subprocess.run(["curl","-sL","--compressed","-m","25","-A",UA,"-e",ref,"-w","\n@@%{http_code}",u],capture_output=True,text=True,errors="replace").stdout
+              b,_,c=r.rpartition("\n@@");return c,html.unescape(b)
+          c,h=g("https://animeav1.com/")
+          eps=list(dict.fromkeys(re.findall(r'href="(/media/[^"/]+/\d+)"',h)))[:8]+["/media/battle-spirits-re-zekkai-no-kuu/11","/media/one-piece/1","/media/naruto/1"]
+          print("== eps",len(eps))
+          for e in eps:
+              c,b=g("https://animeav1.com"+e)
+              for u in list(dict.fromkeys(re.findall(r'https://player\.zilla-networks\.com/play/[^"\\ ]+',b)))[:2]:
+                  m=u.replace("/play/","/m3u8/");c3,q=g(m,u)
+                  tags=sorted(set(re.findall(r"#(EXT[A-Z0-9-]+)",q)));segs=[l for l in q.splitlines() if l and l[0]!="#"]
+                  print("==",e,c3,tags,"n",len(segs),segs[:1]);[print("==   ",l[:300]) for l in q.splitlines() if re.match(r"#EXT-X-(MEDIA:|STREAM|MAP|KEY)",l)][:8]
           P
-          which ffprobe >/dev/null || (sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg >/dev/null)
           python3 t.py

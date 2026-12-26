@@ -226,38 +226,70 @@ async function dlMp4(it, dir) {
   it.bytes = (await fsp.stat(f)).size;
   return 'app://nexora/_dl/' + path.basename(dir) + '/video.mp4';
 }
-async function dlHls(it, dir) {
-  let url = it.url, txt = await (await dlFetch(url, it)).text();
-  if (txt.includes('#EXT-X-STREAM-INF')) {
-    const maxH = +it.maxH || 720, L = txt.split('\n'); let best = null, low = null, bestH = -1, lowH = 99999;
-    for (let i = 0; i < L.length; i++) {
-      const l = L[i].trim(); if (!l.startsWith('#EXT-X-STREAM-INF')) continue;
-      const m = /RESOLUTION=\d+x(\d+)/.exec(l); const h = m ? +m[1] : 0;
-      let u = null; for (let j = i + 1; j < L.length; j++) { const x = L[j].trim(); if (x && !x.startsWith('#')) { u = x; break; } }
-      if (!u) continue;
-      if (h <= maxH && h > bestH) { bestH = h; best = u; }
-      if (h < lowH) { lowH = h; low = u; }
-    }
-    const pick = best || low; if (!pick) throw new Error('lista de video sin calidades');
-    url = new URL(pick, url).href; txt = await (await dlFetch(url, it)).text();
-    it.q = (best ? bestH : lowH) + 'p';
+/* HLS: mismas reglas que en Android (NexoraDownload.java) */
+const hAttr = (l, k) => { const m = new RegExp('[:,]' + k + '=("([^"]*)"|[^,]*)').exec(l); return m ? (m[2] !== undefined ? m[2] : m[1].trim()) : ''; };
+function hlsVariant(txt, maxH) {
+  const L = txt.split('\n'); let best = null, low = null, bestS = -1, lowS = Infinity;
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i].trim(); if (!l.startsWith('#EXT-X-STREAM-INF')) continue;
+    const m = /RESOLUTION=\d+x(\d+)/.exec(l), h = m ? +m[1] : 0;
+    let u = null; for (let j = i + 1; j < L.length; j++) { const x = L[j].trim(); if (x && !x.startsWith('#')) { u = x; break; } }
+    if (!u) continue;
+    const c = hAttr(l, 'CODECS').toLowerCase();
+    const pen = (h === 0 && c && !/avc|hvc|hev|vp0?9|av01|dvh/.test(c) ? 200000 : 0) + (c && !hAttr(l, 'AUDIO') && !/mp4a|ac-3|ec-3|opus|flac|mp3/.test(c) ? 100000 : 0);
+    const v = { u, h, l };
+    if (!pen && h <= maxH && h > bestS) { bestS = h; best = v; }
+    if (h + pen < lowS) { lowS = h + pen; low = v; }
   }
-  const out = [], segs = []; let n = 0, k = 0;
+  return best || low;
+}
+function hlsAudio(txt, group, lang) {
+  if (!group) return null; let r = null, bs = -1;
+  for (const raw of txt.split('\n')) {
+    const l = raw.trim(); if (!l.startsWith('#EXT-X-MEDIA:') || hAttr(l, 'TYPE') !== 'AUDIO' || hAttr(l, 'GROUP-ID') !== group) continue;
+    const lg = hAttr(l, 'LANGUAGE').toLowerCase(), nm = hAttr(l, 'NAME').toLowerCase();
+    const lat = /^(es-?(419|la|lat|latam|mx|us|ar|co|cl|pe)|spa-?(419|la|lat)|lat|lat-?am)$/.test(lg) || /latin|latam|hispanoam|m[eé]xico/.test(nm);
+    const es = !lat && (/^(es|spa)/.test(lg) || /espa|castell/.test(nm)), ja = /^(ja|jp)/.test(lg) || /japon|japan|日本/.test(nm);
+    let sc = hAttr(l, 'DEFAULT') === 'YES' ? 2 : hAttr(l, 'AUTOSELECT') === 'YES' ? 1 : 0;
+    sc += lang === 'dub' ? (lat ? 20 : es ? 10 : 0) : lang === 'cas' ? (es ? 20 : lat ? 10 : 0) : (ja ? 20 : 0);
+    if (sc > bs) { bs = sc; r = { u: hAttr(l, 'URI'), name: hAttr(l, 'NAME'), lang: hAttr(l, 'LANGUAGE') }; }
+  }
+  return r && r.u ? r : null;
+}
+function hlsLocal(txt, url, pre, segs) {
+  const out = [], seen = new Map(); let n = 0, k = 0;
+  const put = (full, mk) => { let nm = seen.get(full); if (!nm) { nm = mk(); seen.set(full, nm); segs.push([nm, full]); } return nm; };
   for (const raw of txt.split('\n')) {
     let l = raw.trim(); if (!l) continue;
     if (l.startsWith('#EXT-X-KEY') || l.startsWith('#EXT-X-MAP')) {
       const m = /URI="([^"]+)"/.exec(l);
       if (m && !m[1].startsWith('data:')) {
-        const name = (l.startsWith('#EXT-X-KEY') ? 'key' : 'init') + (k++) + '.bin';
-        segs.push([name, new URL(m[1], url).href]);
+        const name = put(new URL(m[1], url).href, () => pre + (l.startsWith('#EXT-X-KEY') ? 'key' : 'init') + (k++) + '.bin');
         l = l.slice(0, m.index + 5) + name + l.slice(m.index + 5 + m[1].length);
       }
       out.push(l);
     } else if (l.startsWith('#')) out.push(l);
-    else { n++; const name = 's' + String(n).padStart(5, '0') + '.ts'; segs.push([name, new URL(l, url).href]); out.push(name); }
+    else { n++; out.push(put(new URL(l, url).href, () => pre + 's' + String(n).padStart(5, '0') + '.ts')); }
   }
-  if (!n) throw new Error('la lista de video está vacía');
+  if (!n) throw new Error(pre ? 'la lista de sonido está vacía' : 'la lista de video está vacía');
   if (!out.includes('#EXT-X-ENDLIST')) out.push('#EXT-X-ENDLIST');
+  return out.join('\n');
+}
+function hlsMaster(stream, au) {
+  return '#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="nx",NAME="' + (au.name || 'Audio') + '"' + (au.lang ? ',LANGUAGE="' + au.lang + '"' : '') + ',DEFAULT=YES,AUTOSELECT=YES,URI="audio.m3u8"\n'
+    + stream.replace(/,(AUDIO|SUBTITLES|CLOSED-CAPTIONS|VIDEO)=("[^"]*"|[^,]*)/g, '') + ',AUDIO="nx"\nvideo.m3u8\n';
+}
+async function dlHls(it, dir) {
+  const segs = []; let url = it.url, txt = await (await dlFetch(url, it)).text(), aud = null, master = null;
+  if (txt.includes('#EXT-X-STREAM-INF')) {
+    const v = hlsVariant(txt, +it.maxH || 720); if (!v) throw new Error('lista de video sin calidades');
+    /* algunos servidores mandan el sonido aparte: hay que guardar las dos cosas o el episodio queda mudo */
+    const au = hlsAudio(txt, hAttr(v.l, 'AUDIO'), it.lang);
+    if (au) { const ur = new URL(au.u, url).href; aud = hlsLocal(await (await dlFetch(ur, it)).text(), ur, 'a', segs); master = hlsMaster(v.l, au); }
+    if (v.h) it.q = v.h + 'p';
+    url = new URL(v.u, url).href; txt = await (await dlFetch(url, it)).text();
+  }
+  const out = hlsLocal(txt, url, '', segs);
   let bytes = 0, done = 0;
   for (const [name, su] of segs) {
     stopped(it);
@@ -274,7 +306,8 @@ async function dlHls(it, dir) {
     bytes += (await fsp.stat(f)).size; done++;
     prog(it, done, segs.length, bytes);
   }
-  await fsp.writeFile(path.join(dir, 'local.m3u8'), out.join('\n'));
+  if (master) { await fsp.writeFile(path.join(dir, 'video.m3u8'), out); await fsp.writeFile(path.join(dir, 'audio.m3u8'), aud); }
+  await fsp.writeFile(path.join(dir, 'local.m3u8'), master || out);
   it.bytes = bytes;
   return 'app://nexora/_dl/' + path.basename(dir) + '/local.m3u8';
 }

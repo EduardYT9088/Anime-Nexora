@@ -4545,8 +4545,21 @@ async function attach(url,type,tk){if(type!=='hls'){try{url=await pxWrap(url)}ca
   clearTimeout(P.wT);V.onwaiting=null;V.onplaying=null;
   /* se aprende cuánto tardó este servidor en mostrar la imagen */
   if(!P.isLocal){const it=sl[P.idx],t0=performance.now();if(it)V.addEventListener('playing',()=>{if(tk===P.tk)spdLearn(it.url,performance.now()-t0)},{once:true})}
+  if(P.isLocal)muteWatch(tk);
   updSrvName();
 }
+/* descargas viejas guardadas sin sonido (el servidor lo mandaba aparte): se avisa y se ofrece bajarla de nuevo */
+function muteWatch(tk){clearInterval(P.muT);let n=0;const loc=dlLocal(P.ep,P.lang);if(!loc||!('webkitAudioDecodedByteCount' in V))return;
+  P.muT=setInterval(()=>{if(tk!==P.tk||!P.isLocal)return clearInterval(P.muT);if(V.paused||V.muted||V.readyState<3)return;
+    if(V.webkitAudioDecodedByteCount>0)return clearInterval(P.muT);
+    if(!(V.webkitVideoDecodedByteCount>0)||++n<5)return;clearInterval(P.muT);V.pause();
+    psheet(`<h3>Esta descarga no tiene sonido</h3><p class="lg-why">Se guardó sin el audio. Descárgala otra vez con internet y quedará completa.</p><button class="btn pri" id="mu-re" style="width:100%;margin-top:12px">Descargar otra vez</button><button class="btn" id="mu-no" style="width:100%;margin-top:8px;background:var(--s2)">Seguir sin sonido</button>`);
+    $('#mu-no').onclick=()=>{$('#psheet').classList.remove('on');V.play().catch(()=>{})};
+    $('#mu-re').onclick=async()=>{$('#psheet').classList.remove('on');if(navigator.onLine===false){toast('Conéctate a internet para descargarla otra vez');return}
+      try{await NXS.dlRemove({id:loc.id})}catch(e){}
+      DLS=DLS.filter(x=>x.id!==loc.id);DLQ.push({id:String(loc.id).replace(/_r\d+$/,'')+'_r'+Date.now(),epUrl:loc.epUrl,ep:loc.ep,lang:loc.lang,anime:loc.anime,title:loc.title,orig:loc.orig||loc.title,image:loc.image,status:'prep',added:Date.now(),it:true,mal:loc.mal||null});
+      saveDLQ();paintDlBadge();dlPump();toast('Descargando otra vez, ahora con sonido');if(stack.includes('player'))closeTop()};
+    if(KBD)setTimeout(()=>$('#mu-re').focus(),120)},1000)}
 /* ¿el video de este servidor sigue existiendo? (evita abrir páginas que dicen "File is no longer available") */
 const DEADRX=/no longer available|has been deleted|was deleted|been removed|file (?:is )?(?:not found|removed|expired)|video (?:not found|has been removed|is unavailable|was removed)|archivo (?:no existe|eliminado|no disponible)|el video (?:no existe|fue eliminado|ha sido eliminado)|видео заблокировано|видео удалено|\b404 not found\b|<title>\s*(?:404|not found|file not found|error)|video (?:no encontrado|no disponible)|file (?:does not exist|doesn't exist)|this (?:video|file) (?:is no longer available|has been deleted|does not exist|was deleted)|sorry,? (?:this|the) (?:video|file)|video record missing/i;
 const ALIVE=new Map();

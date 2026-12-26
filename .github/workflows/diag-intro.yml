@@ -1,29 +1,44 @@
 name: diag-intro
 on: { push: { branches: [diag-intro] } }
+permissions: { contents: write }
 jobs:
-  t:
+  copia:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          which ffprobe >/dev/null || (sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg >/dev/null)
-          cat > t.py <<'P'
-          import subprocess,re,html,struct
-          UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
-          def raw(u,ref=""):
-              r=subprocess.run(["curl","-sL","--compressed","-m","40","-A",UA,"-e",ref,"-H","Origin: https://player.zilla-networks.com","-w","\n@@%{http_code}",u],capture_output=True).stdout
-              b,_,c=r.rpartition(b"\n@@");return c.decode(),b
-          def g(u,ref=""):
-              c,b=raw(u,ref);return c,html.unescape(b.decode(errors="replace"))
-          _,h=g("https://animeav1.com/")
-          eps=list(dict.fromkeys(re.findall(r'href="(/media/[^"/]+/\d+)"',h)))[:14]+["/media/%s/1"%s for s in ("one-piece","naruto","dragon-ball-z","bleach","jujutsu-kaisen","chainsaw-man","sousou-no-frieren","spy-x-family","death-note")]
-          for e in eps:
-              c,b=g("https://animeav1.com"+e)
-              for u in list(dict.fromkeys(re.findall(r'https://player\.zilla-networks\.com/play/[^"\\ ]+',b)))[:2]:
-                  m=u.replace("/play/","/m3u8/");_,q=g(m,u);i=re.search(r'MAP:URI="([^"]+)"',q);s=[l for l in q.splitlines() if l and l[0]!="#"]
-                  if not i:continue
-                  ci,a=raw(i.group(1),u);cs,d=raw(s[3],u)
-                  fc=[x.decode() for x in re.findall(rb'(mp4a|Opus|ac-3|ec-3|fLaC|avc1|avc3|hev1|hvc1|av01|vp09)',a)]
-                  open("x.mp4","wb").write(a+d);o=subprocess.run(["ffprobe","-v","error","-show_entries","stream=codec_name,profile,channels,sample_rate,height","-of","csv=p=0","x.mp4"],capture_output=True,text=True)
-                  print("==",e,ci,cs,len(a),len(d),fc,o.stdout.split("\n")[:3],o.stderr[:120].replace("\n"," "))
-          P
-          python3 t.py
+      - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
+        run: |
+          gh release download v1.0.7-prueba -R $R -p 'AnimesNexoraPlus.apk' -O vieja.apk
+          gh release view diag-upd -R $R >/dev/null 2>&1 || gh release create diag-upd -R $R --prerelease --latest=false --target diag-intro -t "Diagnóstico (se borra)" -n "Solo pruebas internas"
+          gh release upload diag-upd vieja.apk -R $R --clobber && echo "== copia lista $(sha256sum vieja.apk|cut -c1-12)"
+  pc:
+    runs-on: windows-latest
+    steps:
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
+        run: |
+          gh release download v1.0.7-prueba -R $env:R -p '*Instalador*' -O ins.exe
+          Start-Process ./ins.exe -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\Programs\animes-nexora-plus\Animes Nexora Plus.exe"
+          if (-not (Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Animes Nexora Plus.exe' | Select -First 1).FullName }
+          Write-Output "== exe $exe"
+          Write-Output "== antes $((Get-Item $exe).VersionInfo.ProductVersion)"
+          Start-Process $exe -ArgumentList '--remote-debugging-port=9222'
+          Start-Sleep 25
+          $a = gh api "repos/$env:R/releases/tags/v1.0.6" | ConvertFrom-Json
+          $as = $a.assets | ? { $_.name -match 'Instalador' }
+          $env:U = $as.browser_download_url; $env:S = $as.digest -replace 'sha256:',''
+          @'
+          (async()=>{const l=await (await fetch('http://127.0.0.1:9222/json')).json();const t=l.find(x=>x.type==='page'&&x.url.startsWith('app://'));
+          const w=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>w.onopen=r);let id=0;
+          const ev=e=>new Promise(r=>{const i=++id;const f=m=>{const d=JSON.parse(m.data);if(d.id===i){w.removeEventListener('message',f);r(d.result&&(d.result.result.value||d.result.exceptionDetails&&d.result.exceptionDetails.exception.description))}};w.addEventListener('message',f);w.send(JSON.stringify({id:i,method:'Runtime.evaluate',params:{expression:e,awaitPromise:true,returnByValue:true}}))});
+          const P='Capacitor.Plugins.NexoraScreen.';
+          console.log('== info',await ev(`(async()=>JSON.stringify([APP_VER,NX_ARCH,await ${P}updInfo()]))()`));
+          console.log('== url mala',await ev(`${P}updStart({url:'https://example.com/a.exe',sha:'${'a'.repeat(64)}',now:true}).then(()=>'ACEPTADA',e=>'rechazada')`));
+          await ev(`${P}updStart(${JSON.stringify({url:process.env.U,sha:process.env.S,ver:'x'})}).then(()=>'ok')`);
+          for(let i=0;i<40;i++){const r=await ev(`(async()=>JSON.stringify(await ${P}updInfo()))()`);if(/true.*true/.test(r)){console.log('== bajada',r);break}await new Promise(r=>setTimeout(r,2000))}
+          ev(`${P&&'Capacitor.Plugins.App.exitApp()'}`);await new Promise(r=>setTimeout(r,1500));process.exit(0)})()
+          '@ | Set-Content t.mjs
+          node t.mjs
+          Start-Sleep 60
+          Write-Output "== despues $((Get-Item $exe).VersionInfo.ProductVersion)"
+          Write-Output "== abierta sola: $([bool](Get-Process 'Animes Nexora Plus' -ErrorAction SilentlyContinue))"

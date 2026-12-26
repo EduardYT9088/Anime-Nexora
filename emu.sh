@@ -1,4 +1,5 @@
 P=com.nexora.animesplus
+adb shell "echo '_ --disable-gpu --disable-gpu-compositing --disable-gpu-rasterization' > /data/local/tmp/webview-command-line"; adb shell wm size 480x800; adb shell wm density 160
 vc(){ adb shell dumpsys package $P | grep -m1 -o 'versionCode=[0-9]*'; }
 con(){ adb forward --remove-all; S=$(adb shell cat /proc/net/unix | grep -o "webview_devtools_remote_[0-9]*" | head -1); adb forward tcp:9333 localabstract:$S >/dev/null; }
 adb install vieja.apk | tail -1

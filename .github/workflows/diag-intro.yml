@@ -1,44 +1,20 @@
 name: diag-intro
 on: { push: { branches: [diag-intro] } }
-permissions: { contents: write }
 jobs:
-  copia:
+  t:
     runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy: { fail-fast: false, matrix: { api: [31, 34] } }
     steps:
+      - uses: actions/checkout@v4
       - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
         run: |
-          gh release download v1.0.7-prueba -R $R -p 'AnimesNexoraPlus.apk' -O vieja.apk
-          gh release view diag-upd -R $R >/dev/null 2>&1 || gh release create diag-upd -R $R --prerelease --latest=false --target diag-intro -t "Diagnóstico (se borra)" -n "Solo pruebas internas"
-          gh release upload diag-upd vieja.apk -R $R --clobber && echo "== copia lista $(sha256sum vieja.apk|cut -c1-12)"
-  pc:
-    runs-on: windows-latest
-    steps:
-      - shell: pwsh
-        env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
-        run: |
-          gh release download v1.0.7-prueba -R $env:R -p '*Instalador*' -O ins.exe
-          Start-Process ./ins.exe -ArgumentList '/S' -Wait
-          $exe = "$env:LOCALAPPDATA\Programs\animes-nexora-plus\Animes Nexora Plus.exe"
-          if (-not (Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Animes Nexora Plus.exe' | Select -First 1).FullName }
-          Write-Output "== exe $exe"
-          Write-Output "== antes $((Get-Item $exe).VersionInfo.ProductVersion)"
-          Start-Process $exe -ArgumentList '--remote-debugging-port=9222'
-          Start-Sleep 25
-          $a = gh api "repos/$env:R/releases/tags/v1.0.6" | ConvertFrom-Json
-          $as = $a.assets | ? { $_.name -match 'Instalador' }
-          $env:U = $as.browser_download_url; $env:S = $as.digest -replace 'sha256:',''
-          @'
-          (async()=>{const l=await (await fetch('http://127.0.0.1:9222/json')).json();const t=l.find(x=>x.type==='page'&&x.url.startsWith('app://'));
-          const w=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>w.onopen=r);let id=0;
-          const ev=e=>new Promise(r=>{const i=++id;const f=m=>{const d=JSON.parse(m.data);if(d.id===i){w.removeEventListener('message',f);r(d.result&&(d.result.result.value||d.result.exceptionDetails&&d.result.exceptionDetails.exception.description))}};w.addEventListener('message',f);w.send(JSON.stringify({id:i,method:'Runtime.evaluate',params:{expression:e,awaitPromise:true,returnByValue:true}}))});
-          const P='Capacitor.Plugins.NexoraScreen.';
-          console.log('== info',await ev(`(async()=>JSON.stringify([APP_VER,NX_ARCH,await ${P}updInfo()]))()`));
-          console.log('== url mala',await ev(`${P}updStart({url:'https://example.com/a.exe',sha:'${'a'.repeat(64)}',now:true}).then(()=>'ACEPTADA',e=>'rechazada')`));
-          await ev(`${P}updStart(${JSON.stringify({url:process.env.U,sha:process.env.S,ver:'x'})}).then(()=>'ok')`);
-          for(let i=0;i<40;i++){const r=await ev(`(async()=>JSON.stringify(await ${P}updInfo()))()`);if(/true.*true/.test(r)){console.log('== bajada',r);break}await new Promise(r=>setTimeout(r,2000))}
-          ev(`${P&&'Capacitor.Plugins.App.exitApp()'}`);await new Promise(r=>setTimeout(r,1500));process.exit(0)})()
-          '@ | Set-Content t.mjs
-          node t.mjs
-          Start-Sleep 60
-          Write-Output "== despues $((Get-Item $exe).VersionInfo.ProductVersion)"
-          Write-Output "== abierta sola: $([bool](Get-Process 'Animes Nexora Plus' -ErrorAction SilentlyContinue))"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          gh release download diag-upd -R $R -p vieja.apk
+          echo "U=https://github.com/$R/releases/download/v1.0.7-prueba/AnimesNexoraPlus.apk" >> $GITHUB_ENV
+          echo "SHA=$(gh api repos/$R/releases/tags/v1.0.7-prueba -q '.assets[]|select(.name=="AnimesNexoraPlus.apk")|.digest' | sed 's/sha256://')" >> $GITHUB_ENV
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, disable-animations: true, script: bash emu.sh }

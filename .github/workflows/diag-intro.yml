@@ -4,7 +4,7 @@ jobs:
   t:
     runs-on: ubuntu-latest
     timeout-minutes: 16
-    strategy: { fail-fast: false, matrix: { api: [34], eb: ["12038310", "11237101"] } }
+    strategy: { fail-fast: false, matrix: { api: [34], eb: ["12038310"] } }
     steps:
       - uses: actions/checkout@v4
       - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }

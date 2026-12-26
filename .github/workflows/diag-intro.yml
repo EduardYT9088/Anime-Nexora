@@ -3,8 +3,8 @@ on: { push: { branches: [diag-intro] } }
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
-    strategy: { fail-fast: false, matrix: { api: [31, 34] } }
+    timeout-minutes: 16
+    strategy: { fail-fast: false, matrix: { api: [33, 34, 35] } }
     steps:
       - uses: actions/checkout@v4
       - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
@@ -17,4 +17,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, disable-animations: true, script: bash emu.sh }
+        with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, ram-size: 4096M, cores: 3, emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none", disable-animations: true, script: bash emu.sh }

@@ -11,7 +11,7 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          gh release download diag-upd -R $R -p vieja.apk
+          gh release download v1.0.6 -R $R -p AnimesNexoraPlus.apk -O of106.apk; gh release download v1.0.7-prueba -R $R -p AnimesNexoraPlus.apk -O new.apk
           echo "U=https://github.com/$R/releases/download/v1.0.7-prueba/AnimesNexoraPlus.apk" >> $GITHUB_ENV
           echo "SHA=$(gh api repos/$R/releases/tags/v1.0.7-prueba -q '.assets[]|select(.name=="AnimesNexoraPlus.apk")|.digest' | sed 's/sha256://')" >> $GITHUB_ENV
       - uses: actions/setup-node@v4

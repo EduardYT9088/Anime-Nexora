@@ -5,21 +5,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
+          which ffprobe >/dev/null || (sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg >/dev/null)
           cat > t.py <<'P'
-          import subprocess,re,html
-          from urllib.parse import urljoin
+          import subprocess,re,html,struct
           UA="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
+          def raw(u,ref=""):
+              r=subprocess.run(["curl","-sL","--compressed","-m","40","-A",UA,"-e",ref,"-H","Origin: https://player.zilla-networks.com","-w","\n@@%{http_code}",u],capture_output=True).stdout
+              b,_,c=r.rpartition(b"\n@@");return c.decode(),b
           def g(u,ref=""):
-              r=subprocess.run(["curl","-sL","--compressed","-m","25","-A",UA,"-e",ref,"-w","\n@@%{http_code}",u],capture_output=True,text=True,errors="replace").stdout
-              b,_,c=r.rpartition("\n@@");return c,html.unescape(b)
-          c,h=g("https://animeav1.com/")
-          eps=list(dict.fromkeys(re.findall(r'href="(/media/[^"/]+/\d+)"',h)))[:8]+["/media/battle-spirits-re-zekkai-no-kuu/11","/media/one-piece/1","/media/naruto/1"]
-          print("== eps",len(eps))
+              c,b=raw(u,ref);return c,html.unescape(b.decode(errors="replace"))
+          _,h=g("https://animeav1.com/")
+          eps=list(dict.fromkeys(re.findall(r'href="(/media/[^"/]+/\d+)"',h)))[:14]+["/media/%s/1"%s for s in ("one-piece","naruto","dragon-ball-z","bleach","jujutsu-kaisen","chainsaw-man","sousou-no-frieren","spy-x-family","death-note")]
           for e in eps:
               c,b=g("https://animeav1.com"+e)
               for u in list(dict.fromkeys(re.findall(r'https://player\.zilla-networks\.com/play/[^"\\ ]+',b)))[:2]:
-                  m=u.replace("/play/","/m3u8/");c3,q=g(m,u)
-                  tags=sorted(set(re.findall(r"#(EXT[A-Z0-9-]+)",q)));segs=[l for l in q.splitlines() if l and l[0]!="#"]
-                  print("==",e,c3,tags,"n",len(segs),segs[:1]);[print("==   ",l[:300]) for l in q.splitlines() if re.match(r"#EXT-X-(MEDIA:|STREAM|MAP|KEY)",l)][:8]
+                  m=u.replace("/play/","/m3u8/");_,q=g(m,u);i=re.search(r'MAP:URI="([^"]+)"',q);s=[l for l in q.splitlines() if l and l[0]!="#"]
+                  if not i:continue
+                  ci,a=raw(i.group(1),u);cs,d=raw(s[3],u)
+                  fc=[x.decode() for x in re.findall(rb'(mp4a|Opus|ac-3|ec-3|fLaC|avc1|avc3|hev1|hvc1|av01|vp09)',a)]
+                  open("x.mp4","wb").write(a+d);o=subprocess.run(["ffprobe","-v","error","-show_entries","stream=codec_name,profile,channels,sample_rate,height","-of","csv=p=0","x.mp4"],capture_output=True,text=True)
+                  print("==",e,ci,cs,len(a),len(d),fc,o.stdout.split("\n")[:3],o.stderr[:120].replace("\n"," "))
           P
           python3 t.py

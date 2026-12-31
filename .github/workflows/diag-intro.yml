@@ -1,20 +1,51 @@
 name: diag-intro
 on: { push: { branches: [diag-intro] } }
 jobs:
-  t:
+  pc:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
+        run: |
+          gh release download v1.0.7-prueba -R $env:R -p '*.exe'
+          gh release download v1.0.6 -R $env:R -p '*Instalador*'
+          function Cerrar { Get-Process | ? { $_.ProcessName -like '*Nexora*' } | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 5 }
+          $exe = "$env:LOCALAPPDATA\Programs\Animes Nexora Plus\Animes Nexora Plus.exe"
+          Start-Process ./AnimesNexoraPlus-PC-Instalador-v1.0.6.exe -ArgumentList '/S' -Wait; Start-Sleep 5; Write-Output "== 64 base $((Get-Item $exe).VersionInfo.ProductVersion)"
+          Start-Process ./AnimesNexoraPlus-PC-Instalador-v1.0.7.exe -ArgumentList '/S' -Wait; Start-Sleep 5; Write-Output "== 64 encima $((Get-Item $exe).VersionInfo.ProductVersion)"
+          Start-Process $exe -ArgumentList '--remote-debugging-port=9222'; node pc.mjs 64bits; Cerrar
+          $u = (Get-ChildItem (Split-Path $exe) -Filter 'Uninstall*.exe' | Select -First 1).FullName; Start-Process $u -ArgumentList '/S' -Wait; Start-Sleep 15
+          Start-Process ./AnimesNexoraPlus-PC-32bits-v1.0.7.exe -ArgumentList '/S' -Wait; Start-Sleep 5
+          $b=[IO.File]::ReadAllBytes($exe); $o=[BitConverter]::ToInt32($b,60); Write-Output ("== 32 maquina {0:x} (14c = 32 bits)" -f [BitConverter]::ToUInt16($b,$o+4))
+          Start-Process $exe -ArgumentList '--remote-debugging-port=9222'; node pc.mjs 32bits; Cerrar
+          Start-Process ./AnimesNexoraPlus-PC-Portable-v1.0.7.exe -ArgumentList '--remote-debugging-port=9222'; node pc.mjs portable; Cerrar
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-pc, path: "shot-*" }
+  android:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
-    strategy: { fail-fast: false, matrix: { api: [34, 35], eb: ["12038310"] } }
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: a8-32bits, api: 26, target: google_apis, arch: x86, prof: pixel }
+          - { n: a11-32bits, api: 30, target: google_apis, arch: x86, prof: pixel }
+          - { n: a12-64bits, api: 31, target: google_apis, arch: x86_64, prof: pixel }
+          - { n: tv, api: 31, target: android-tv, arch: x86, prof: tv_1080p }
     steps:
       - uses: actions/checkout@v4
       - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          gh release download diag-upd -R $R -p vieja.apk; gh release download v1.0.7-prueba -R $R -p AnimesNexoraPlus.apk -O new.apk
-          echo "U=https://github.com/$R/releases/download/v1.0.7-prueba/AnimesNexoraPlus.apk" >> $GITHUB_ENV
-          echo "SHA=$(gh api repos/$R/releases/tags/v1.0.7-prueba -q '.assets[]|select(.name=="AnimesNexoraPlus.apk")|.digest' | sed 's/sha256://')" >> $GITHUB_ENV
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+          gh release download v1.0.6 -R $R -p AnimesNexoraPlus.apk -O vieja.apk; gh release download v1.0.7-prueba -R $R -p AnimesNexoraPlus.apk -O new.apk
+          echo "== librerias nativas: $(unzip -l new.apk | grep -oE 'lib/[^/]+' | sort | uniq -c | tr '\n' ' ')"
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: "${{ matrix.api }}", target: google_apis, arch: x86_64, emulator-build: "${{ matrix.eb }}", ram-size: 4096M, cores: 3, emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none", disable-animations: true, script: bash emu.sh }
+        with: { api-level: "${{ matrix.api }}", target: "${{ matrix.target }}", arch: "${{ matrix.arch }}", profile: "${{ matrix.prof }}", ram-size: 3072M, disable-animations: true, script: "bash emu.sh ${{ matrix.n }}" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shots-${{ matrix.n }}", path: "shot-*" }

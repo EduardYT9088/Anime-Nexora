@@ -1074,7 +1074,20 @@ html:not(.xmas) .xhat{display:none}
 @media (orientation:landscape){#xgreet{font-size:clamp(10px,2.75vh,62px)}}
 html.lite #xgreet .fl{animation-duration:var(--fd,7s)!important}html.lite #xgreet .xs{animation-duration:2.2s!important}html.lite .xgsh{animation-duration:3.6s!important}html.lite #xgreet h2{animation-duration:6s!important}html.lite .xgglow{animation-duration:2.2s!important}html.lite #xgreet.go .xgc{animation-duration:.7s!important}
 html.lite #xgreet .fl,html.lite #xgreet .xs,html.lite .xgsh,html.lite #xgreet h2,html.lite .xgglow{animation-iteration-count:infinite!important}
-@media (prefers-reduced-motion:reduce){#xgreet *{animation:none!important}.xgc{transform:none!important}}
+/* Año Nuevo: misma tarjeta, de noche y con fuegos artificiales */
+.ny .xgin{background:radial-gradient(circle at 50% 0,#6d28d9 0,rgba(109,40,217,0) 58%) padding-box,linear-gradient(180deg,#1b1147,#2a1468 48%,#0d0826) padding-box,linear-gradient(135deg,#fff3b8,#f59e0b 22%,#fff7cf 42%,#d98508 62%,#fff3b8 82%,#f59e0b) border-box}
+.ny .xgc{padding-top:5.4em}.ny .xgglow{top:-8.6em;background:radial-gradient(closest-side,rgba(255,214,110,.6),rgba(168,85,247,.28) 55%,rgba(168,85,247,0))}
+.nyn{position:absolute;left:-1em;right:-1em;top:-.62em;font:800 6.9em/1.15 var(--fd);letter-spacing:-.03em;text-align:center;filter:drop-shadow(0 .035em 0 #a85a06) drop-shadow(0 .08em .09em rgba(0,0,0,.55))}
+.nyn span{display:inline-block;background:linear-gradient(180deg,#fffdf0 12%,#ffe07a 42%,#f7a51c 64%,#ffeaa0 88%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#ffd75e;padding:0 .02em}
+#xgreet.ny p{color:#e9e3ff}
+.nyc{position:relative;display:inline-block;margin-top:.9em;padding:.42em 1em;border-radius:2em;background:rgba(255,215,94,.14);border:1px solid rgba(255,215,94,.5);color:#ffe9a8;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ny #xg-ok{color:#2a1468}
+.fw{position:absolute;transform:scale(0);opacity:0;animation:nyf 3.4s ease-out infinite}
+.fw line{stroke-width:2.2;stroke-linecap:round}
+@keyframes nyf{0%{transform:scale(0);opacity:0}8%{opacity:1}42%{transform:scale(1);opacity:1}70%,100%{transform:scale(1.12) translateY(5%);opacity:0}}
+#xgreet.ny .fl{border-radius:2px}
+html.lite .fw{animation-duration:3.4s!important;animation-iteration-count:infinite!important}
+@media (prefers-reduced-motion:reduce){.fw{opacity:.8!important;transform:none!important}#xgreet *{animation:none!important}.xgc{transform:none!important}}
 .xmas #v-home .topbar{position:relative;padding-top:calc(var(--xlh,52px) - 12px)}
 .tv .xlights{top:-14px}
 .tv.xmas #v-home .topbar{padding-top:calc(var(--xlh,62px) - 16px)}
@@ -4964,13 +4977,32 @@ const LICENSE_TXT='Licencia Nexora Eduard Gamer\nCopyright (c) 2026 Nexora Eduar
 paintSettings();loadHome();paintPP();
 setTimeout(()=>$('#intro').classList.add('off'),2800);
 /* saludo de Navidad: solo en diciembre y una sola vez por equipo; se cierra con el botón, tocando fuera o con cualquier tecla */
-let greetEnd=null;(()=>{const g=$('#xgreet'),d=new Date();if(!g||d.getMonth()!==11||store.get('nx_greet3',0)===d.getFullYear())return;
+let greetEnd=null;(()=>{const g=$('#xgreet'),d=new Date();if(!g)return;
+  /* del 31 de diciembre al 6 de enero: Año Nuevo; el resto de diciembre: Navidad. Cada una sale una sola vez */
+  const eve=d.getMonth()===11&&d.getDate()===31,ny=eve||(d.getMonth()===0&&d.getDate()<=6),yr=d.getFullYear()+(eve?1:0),gk=ny?'nx_ny':'nx_greet3';
+  if((!ny&&d.getMonth()!==11)||store.get(gk,0)===yr)return;
+  if(ny)nyCard(g,yr,eve);
   g.classList.remove('hide');const key=e=>{e.preventDefault();e.stopImmediatePropagation();greetEnd&&greetEnd()};
-  setTimeout(()=>{const n=isTV?18:26;let h='';for(let k=0;k<n;k++){const z=Math.random(),sz=(isTV?3:2)+z*(isTV?7:5),t=9-z*4.5+Math.random()*2;h+=`<span class="fl" style="left:${(Math.random()*100).toFixed(1)}%;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;opacity:${(.4+z*.5).toFixed(2)};--sx:${Math.round(Math.random()*70-35)}px;--fd:${t.toFixed(1)}s;animation-delay:-${(Math.random()*t).toFixed(1)}s"></span>`}g.insertAdjacentHTML('afterbegin',h);
-    try{document.documentElement.style.setProperty('--xtree',`url(${XTREE})`)}catch(e){}},0);
-  setTimeout(()=>{store.set('nx_greet3',d.getFullYear());g.classList.add('go');
+  setTimeout(()=>{const n=isTV?18:26;let h='';for(let k=0;k<n;k++){const z=Math.random(),sz=(isTV?3:2)+z*(isTV?7:5),t=9-z*4.5+Math.random()*2;h+=`<span class="fl" style="left:${(Math.random()*100).toFixed(1)}%;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;${ny?`height:${(sz*1.9).toFixed(1)}px;background:${['#ffd75e','#f472b6','#a78bfa','#67e8f9','#fff'][k%5]};`:''}opacity:${(.4+z*.5).toFixed(2)};--sx:${Math.round(Math.random()*70-35)}px;--fd:${t.toFixed(1)}s;animation-delay:-${(Math.random()*t).toFixed(1)}s"></span>`}g.insertAdjacentHTML('afterbegin',h);
+    if(!ny)try{document.documentElement.style.setProperty('--xtree',`url(${XTREE})`)}catch(e){}},0);
+  setTimeout(()=>{store.set(gk,yr);g.classList.add('go');
     greetEnd=()=>{if(!greetEnd)return false;greetEnd=null;removeEventListener('keydown',key,true);g.classList.add('off');setTimeout(()=>g.remove(),600);return true};
     setTimeout(()=>{if(!greetEnd)return;addEventListener('keydown',key,true);g.onclick=e=>{if(!e.target.closest('.xgc')||e.target.closest('#xg-ok'))greetEnd&&greetEnd()}},600)},2900)})();
+
+/* tarjeta de Año Nuevo: ciudad de noche, fuegos artificiales y, el 31, la cuenta regresiva */
+function nyCard(g,yr,eve){
+  const col=['#ffd75e','#f472b6','#a78bfa','#67e8f9','#86efac','#fb923c'];
+  const fw=(css,c,dl)=>{let l='';for(let i=0;i<16;i++){const a=i*Math.PI/8,r1=i%2?16:22,r2=i%2?33:46;l+=`<line x1="${(50+Math.cos(a)*r1).toFixed(1)}" y1="${(50+Math.sin(a)*r1).toFixed(1)}" x2="${(50+Math.cos(a)*r2).toFixed(1)}" y2="${(50+Math.sin(a)*r2).toFixed(1)}" stroke="${i%2?'#fff':c}"/>`}return `<svg class="fw" viewBox="0 0 100 100" aria-hidden="true" style="${css};animation-delay:${dl}s">${l}</svg>`};
+  /* silueta de la ciudad con ventanas encendidas */
+  let x=0,b='',w='',k=7;const rnd=()=>(k=(k*73+41)%211)/211;while(x<340){const bw=22+Math.round(rnd()*20),h=84+Math.round(rnd()*70);b+=`<rect x="${x}" y="${344-h}" width="${bw+1}" height="${h}"/>`;for(let yy=344-h+7;yy<336;yy+=11)for(let xx=x+5;xx<x+bw-5;xx+=8)if(rnd()>.55)w+=`<rect x="${xx}" y="${yy}" width="3.4" height="4.6" rx=".8"/>`;x+=bw}
+  g.classList.add('ny');g.setAttribute('aria-label',`¡Feliz Año Nuevo ${yr}, familia Nexora!`);
+  g.innerHTML=fw('left:3%;top:6%;width:11em',col[0],.2)+fw('right:2%;top:10%;width:13em',col[1],1.1)+fw('left:8%;bottom:9%;width:9em',col[3],2)+fw('right:7%;bottom:7%;width:10em',col[2],2.7)+(innerWidth>innerHeight?fw('left:21%;top:34%;width:12em',col[4],1.6)+fw('right:21%;top:40%;width:11em',col[5],.6):'')
+   +`<div class="xgc"><div class="xgglow"></div><div class="xgin"><svg class="xgbk" viewBox="0 0 340 344" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#150b3d" opacity=".8">${b}</g><g fill="#ffd97a" opacity=".4">${w}</g></svg>${fw('left:-1.4em;top:-1em;width:6em',col[1],.7)}${fw('right:-1.4em;top:-.6em;width:6em',col[3],1.9)}<div class="xgsh"></div></div>
+   <div class="nyn" aria-hidden="true"><span>${yr}</span></div><h2>¡Feliz Año Nuevo,<br>familia Nexora!</h2><p>Que el ${yr} venga lleno de anime.</p>${eve?'<div class="nyc"></div>':''}<button id="xg-ok">${eve?'¡A celebrar!':'¡Feliz año!'}</button></div>`;
+  if(eve){const c=g.querySelector('.nyc'),end=new Date(yr,0,1).getTime(),z=n=>String(n).padStart(2,'0');
+    const t=()=>{if(!c.isConnected)return clearInterval(iv);const s=Math.ceil((end-Date.now())/1000);if(s<=0){c.textContent=`¡Ya es ${yr}!`;return clearInterval(iv)}c.textContent=`Faltan ${z(Math.floor(s/3600))}:${z(Math.floor(s/60)%60)}:${z(s%60)}`};
+    const iv=setInterval(t,1000);t()}
+}
 
 /* ================= CONTROL REMOTO (Android TV) ================= */
 let KBD=false;
@@ -5222,7 +5254,7 @@ async function quietUpdate(u,manual){UPD=null;
   const auto=cfg.autofix!==false&&inf.can&&u.sha&&inf.fail!==u.ver;
   if(auto){try{await NXS.updStart({url:u.url,sha:u.sha,ver:u.ver});if(!manual&&Date.now()-st.t<3*864e5)return false}catch(e){}}
   if(!manual&&Date.now()-st.seen<864e5)return false;
-  const show=n=>{if(!manual&&(stack.length||$('#sheet').classList.contains('on')||$('#langdlg').classList.contains('on')||document.querySelector('#xgreet.on')))return n<40&&setTimeout(()=>show(n+1),4000);
+  const show=n=>{if(!manual&&(stack.length||$('#sheet').classList.contains('on')||$('#langdlg').classList.contains('on')||document.querySelector('#xgreet.go:not(.off)')))return n<40&&setTimeout(()=>show(n+1),4000);
     st.seen=Date.now();store.set('nx_quiet',st);
     sheet(`<h3>Hay un arreglo listo</h3><p class="lg-why">La versión ${esc(u.ver)} corrige errores.</p><div class="dbox unotes" style="margin-top:12px">${notesHTML(u.notes)}</div><div class="btnrow" style="margin-top:16px"><button class="btn" id="qu-no" style="flex:1;background:var(--s2)">Después</button><button class="btn pri" id="qu-go" style="flex:1">Instalar</button></div>`);
     $('#qu-no').onclick=()=>{$('#sheet').classList.remove('on');dlFocusBack()};

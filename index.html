@@ -5235,11 +5235,13 @@ function notesHTML(t){
   return paras.map(p=>`<p>${esc(p)}</p>`).join('')+(items.length?`<ul>${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:'')}
 async function checkUpdate(manual){
   if(APP_VER.includes('dev')){if(manual)toast('Versión de prueba: instala el APK para buscar actualizaciones');return false}
-  try{const{data}=await get(`https://api.github.com/repos/${REPO}/releases?per_page=15`,{'Accept':'application/vnd.github+json','User-Agent':'Nexora-App'});
-    const vr=r=>String(r.tag_name||'').replace(/^v/i,''),all=(typeof data==='string'?JSON.parse(data):data).filter(r=>r&&!r.draft&&!r.prerelease&&/^v?\d+(\.\d+)+$/.test(r.tag_name||'')&&cmpVer(vr(r),APP_VER)>0).sort((a,b)=>cmpVer(vr(b),vr(a)));
-    if(!all.length){if(manual)toast(`Ya tienes la última versión (v${APP_VER})`);return false}
-    /* se baja siempre la más nueva; si entre medias hubo una versión con novedades, sale la pantalla de actualizar */
-    const r=all[0],ver=vr(r),big=all.find(x=>!/arreglos/i.test(x.name||''));
+  try{const H={'Accept':'application/vnd.github+json','User-Agent':'Nexora-App'},js=d=>typeof d==='string'?JSON.parse(d):d,vr=x=>String(x.tag_name||'').replace(/^v/i,''),fix=x=>/arreglos/i.test(x.name||'');
+    /* manda siempre la que GitHub marca como última: en la lista siguen versiones viejas con número más alto (v1.2.7) */
+    const r=js((await get(`https://api.github.com/repos/${REPO}/releases/latest`,H)).data),ver=vr(r);
+    if(!ver||cmpVer(ver,APP_VER)<=0){if(manual)toast(`Ya tienes la última versión (v${APP_VER})`);return false}
+    /* si la última es solo de arreglos pero antes hubo una con novedades que no tiene, sale la pantalla de actualizar */
+    let big=fix(r)?null:r;
+    if(!big)try{big=js((await get(`https://api.github.com/repos/${REPO}/releases?per_page=30`,H)).data).filter(x=>x&&!x.draft&&!x.prerelease&&!fix(x)&&/^v?\d+(\.\d+)+$/.test(x.tag_name||'')&&cmpVer(vr(x),APP_VER)>0&&cmpVer(vr(x),ver)<0).sort((a,b)=>cmpVer(vr(b),vr(a)))[0]||null}catch(e){}
     const rx=!window.NX_PC?/\.apk$/i:window.NX_ARCH==='ia32'?/PC-32bits.*\.exe$/i:/PC.*Instalador.*\.exe$/i;
     const apk=(r.assets||[]).find(a=>rx.test(a.name)&&(!a.state||a.state==='uploaded'));if(!apk){if(manual)toast('La nueva versión aún se está publicando');return false}
     const must=true; /* las actualizaciones con novedades son obligatorias */

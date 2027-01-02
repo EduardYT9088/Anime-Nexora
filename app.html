@@ -3316,8 +3316,8 @@ function homeSave(i,list){try{const c=store.get('nx_homec',null)||{};if(!c.r||c.
   const L=list.slice(0,20).map(a=>{const o={};['url','title','image','type','year','epNum','epImg','esTitle','provider','dub','id'].forEach(k=>{if(a[k]!==undefined)o[k]=a[k]});return o});
   if(i==='h')c.h=L;else c.r[i]=L;c.t=Date.now();store.set('nx_homec',c)}catch(e){}}
 /* «Episodios recientes» se pone al día solo cada vez que se consultan los estrenos, sin mover lo demás */
-const recUniq=l=>l.filter((a,k,arr)=>arr.findIndex(x=>x.url===a.url)===k),recKey=a=>a.url+'#'+a.epNum;
-function paintRecent(l){try{const i=ROWS.findIndex(r=>r.k==='eps'),el=$('#r'+i);if(!el||!l||!l.length)return;l=recUniq(l);const sg=l.map(recKey).join('|');if(el.dataset.sg===sg)return;
+const recUniq=l=>l.filter((a,k,arr)=>arr.findIndex(x=>x.url===a.url)===k),recKey=a=>a.url+'#'+a.epNum;let RECK=null;
+function paintRecent(l){try{if(l&&l.length)RECK=new Set(l.map(recKey));const i=ROWS.findIndex(r=>r.k==='eps'),el=$('#r'+i);if(!el||!l||!l.length)return;l=recUniq(l);const sg=l.map(recKey).join('|');if(el.dataset.sg===sg)return;
   /* con el control remoto dentro de la fila se espera, para no perder la selección */
   if(el.contains(document.activeElement)&&KBD)return;
   const x=el.scrollLeft;el.innerHTML=l.map(epCard).join('');el.dataset.sg=sg;el.scrollLeft=x;scheduleLat();homeSave(i,l)}catch(e){}}
@@ -3333,8 +3333,8 @@ async function refreshNow(){
       if((d.episodes||[]).length){D.data.episodes=d.episodes;D.eps=[...d.episodes].sort((a,b)=>parseFloat(a.number)-parseFloat(b.number));paintFacts();paintCont();if(stack.includes('epv'))renderEpisodes()}
       const n=D.eps.length-n0;toast(n>0?(n===1?'Hay 1 episodio nuevo':`Hay ${n} episodios nuevos`):'No hay episodios nuevos todavía')}
     else if(tab==='explore'){await exploreLoad(true);toast('Actualizado')}
-    else{const c=(store.get('nx_homec',null)||{}).r||{},old=new Set((c[ROWS.findIndex(r=>r.k==='eps')]||[]).map(recKey));
-      LATEST.p=null;const l=recUniq(await latestAll()),n=old.size?l.filter(a=>!old.has(recKey(a))).length:0;
+    else{const old=RECK;
+      LATEST.p=null;const l=recUniq(await latestAll()),n=old?l.filter(a=>!old.has(recKey(a))).length:0;
       const v=$('#v-home'),y=v.scrollTop;loadHome();v.scrollTop=y;
       toast(n?(n===1?'1 episodio nuevo':`${n} episodios nuevos`):'Ya tienes lo más nuevo')}
   }catch(e){toast('No se pudo actualizar. Revisa tu internet')}

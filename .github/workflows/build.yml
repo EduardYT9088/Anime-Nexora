@@ -17,7 +17,7 @@ env:
   APP_NAME: "Animes Nexora Plus"
   # Tipo de versión: "normal" = con novedades (pantalla de actualizar) · "silenciosa" = solo arreglos (se instala sola donde se puede)
   APP_TIPO: "normal"
-  APP_VERSION: "1.0.7"   # <- cambia aquí la versión del APK
+  APP_VERSION: "1.0.8"   # <- cambia aquí la versión del APK
   # Comentarios (Supabase): pega aquí la "Project URL" y la clave pública ("anon" o "publishable")
   NX_SB_URL: "https://qgegxgofamiebbtuwcsj.supabase.co"
   NX_SB_KEY: "sb_publishable_ull4fHQH2eor5-diCZ5OtA_SZ6P5geu"

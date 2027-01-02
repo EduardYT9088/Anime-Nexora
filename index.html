@@ -4558,8 +4558,9 @@ function pfLoader(){if(PfLoader||!window.Hls)return PfLoader;const Base=nxLoader
     abort(){this._pfab=true;try{super.abort()}catch(e){}}};return PfLoader}
 /* MP4 que solo se entregan con el Referer de su página: en el teléfono pasan por el puente local de la app (127.0.0.1) */
 const PXREF=[[/(^|\.)mp4upload\.com$/i,'https://www.mp4upload.com/'],[/(^|\.)vidcache\.net$/i,'https://www.yourupload.com/']];let PXP=null;
-async function pxWrap(u){if(window.NX_PC||!NXS)return u;let ref=null;try{const h=new URL(u).hostname;for(const [r,x] of PXREF)if(r.test(h)){ref=x;break}}catch(e){}if(!ref)return u;
-  try{if(PXP===null){const r=await NXS.proxyPort();PXP=(r&&+r.port)||0}}catch(e){PXP=0}return PXP?`http://127.0.0.1:${PXP}/p?u=${encodeURIComponent(u)}&r=${encodeURIComponent(ref)}`:u}
+let PXK='';
+async function pxWrap(u){if(!NXS||!NXS.proxyPort)return u;let ref=null;try{const h=new URL(u).hostname;for(const [r,x] of PXREF)if(r.test(h)){ref=x;break}}catch(e){}if(!ref)return u;
+  try{if(PXP===null){const r=await NXS.proxyPort();PXP=(r&&+r.port)||0;PXK=r&&r.key||''}}catch(e){PXP=0}return PXP?`http://127.0.0.1:${PXP}/p?u=${encodeURIComponent(u)}&r=${encodeURIComponent(ref)}${PXK?'&k='+PXK:''}`:u}
 async function attach(url,type,tk){if(type!=='hls'){try{url=await pxWrap(url)}catch(e){}if(tk!==P.tk)return}
   await loadHls();if(tk!==P.tk)return;
   if(P.hls){try{P.hls.destroy()}catch(e){}P.hls=null}
@@ -4818,6 +4819,21 @@ function stallWatch(){const h=P.hls;if(!h||!h.levels||h.levels.length<2||V.curre
   clearTimeout(STALLT);STALLT=setTimeout(()=>{if(P.hls!==h||V.readyState>=3||V.paused&&!V.seeking)return;const now=Date.now();STALL=STALL.filter(t=>now-t<90000);STALL.push(now);
     const cur=h.currentLevel>=0?h.currentLevel:h.loadLevel;if(cur>0&&(STALL.length>=2||isTV)){const cap=cur-1;h.autoLevelCapping=cap;h.nextLevel=cap;STALL=[];
       clearTimeout(h.__capT);h.__capT=setTimeout(()=>{if(P.hls===h)h.autoLevelCapping=-1},4*60000)}},2500)}
+/* Si un servidor se traba a cada rato (o el aparato no puede con ese video), la app pasa sola a otro en el mismo minuto.
+   Como mucho 2 cambios por episodio: si sigue igual, lo lento es el internet y cambiar no ayudaría */
+const SW={ep:'',n:0,st:[],dr:0,tt:0,bad:0,k:0};
+setInterval(()=>{if(P.mode!=='video'||P.isLocal||P.off||!P.ep||!stack.includes('player')||document.hidden)return;
+  if(SW.ep!==P.ep.url){SW.ep=P.ep.url;SW.n=0}
+  if(SW.tk!==P.tk){SW.tk=P.tk;SW.st=[];SW.dr=SW.tt=SW.bad=SW.k=0;SW.t0=0}
+  if(V.paused||V.ended||V.seeking||V.currentTime<3)return;const now=Date.now();SW.t0=SW.t0||now;
+  if(V.readyState<3&&now-SW.t0>4000)SW.st.push(now);SW.st=SW.st.filter(t=>now-t<150e3);
+  if(++SW.k%10===0&&V.getVideoPlaybackQuality){const q=V.getVideoPlaybackQuality(),d=q.droppedVideoFrames-SW.dr,t=q.totalVideoFrames-SW.tt;SW.dr=q.droppedVideoFrames;SW.tt=q.totalVideoFrames;if(t>120&&V.readyState>=3)SW.bad=d/t>.3?SW.bad+1:0}
+  const slow=SW.st.length>=14,heavy=SW.bad>=2;if(!slow&&!heavy)return;
+  const h=P.hls;if(slow&&h&&h.levels&&h.levels.length>1&&h.autoLevelEnabled&&h.currentLevel>0)return;   /* primero baja la calidad */
+  SW.st=[];SW.bad=0;const l=P.servers[P.lang]||[],it=l[P.idx],skip=P.skip||(P.skip=new Set());if(!it||SW.n>=2)return;
+  if(slow)spdLearn(it.url,20000);skip.add(it.url);
+  const nm=it.server||'Este servidor';if(!l.some(x=>SRC.canResolve(x)&&!skip.has(x.url)))return;
+  SW.n++;P.resume=V.currentTime;const tk=++P.tk;P.diag=[];P.alts=[];resetMedia();toast(heavy?`${nm} es muy pesado para este equipo. Se cambia de servidor`:`${nm} va lento. Se cambia de servidor`,4000);playLang(tk,skip)},1000);
 V.addEventListener('canplay',()=>{if(P.mode==='video')loader(false)});
 V.addEventListener('play',paintPP);V.addEventListener('pause',paintPP);
 V.addEventListener('progress',paintBuf);

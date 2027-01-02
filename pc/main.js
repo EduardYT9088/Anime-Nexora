@@ -492,6 +492,49 @@ app.whenReady().then(() => {
   DLDIR = path.resolve(DLDIR);
   dlLoad(); registerApp(); createWindow(); setTimeout(dlRun, 4000); setTimeout(adList, 1500);
 });
+/* ---------- Puente local de video: MP4Upload limita la velocidad de CADA conexión, así que se piden varias partes a la vez ---------- */
+const PXCH = 1 << 20, PXN = 6, PXHOST = /(^|\.)(mp4upload\.com|vidcache\.net)$/i;
+let pxPort = null; const pxKey = require('crypto').randomBytes(12).toString('hex');
+async function pxPart(fx, u, h, a, b, ac) {
+  const d = Buffer.alloc(b - a + 1); let got = 0, err = null;
+  for (let t = 0; t < 4 && got < d.length && !ac.signal.aborted; t++) {
+    if (t) await new Promise(r => setTimeout(r, 300 * t));
+    try {
+      const r = await fx(u, { headers: { ...h, Range: `bytes=${a + got}-${b}` }, signal: ac.signal }); if (r.status !== 206) throw new Error('respondió ' + r.status);
+      const rd = r.body.getReader(); for (;;) { let tm; const x = await Promise.race([rd.read(), new Promise((_, j) => { tm = setTimeout(() => { rd.cancel().catch(() => { }); j(new Error('sin datos')); }, 15000); })]).finally(() => clearTimeout(tm)); if (x.done) break; d.set(x.value.subarray(0, d.length - got), got); got += x.value.length; t = 0; if (got >= d.length) break; }
+    } catch (e) { err = e; }
+  }
+  if (got < d.length) throw err || new Error('parte incompleta');
+  return d;
+}
+async function pxServe(fx, q, s, u, ref) {
+  const m = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range || 'bytes=0-'); if (!m) { s.writeHead(416); return s.end(); }
+  const a = +m[1]; let end = m[2] ? +m[2] : -1; const ac = new AbortController(), h = { Referer: ref, 'User-Agent': q.headers['user-agent'] || '' };
+  s.on('close', () => ac.abort());
+  const write = d => new Promise(r => { if (s.destroyed) return r(); if (s.write(d)) return r(); const f = () => { s.off('drain', f); s.off('close', f); r(); }; s.on('drain', f); s.on('close', f); });
+  try {
+    const r = await fx(u, { headers: { ...h, Range: `bytes=${a}-${end >= 0 ? Math.min(end, a + PXCH - 1) : a + PXCH - 1}` }, signal: ac.signal });
+    const cr = /bytes (\d+)-(\d+)\/(\d+)/.exec(r.headers.get('content-range') || ''); if (r.status !== 206 || !cr || +cr[1] !== a) { ac.abort(); s.writeHead(r.status === 206 ? 502 : r.status); return s.end(); }
+    const total = +cr[3], e0 = +cr[2], last = end >= 0 ? Math.min(end, total - 1) : total - 1;
+    s.writeHead(206, { 'Content-Range': `bytes ${a}-${last}/${total}`, 'Content-Length': last - a + 1, 'Content-Type': r.headers.get('content-type') || 'video/mp4', 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*' });
+    const Q = []; let next = e0 + 1; const fill = n => { while (next <= last && Q.length < n) { const x = next, y = Math.min(last, x + PXCH - 1); const p = pxPart(fx, u, h, x, y, ac); p.catch(() => { }); Q.push(p); next = y + 1; } };
+    fill(PXN - 1);
+    let pos = a; try { const rd = r.body.getReader(); while (pos <= e0) { const x = await rd.read(); if (x.done) break; await write(Buffer.from(x.value)); pos += x.value.length; } } catch (e) { }
+    if (pos <= e0) await write(await pxPart(fx, u, h, pos, e0, ac));
+    while ((Q.length || next <= last) && !s.destroyed) { fill(PXN); await write(await Q.shift()); }
+    s.end();
+  } catch (e) { s.destroy(); } finally { ac.abort(); }
+}
+/* FIN puente */
+ipcMain.handle('proxyPort', () => pxPort || (pxPort = new Promise(res => {
+  const sv = require('http').createServer((q, s) => {
+    const p = new URL(q.url, 'http://x'), u = p.searchParams.get('u') || '', r = p.searchParams.get('r') || ''; let ok = false; try { ok = p.searchParams.get('k') === pxKey && PXHOST.test(new URL(u).hostname); } catch (e) { }
+    if (!ok || q.method !== 'GET') { s.writeHead(403); return s.end(); }
+    pxServe((x, o) => net.fetch(x, o), q, s, u, r);
+  });
+  sv.on('error', () => res({ port: 0 })); sv.listen(0, '127.0.0.1', () => res({ port: sv.address().port, key: pxKey }));
+})));
+
 /* ---------- Arreglos silenciosos: se bajan por dentro y se instalan al cerrar la app ---------- */
 const UPSRC = 'https://github.com/EduardYT9088/Anime-Nexora/releases/download/';
 const updDir = () => path.join(app.getPath('userData'), 'arreglo');

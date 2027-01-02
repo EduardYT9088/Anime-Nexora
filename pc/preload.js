@@ -47,7 +47,7 @@ const Plugins = {
     tapAt: ok(),
     dlStart: call('dlStart'), dlList: call('dlList'), dlRemove: call('dlRemove'), dlRetry: call('dlRetry'),
     openDownloads: call('dlFolder'),
-    updInfo: call('updInfo'), updStart: call('updStart'), updStop: call('updStop'),
+    proxyPort: call('proxyPort'), updInfo: call('updInfo'), updStart: call('updStart'), updStop: call('updStop'),
     addListener: (ev, fn) => on('NexoraScreen', ev, fn)
   }
 };

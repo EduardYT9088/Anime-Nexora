@@ -965,6 +965,67 @@ jobs:
                   } catch (Exception e) { pxPort = 0; }
                   return pxPort;
               }
+              /* PX-MULTI: estos servidores limitan la velocidad de CADA conexión (1,5-2,5 Mbps) y el video se trababa en las escenas pesadas.
+                 Se piden varias partes a la vez y se entregan en orden. Devuelve false si el servidor no admite partes (se sigue como antes) */
+              static final int PX_CH = 1 << 20; static int pxConns = 6;
+              static java.net.HttpURLConnection pxOpen(String target, String ref, String ua, long a, long b) throws Exception {
+                  java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(target).openConnection();
+                  c.setConnectTimeout(12000); c.setReadTimeout(15000); c.setInstanceFollowRedirects(true);
+                  if (ua != null) c.setRequestProperty("User-Agent", ua);
+                  if (ref != null) c.setRequestProperty("Referer", ref);
+                  c.setRequestProperty("Accept-Encoding", "identity"); c.setRequestProperty("Range", "bytes=" + a + "-" + b);
+                  return c;
+              }
+              /* una parte completa; si la conexión se corta, sigue desde donde quedó */
+              static byte[] pxPart(String target, String ref, String ua, long a, long b, java.util.concurrent.atomic.AtomicBoolean stop) throws Exception {
+                  byte[] d = new byte[(int) (b - a + 1)]; int got = 0; Exception last = null;
+                  for (int t = 0; t < 4 && got < d.length && !stop.get(); t++) {
+                      if (t > 0) Thread.sleep(300L * t);
+                      java.net.HttpURLConnection c = null;
+                      try {
+                          c = pxOpen(target, ref, ua, a + got, b);
+                          if (c.getResponseCode() != 206) throw new Exception("respondió " + c.getResponseCode());
+                          try (java.io.InputStream is = c.getInputStream()) { int n; while (got < d.length && !stop.get() && (n = is.read(d, got, Math.min(65536, d.length - got))) > 0) { got += n; t = 0; } }
+                      } catch (Exception e) { last = e; if (c != null) c.disconnect(); }
+                  }
+                  if (got < d.length) throw last != null ? last : new Exception("parte incompleta");
+                  return d;
+              }
+              static boolean pxMulti(String target, String ref, String ua, String range, java.io.OutputStream out) throws Exception {
+                  long a = 0, end = -1;
+                  if (range != null) { java.util.regex.Matcher m = java.util.regex.Pattern.compile("bytes=(\\d+)-(\\d*)").matcher(range); if (!m.matches()) return false; a = Long.parseLong(m.group(1)); if (!m.group(2).isEmpty()) end = Long.parseLong(m.group(2)); }
+                  if (end >= 0 && end < a) return false;
+                  long e0 = a + PX_CH - 1; if (end >= 0) e0 = Math.min(e0, end);
+                  final java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean(false);
+                  java.util.concurrent.ExecutorService ex = null; java.net.HttpURLConnection c = null;
+                  try {
+                      c = pxOpen(target, ref, ua, a, e0);
+                      if (c.getResponseCode() != 206) { c.disconnect(); return false; }
+                      java.util.regex.Matcher cr = java.util.regex.Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+)").matcher(String.valueOf(c.getHeaderField("Content-Range")));
+                      if (!cr.find() || Long.parseLong(cr.group(1)) != a) { c.disconnect(); return false; }
+                      final long total = Long.parseLong(cr.group(3)); e0 = Long.parseLong(cr.group(2));
+                      final long last = end >= 0 ? Math.min(end, total - 1) : total - 1;
+                      String ct = c.getHeaderField("Content-Type");
+                      String h = (range != null ? "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes " + a + "-" + last + "/" + total + "\r\n" : "HTTP/1.1 200 OK\r\n")
+                          + "Content-Type: " + (ct == null ? "video/mp4" : ct) + "\r\nContent-Length: " + (last - a + 1) + "\r\nAccept-Ranges: bytes\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n";
+                      ex = java.util.concurrent.Executors.newFixedThreadPool(pxConns);
+                      java.util.ArrayDeque<java.util.concurrent.Future<byte[]>> q = new java.util.ArrayDeque<>(); long next = e0 + 1;
+                      /* las siguientes partes empiezan ya, mientras llega la primera */
+                      while (next <= last && q.size() < pxConns - 1) { final long x = next, y = Math.min(last, next + PX_CH - 1); q.add(ex.submit(() -> pxPart(target, ref, ua, x, y, stop))); next = y + 1; }
+                      out.write(h.getBytes("ISO-8859-1")); out.flush();
+                      long pos = a; byte[] buf = new byte[32768]; int n;
+                      try (java.io.InputStream is = c.getInputStream()) { while (pos <= e0) { try { n = is.read(buf, 0, (int) Math.min(buf.length, e0 - pos + 1)); } catch (java.io.IOException r) { break; } if (n <= 0) break; out.write(buf, 0, n); pos += n; } }
+                      if (pos <= e0) { byte[] d = pxPart(target, ref, ua, pos, e0, stop); out.write(d); }
+                      out.flush();
+                      while (!q.isEmpty() || next <= last) {
+                          while (next <= last && q.size() < pxConns) { final long x = next, y = Math.min(last, next + PX_CH - 1); q.add(ex.submit(() -> pxPart(target, ref, ua, x, y, stop))); next = y + 1; }
+                          out.write(q.poll().get()); out.flush();
+                      }
+                      return true;
+                  } catch (Exception e) { if (ex == null) { if (c != null) c.disconnect(); return false; } return true; }   /* ya se había empezado a responder (o el reproductor cerró): se termina */
+                  finally { stop.set(true); if (ex != null) ex.shutdownNow(); }
+              }
+              /* FIN PX-MULTI */
               static void pxServe(java.net.Socket so) {
                   java.net.HttpURLConnection c = null;
                   try {
@@ -982,6 +1043,7 @@ jobs:
                       String target = u.getQueryParameter("u"), ref = u.getQueryParameter("r");
                       if (method.equals("OPTIONS")) { out.write("HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: *\r\nConnection: close\r\n\r\n".getBytes("ISO-8859-1")); out.flush(); so.close(); return; }
                       if (target == null || !(target.startsWith("https://") || target.startsWith("http://"))) { out.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes("ISO-8859-1")); out.flush(); so.close(); return; }
+                      if (method.equals("GET") && pxMulti(target, ref, ua, range, out)) return;
                       c = (java.net.HttpURLConnection) new java.net.URL(target).openConnection();
                       c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
                       if (ua != null) c.setRequestProperty("User-Agent", ua);

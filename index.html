@@ -4823,7 +4823,7 @@ function stallWatch(){const h=P.hls;if(!h||!h.levels||h.levels.length<2||V.curre
    Como mucho 2 cambios por episodio: si sigue igual, lo lento es el internet y cambiar no ayudaría */
 const SW={ep:'',n:0,st:[],cp:[],dr:0,tt:0,bad:0,k:0};
 setInterval(()=>{if(P.mode!=='video'||P.isLocal||P.off||!P.ep||!stack.includes('player')||document.hidden)return;
-  if(SW.ep!==P.ep.url){SW.ep=P.ep.url;SW.n=0}
+  if(SW.ep!==P.ep.url){SW.ep=P.ep.url;SW.n=0;SW.re=0}
   if(SW.tk!==P.tk){SW.tk=P.tk;SW.st=[];SW.cp=[];SW.dr=SW.tt=SW.bad=SW.k=0;SW.t0=0}
   if(V.paused||V.ended||V.seeking||V.currentTime<3)return;const now=Date.now();SW.t0=SW.t0||now;
   if(V.readyState<3&&now-SW.t0>4000){/* trabado con mucho video ya cargado = el aparato no puede con él; sin video cargado = internet o servidor lento */
@@ -4832,9 +4832,10 @@ setInterval(()=>{if(P.mode!=='video'||P.isLocal||P.off||!P.ep||!stack.includes('
   if(++SW.k%10===0&&V.getVideoPlaybackQuality){const q=V.getVideoPlaybackQuality(),d=q.droppedVideoFrames-SW.dr,t=q.totalVideoFrames-SW.tt;SW.dr=q.droppedVideoFrames;SW.tt=q.totalVideoFrames;if(t>120&&V.readyState>=3)SW.bad=d/t>.3?SW.bad+1:0}
   const slow=SW.st.length>=14,heavy=SW.bad>=2||SW.cp.length>=6;if(!slow&&!heavy)return;
   const h=P.hls;if(slow&&h&&h.levels&&h.levels.length>1&&h.autoLevelEnabled&&h.currentLevel>0)return;   /* primero baja la calidad */
-  SW.st=[];SW.cp=[];SW.bad=0;const l=P.servers[P.lang]||[],it=l[P.idx],skip=P.skip||(P.skip=new Set());if(!it||SW.n>=2)return;
+  SW.st=[];SW.cp=[];SW.bad=0;const l=P.servers[P.lang]||[],it=l[P.idx];let skip=P.skip||(P.skip=new Set());if(!it||SW.n>=2)return;
   if(heavy&&AV1RX.test(it.url)){NOAV1=true;store.set('nx_noav1',1)}else if(slow)spdLearn(it.url,20000);skip.add(it.url);
-  const nm=it.server||'Este servidor';if(!l.some(x=>SRC.canResolve(x)&&!skip.has(x.url)))return;
+  /* si los demás habían fallado al empezar, se les da una segunda oportunidad */
+  const nm=it.server||'Este servidor',otro=()=>l.some(x=>SRC.canResolve(x)&&!skip.has(x.url));if(!otro()&&!SW.re){SW.re=1;skip=new Set([it.url])}if(!otro())return;
   SW.n++;P.resume=V.currentTime;const tk=++P.tk;P.diag=[];P.alts=[];resetMedia();toast(heavy?`${nm} es muy pesado para este equipo. Se cambia de servidor`:`${nm} va lento. Se cambia de servidor`,4000);playLang(tk,skip)},1000);
 V.addEventListener('canplay',()=>{if(P.mode==='video')loader(false)});
 V.addEventListener('play',paintPP);V.addEventListener('pause',paintPP);

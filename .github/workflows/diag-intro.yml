@@ -6,7 +6,5 @@ jobs:
     timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
-      - run: npm i --no-save playwright hls.js@1.5.17 >/dev/null 2>&1; node live.js
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: shots, path: "shot-*.png" }
+      - run: which ffprobe >/dev/null || (sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg >/dev/null)
+      - run: python3 m.py

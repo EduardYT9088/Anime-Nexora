@@ -1065,6 +1065,19 @@ jobs:
                   } catch (Exception e) { }
                   finally { try { if (c != null) c.disconnect(); } catch (Exception x) { } try { so.close(); } catch (Exception x) { } }
               }
+              /* ¿el aparato tiene un chip que abra AV1? (MP4Upload entrega 1080p en AV1: sin chip, el video se traba aunque el internet sea rápido) */
+              @PluginMethod
+              public void hwAv1(PluginCall call) {
+                  boolean hw = false;
+                  try {
+                      for (android.media.MediaCodecInfo i : new android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                          if (i.isEncoder()) continue; String n = i.getName().toLowerCase();
+                          boolean h = Build.VERSION.SDK_INT >= 29 ? i.isHardwareAccelerated() : !(n.startsWith("omx.google.") || n.startsWith("c2.android.") || n.contains(".sw."));
+                          if (h) for (String t : i.getSupportedTypes()) if (t.equalsIgnoreCase("video/av01")) hw = true;
+                      }
+                  } catch (Exception e) { hw = true; }
+                  JSObject r = new JSObject(); r.put("hw", hw); call.resolve(r);
+              }
               @PluginMethod
               public void proxyPort(PluginCall call) { JSObject r = new JSObject(); r.put("port", pxStart()); call.resolve(r); }
               /* TV: esconde el teclado en pantalla cuando ya no se está escribiendo (si no, el botón Atrás lo cierra y además retrocede en la app) */

@@ -8,8 +8,8 @@ MB=1<<20
 for x in ("one-piece","sousou-no-frieren","demons-crest","spy-x-family","kanata-kara"):
     b=g(f"https://animeav1.com/media/{x}/1");m=re.search(r'server:"MP4Upload",url:"([^"]+)"',b)
     if not m:print("==",x,"sin mp4upload");continue
-    p=g(m.group(1),"https://www.mp4upload.com/");f=re.search(r'src:\s*"(https?:[^"]+\.mp4[^"]*)"',p)
-    if not f:print("==",x,"sin enlace",len(p),p[:80].replace("\n"," "));continue
+    p=g(m.group(1),"https://www.mp4upload.com/");f=re.search(r'<video[^>]*\ssrc="(https?:[^"]+\.mp4[^"]*)"',p,re.I) or re.search(r'src:\s*"(https?:[^"]+\.mp4[^"]*)"',p)
+    if not f:print("==",x,"sin enlace",len(p),re.findall(r"<title>.*?</title>|<video[^>]{0,300}|https?://[^\'\"\s]+mp4[^\'\"\s]*",p)[:6]);continue
     u=f.group(1);hd=subprocess.run(["curl","-skI","-m","20","-A",UA,"-e","https://www.mp4upload.com/",u],capture_output=True,text=True).stdout
     print("==",x,u.split('/')[2],re.findall(r'(?im)^(HTTP\S* \d+|content-length: \d+|accept-ranges: \S+|server: .*)',hd))
     q=subprocess.run(["ffprobe","-v","error","-user_agent",UA,"-headers","Referer: https://www.mp4upload.com/\r\n","-tls_verify","0","-show_entries","format=duration,bit_rate:stream=codec_name,width,height","-of","csv=p=0",u],capture_output=True,text=True);print("==   info",q.stdout.split(),q.stderr[:100])

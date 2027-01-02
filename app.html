@@ -4291,7 +4291,8 @@ async function latInline(ep){if(LBUSY)return;LBUSY=true;LST[ep.url]='busy';paint
 async function askLang(ep){
   const saved=store.get('nx_alang',{})[D.url];
   if(!cfg.askLang||saved){startPlay(ep,saved||D.lang);return}
-  LP=ep;LBUSY=false;LTOUCH=false;const d=D.data||{title:''};const my=++LQ;
+  /* cada vez se parte del idioma preferido, no del que se eligió en el anime anterior */
+  LP=ep;LBUSY=false;LTOUCH=false;LSEL=prefLang(D.url);const d=D.data||{title:''};const my=++LQ;
   /* España: solo «Disponible» si Latanime tiene ESTE episodio en castellano */
   LCAS=canLat()?null:false;if(LCAS===null)(async()=>{if(!(await hasCas()))return false;const f=await ltFind(D.data,D.eps.length,'cas');return!!(f&&f.eps&&f.eps[+ep.number-1])})().catch(()=>false).then(c=>{if(my!==LQ||LP!==ep)return;LCAS=c;if(c&&D.avail){D.avail.cas=true;paintLangsChip()}paintLangTiles(LAV)});
   /* cabecera: ilustración ancha del anime; si no hay o no carga, el título usa todo el ancho */

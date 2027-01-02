@@ -13,6 +13,8 @@ const t0=Date.now();for(let i=0;i<40;i++){if(await ev('P.mode==="video"&&/127.0.
 o('arranco en',(Date.now()-t0)/1000,'s',await ev(`JSON.stringify({src:V.currentSrc.slice(0,40),h:V.videoHeight,err:V.error&&V.error.message,srv:(P.servers.sub[P.idx]||{}).server})`));
 await ev(`(()=>{window.__w=0;window.__k=0;V.addEventListener('waiting',()=>__k++);setInterval(()=>{if(!V.paused&&V.readyState<3)__w+=.25},250);V.muted=true})()`);
 const q=()=>ev(`JSON.stringify({t:+V.currentTime.toFixed(1),adelantado:V.buffered.length?+(V.buffered.end(V.buffered.length-1)-V.currentTime).toFixed(0):0,esperas:__k,seg:__w,perdidos:V.getVideoPlaybackQuality().droppedVideoFrames+'/'+V.getVideoPlaybackQuality().totalVideoFrames,srv:(P.servers.sub[P.idx]||{}).server})`);
-await sl(45);o('45 s',await q());await ev('V.currentTime=900');await sl(30);o('tras saltar al min 15',await q());
-/* cambio automático: se simula que se traba */
-await ev(`SW.st=Array(14).fill(Date.now())`);await sl(14);o('cambio automatico',await q(),await ev(`document.getElementById('toast').textContent`));process.exit(0);
+await ev('SW.ep=P.ep.url;SW.n=2');
+for(let i=0;i<14;i++){await sl(3);o(await ev(`JSON.stringify({t:+V.currentTime.toFixed(1),ade:V.buffered.length?+(V.buffered.end(V.buffered.length-1)-V.currentTime).toFixed(0):0,rs:V.readyState,k:__k,s:__w,d:V.getVideoPlaybackQuality().droppedVideoFrames+'/'+V.getVideoPlaybackQuality().totalVideoFrames})`))}
+o('puente Mbps',await ev(`(async()=>{V.pause();const t=performance.now();const r=await fetch(V.currentSrc,{headers:{Range:'bytes=60000000-76777215'}});const b=await r.arrayBuffer();return r.status+' '+(b.byteLength*8/(performance.now()-t)/1000).toFixed(1)})()`));
+o('chip',await ev(`(async()=>{const q=async(c,w,h)=>{const r=await navigator.mediaCapabilities.decodingInfo({type:'file',video:{contentType:'video/mp4; codecs="'+c+'"',width:w,height:h,bitrate:1e6,framerate:24}});return [r.supported,r.smooth,r.powerEfficient].join()};return 'av1 '+await q('av01.0.08M.08',1920,1080)+' h264 '+await q('avc1.640028',1280,720)+' cpus '+navigator.hardwareConcurrency})()`));
+process.exit(0);

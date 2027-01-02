@@ -1,18 +1,6 @@
 name: diag-intro
 on: { push: { branches: [diag-intro] } }
 jobs:
-  pc:
-    runs-on: windows-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - shell: pwsh
-        env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
-        run: |
-          gh release download v1.0.8-prueba -R $env:R -p '*Instalador*' -O ins.exe
-          Start-Process ./ins.exe -ArgumentList '/S' -Wait; Start-Sleep 5
-          Start-Process "$env:LOCALAPPDATA\Programs\Animes Nexora Plus\Animes Nexora Plus.exe" -ArgumentList '--remote-debugging-port=9222','--autoplay-policy=no-user-gesture-required'
-          Start-Sleep 15; node play.mjs pc; exit 0
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 13

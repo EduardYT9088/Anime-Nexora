@@ -3,7 +3,7 @@ if(!t){console.log('==',N,'NO ABRIO');process.exit(0)}
 const w=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>w.onopen=r);let id=0;const pend={};w.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id])pend[d.id](d.result)};
 const ev=async e=>{const r=await new Promise(r=>{const i=++id;pend[i]=r;w.send(JSON.stringify({id:i,method:'Runtime.evaluate',params:{expression:e,awaitPromise:true,returnByValue:true,userGesture:true}}))});return r&&r.result&&(r.result.value??r.exceptionDetails?.exception?.description)};
 const sl=s=>new Promise(r=>setTimeout(r,s*1000));const o=(...a)=>console.log('==',N,...a);
-o(await ev(`APP_VER+' puente '+JSON.stringify(await (async()=>{const r=await Capacitor.Plugins.NexoraScreen.proxyPort();return !!r.port})())`).catch(()=>''));
+o(await ev(`(async()=>APP_VER+' puente '+JSON.stringify(!!(await Capacitor.Plugins.NexoraScreen.proxyPort()).port))()`));
 await ev(`(async()=>{const g=document.getElementById('xg-ok');g&&g.click();document.getElementById('sheet').classList.remove('on');cfg.askLang=false;openDetail('https://animeav1.com/media/one-piece')})()`);
 for(let i=0;i<25;i++){if(await ev('D.eps.length'))break;await sl(1)}
 await ev(`startPlay(D.eps[0],'sub')`);await sl(12);
